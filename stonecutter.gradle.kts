@@ -19,5 +19,9 @@ stonecutter parameters {
 		string(current.parsed >= "1.21.11") {
 			replace("ResourceLocation", "Identifier")
 		}
+		string(current.parsed >= "26.1") {
+			// Also covers DensityFunctions.
+			replace("net.minecraft.world.level.levelgen.DensityFunction", "net.minecraft.world.level.levelgen.densityfunction.DensityFunction")
+		}
 	}
 }

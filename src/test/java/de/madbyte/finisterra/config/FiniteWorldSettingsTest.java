@@ -14,20 +14,26 @@ class FiniteWorldSettingsTest {
 	void missingFieldsTakeTheDefaults() {
 		FiniteWorldSettings settings = decode("{\"island_size_chunks\": 64}");
 
-		assertEquals(new FiniteWorldSettings(64, FiniteWorldSettings.DEFAULT.oceanMarginChunks()), settings);
+		FiniteWorldSettings expected = FiniteWorldSettings.DEFAULT;
+		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), expected.outlineDeformation(),
+				expected.headlandReach()), settings);
 	}
 
 	@Test
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertTrue(json.has("island_size_chunks"));
-		assertTrue(json.has("ocean_margin_chunks"));
+		assertEquals(5, json.size());
 	}
 
 	@Test
 	void valuesOutsideTheirRangeAreRejected() {
 		assertTrue(FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"island_size_chunks\": 8}")).isError());
+	}
+
+	@Test
+	void theWorldGrowsByHalfTheDeformationOnEachSide() {
+		assertEquals(120 + 2 * 16, FiniteWorldSettings.DEFAULT.worldChunks());
 	}
 
 	private static FiniteWorldSettings decode(String json) {

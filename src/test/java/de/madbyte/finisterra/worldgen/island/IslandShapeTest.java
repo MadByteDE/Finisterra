@@ -1,0 +1,55 @@
+package de.madbyte.finisterra.worldgen.island;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.madbyte.finisterra.config.FiniteWorldSettings;
+
+import org.junit.jupiter.api.Test;
+
+class IslandShapeTest {
+	private static final float LAND = 0.3F;
+
+	@Test
+	void theOuterMarginIsUniformOpenOcean() {
+		for (long seed = 0; seed < 20; seed++) {
+			IslandShape shape = IslandGeometry.of(FiniteWorldSettings.DEFAULT).withCoastSeed(seed);
+			int edge = shape.geometry().halfSize() - 1;
+			for (int along = -edge; along <= edge; along += 64) {
+				assertEquals(IslandShape.OPEN_OCEAN_CONTINENTALNESS, continentalness(shape, edge, along));
+				assertEquals(IslandShape.OPEN_OCEAN_CONTINENTALNESS, continentalness(shape, along, -edge));
+			}
+		}
+	}
+
+	@Test
+	void theCenterKeepsTheTerrain() {
+		IslandShape shape = IslandGeometry.of(FiniteWorldSettings.DEFAULT).withCoastSeed(1);
+
+		assertEquals(LAND, continentalness(shape, 0, 0));
+	}
+
+	/** Every ray from the center crosses the shoreline once, in the land part of the world. */
+	@Test
+	void everyRayReachesTheSea() {
+		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200);
+		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
+		int halfSize = shape.geometry().halfSize();
+		for (int ray = 0; ray < 64; ray++) {
+			double angle = 2.0 * Math.PI * ray / 64;
+			double lastLand = 0.0;
+			for (int distance = 0; distance < halfSize; distance += 4) {
+				int x = (int) (Math.cos(angle) * distance);
+				int z = (int) (Math.sin(angle) * distance);
+				if (continentalness(shape, x, z) > IslandShape.SHORE_CONTINENTALNESS) {
+					lastLand = Math.max(Math.abs(x), Math.abs(z));
+				}
+			}
+			assertTrue(lastLand > 0.0 && lastLand < halfSize - settings.oceanMarginChunks() * 16, "ray " + ray + " ends at " + lastLand);
+		}
+	}
+
+	private static float continentalness(IslandShape shape, int x, int z) {
+		return shape.continentalness(LAND, shape.coastPosition(x, z));
+	}
+}

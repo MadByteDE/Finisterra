@@ -6,6 +6,8 @@ val minecraft = sc.current.version
 val java = if (sc.current.parsed >= "26.1") 25 else 21
 // Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
 val legacy = sc.current.parsed < "26.1"
+// 26.x classes whose API 1.21.1 lacks; their 1.21.1 counterparts live in the legacy package.
+val modernOnly = listOf("ColumnSampler").map { "de/madbyte/finisterra/worldgen/density/$it.java" }
 
 version = "${sc.properties["mod.version"]}"
 base.archivesName = "finisterra-neoforge-$minecraft"
@@ -14,7 +16,9 @@ apply(from = rootProject.file("gradle/shared.gradle.kts"))
 
 sourceSets.main {
 	java.exclude("de/madbyte/finisterra/fabric/**")
-	if (!legacy) {
+	if (legacy) {
+		java.exclude(modernOnly)
+	} else {
 		java.exclude("de/madbyte/finisterra/legacy/**")
 	}
 }
@@ -73,11 +77,15 @@ tasks.named<JavaExec>("runServer") {
 
 tasks.processResources {
 	exclude("fabric.mod.json")
+	if (!legacy) {
+		exclude("finisterra.legacy.mixins.json")
+	}
 	val props = mapOf(
 		"version" to "${project.version}",
 		"minecraft" to "${sc.properties["mod.mc_compat"]}",
 		"neoforge" to "${sc.properties["mod.neo_compat"]}",
-		"java" to "$java"
+		"java" to "$java",
+		"version_mixins" to if (legacy) "[[mixins]]\nconfig = \"finisterra.legacy.mixins.json\"\n" else ""
 	)
 	inputs.properties(props)
 	filesMatching(listOf("META-INF/neoforge.mods.toml", "*.mixins.json")) {

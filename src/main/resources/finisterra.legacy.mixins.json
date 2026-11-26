@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "de.madbyte.finisterra.legacy.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"HolderHolderMixin",
+		"RandomStateMixin",
+		"SplineCoordinateMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

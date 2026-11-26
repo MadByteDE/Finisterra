@@ -7,6 +7,8 @@ val minecraft = sc.current.version
 val java = if (sc.current.parsed >= "26.1") 25 else 21
 // Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
 val legacy = sc.current.parsed < "26.1"
+// 26.x classes whose API 1.21.1 lacks; their 1.21.1 counterparts live in the legacy package.
+val modernOnly = listOf("ColumnSampler").map { "de/madbyte/finisterra/worldgen/density/$it.java" }
 
 version = "${sc.properties["mod.version"]}"
 // <modid>-<loader>-<minecraft version>-<mod version>-<commit>.jar
@@ -32,7 +34,9 @@ loom {
 
 sourceSets.main {
 	java.exclude("de/madbyte/finisterra/neoforge/**")
-	if (!legacy) {
+	if (legacy) {
+		java.exclude(modernOnly)
+	} else {
 		java.exclude("de/madbyte/finisterra/legacy/**")
 	}
 }
@@ -63,6 +67,15 @@ tasks.test {
 
 tasks.processResources {
 	exclude("META-INF/neoforge.mods.toml")
+	// The legacy config stays listed in the file itself, which Loom reads as JSON while configuring; its leading comma keeps
+	// the list valid without the line.
+	if (!legacy) {
+		val unused = "finisterra.legacy.mixins.json"
+		exclude(unused)
+		filesMatching("fabric.mod.json") {
+			filter { line -> if (line.contains(unused)) null else line }
+		}
+	}
 	val props = mapOf(
 		"version" to "${project.version}",
 		"minecraft" to "${sc.properties["mod.mc_compat"]}",

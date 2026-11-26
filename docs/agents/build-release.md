@@ -9,6 +9,7 @@
   - renamed classes go into the replacements in `stonecutter.gradle.kts` (the left side must not occur in the 26.x code);
   - inline Stonecutter comments (`//? if >=26.1 {`, `//? if fabric {`) only where nothing else works, e.g. a different abstract method of a vanilla class.
 - Versions of the mod and its dependencies: `stonecutter.properties.toml`.
+- 26.x classes whose API 1.21.1 lacks are listed in `modernOnly` in both build files and left out of the 1.21.1 builds (so far `worldgen/density/ColumnSampler`).
 - Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
 - Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` (`-dirty` with uncommitted changes, no commit id before the first commit). The license texts and the additional terms ship in every jar with the suffix `_finisterra`.
 - Dev runs: `./gradlew :26.3-fabric:runServer` (folder `run/`), `:26.3-neoforge:runServer` (`run/neoforge`), 1.21.1 in `run/1.21.1/<loader>`. Client: `runClient`.
@@ -19,7 +20,11 @@ All under `de.madbyte.finisterra`:
 
 | Package | Content |
 |---|---|
-| (root) | `Finisterra` (common entry), `ServerTexts` |
+| (root) | `Finisterra` (common entry), `ServerTexts`, `VersionCompat` |
 | `config` | settings record and codecs |
-| `worldgen` | biome source |
+| `worldgen` | biome source, noise settings rewrite, noise and interpolation helpers |
+| `worldgen.island` | island shape, pure logic (see `island-shape.md`) |
+| `worldgen.density` | runtime density functions and column transforms |
+| `mixin` | mixins for all versions (`finisterra.mixins.json`) |
+| `legacy`, `legacy.mixin` | 1.21.1 only (`finisterra.legacy.mixins.json`, left out of the 26.x jars) |
 | `fabric`, `neoforge` | loader entry points (only in their loader's jar) |

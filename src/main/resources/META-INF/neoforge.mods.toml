@@ -11,6 +11,10 @@ description = "Generates a finite, wrapping island world with configurable size 
 logoFile = "assets/finisterra/icon.png"
 logoBlur = false
 
+[[mixins]]
+config = "finisterra.mixins.json"
+${version_mixins}
+
 [[dependencies.finisterra]]
 modId = "neoforge"
 type = "required"

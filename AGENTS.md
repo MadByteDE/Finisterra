@@ -7,6 +7,7 @@ Internal development reference for the mod. It applies to everyone working on th
 | Task | File |
 |---|---|
 | Modules, Stonecutter, packages, jars, dev runs | `docs/agents/build-release.md` |
+| Router rewrite, island shape, coast | `docs/agents/island-shape.md` |
 
 ## Context
 

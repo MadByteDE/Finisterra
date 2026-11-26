@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "de.madbyte.finisterra.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"mixins": [
+		"ChunkMapMixin",
+		"NoiseBasedChunkGeneratorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

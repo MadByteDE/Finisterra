@@ -1,0 +1,63 @@
+package de.madbyte.finisterra.mixin;
+
+import com.google.common.base.Suppliers;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+
+import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
+import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
+import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;
+
+import java.util.function.Supplier;
+
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Hands the finite noise settings to terrain generation; {@code generatorSettings()} and the codec keep the stored ones. */
+@Mixin(NoiseBasedChunkGenerator.class)
+abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
+	@Shadow
+	@Final
+	private Holder<NoiseGeneratorSettings> settings;
+
+	@Unique
+	private @Nullable Supplier<Holder<NoiseGeneratorSettings>> finisterra$finiteSettings;
+
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void finisterra$prepareFiniteSettings(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> vanillaSettings, CallbackInfo ci) {
+		if (biomeSource instanceof FiniteBiomeSource finiteSource) {
+			// Lazy: the settings reference may not be bound yet while the world preset is decoded.
+			finisterra$finiteSettings = Suppliers.memoize(() -> Holder.direct(FiniteNoiseSettings.apply(vanillaSettings.value(), finiteSource.island())));
+		}
+	}
+
+	@Override
+	public Holder<NoiseGeneratorSettings> finisterra$terrainSettings() {
+		return finisterra$finiteSettings != null ? finisterra$finiteSettings.get() : settings;
+	}
+
+	// Every read whose result depends on density functions; the other reads are the same for both settings.
+	//? if >=26.1 {
+	@ModifyExpressionValue(
+			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "debugPreliminarySurfaceLevel", "getOrigin"},
+	//?} else {
+	/*// 1.21.1 also builds the surface and the carvers from a noise chunk of the settings.
+	@ModifyExpressionValue(
+			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "buildSurface", "applyCarvers"},
+	*///?}
+			at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;settings:Lnet/minecraft/core/Holder;")
+	)
+	private Holder<NoiseGeneratorSettings> finisterra$useFiniteSettings(Holder<NoiseGeneratorSettings> original) {
+		return finisterra$terrainSettings();
+	}
+}
