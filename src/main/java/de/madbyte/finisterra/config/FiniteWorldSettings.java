@@ -16,10 +16,11 @@ import java.util.Map;
  * @param outlineDeformation how far the outline bulges around the island size, in percent of it; the world grows by it
  * @param headlandReach      how far headlands reach out past the outline, in percent
  * @param biomeCellChunks    size of the biome cells; missing when decoded means automatic by the island size
+ * @param inlandWater        how much of the island lakes and rivers take
  * @param biomeRules         rule per biome id, see {@link #ruleFor}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
-		int biomeCellChunks, ClimateLayout climateLayout, Mountains mountains, Map<String, BiomeRule> biomeRules) {
+		int biomeCellChunks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, Map<String, BiomeRule> biomeRules) {
 	public static final int MIN_ISLAND_CHUNKS = 48;
 	public static final int MAX_ISLAND_CHUNKS = 512;
 	public static final int MIN_OCEAN_MARGIN_CHUNKS = 2;
@@ -33,7 +34,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, AUTOMATIC, ClimateLayout.RANDOM,
-			Mountains.NORMAL, Map.of());
+			Mountains.NORMAL, InlandWater.NORMAL, Map.of());
 
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS), "island_size_chunks", DEFAULT.islandChunks)
@@ -53,6 +54,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 					.forGetter(FiniteWorldSettings::climateLayout),
 			SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
 					.forGetter(FiniteWorldSettings::mountains),
+			SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
+					.forGetter(FiniteWorldSettings::inlandWater),
 			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
 					.forGetter(FiniteWorldSettings::biomeRules)
 	).apply(instance, FiniteWorldSettings::new));
@@ -108,6 +111,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, rules);
+				climateLayout, mountains, inlandWater, rules);
 	}
 }

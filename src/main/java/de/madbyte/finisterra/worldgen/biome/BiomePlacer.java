@@ -79,6 +79,8 @@ final class BiomePlacer {
 	private final double[][] candidateOffsetZ;
 	/** Normalized vanilla values per island cell, candidate and parameter ordinal. */
 	private final float[][][] climate;
+	/** Valley narrowing per island cell and candidate, which applies after the shift as at runtime. */
+	private final float[][] stretch;
 	/** Surface height per island cell and candidate, before any shift. */
 	private final float[][] heights;
 	private final SurfaceHeight surface;
@@ -98,9 +100,12 @@ final class BiomePlacer {
 	private final List<BiomeTarget> unfittingGuarantees = new ArrayList<>();
 	private int temperatureConflicts;
 
-	/** @param terrain the normalized climate at the terrain window, and the surface height that follows from it */
-	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, IslandShape shape, BiomeLookup surfaceBiomes,
-			ClimateLayout climateLayout, Random random) {
+	/**
+	 * @param terrain the normalized climate at the terrain window, and the surface height that follows from it
+	 * @param valleys the narrowing of the weirdness, which follows the shift
+	 */
+	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, ValleyNarrowing valleys, IslandShape shape,
+			BiomeLookup surfaceBiomes, ClimateLayout climateLayout, Random random) {
 		this.cells = List.copyOf(islandCells);
 		this.cellSize = grid.cellSize();
 		this.surfaceBiomes = surfaceBiomes;
@@ -110,6 +115,7 @@ final class BiomePlacer {
 		this.candidateOffsetX = new double[cells.size()][CANDIDATES];
 		this.candidateOffsetZ = new double[cells.size()][CANDIDATES];
 		this.climate = new float[cells.size()][CANDIDATES][];
+		this.stretch = new float[cells.size()][CANDIDATES];
 		this.heights = new float[cells.size()][CANDIDATES];
 		for (int i = 0; i < cells.size(); i++) {
 			double minX = grid.column(cells.get(i)) * cellSize - halfSize;
@@ -117,21 +123,23 @@ final class BiomePlacer {
 			for (int candidate = 0; candidate < CANDIDATES; candidate++) {
 				candidateOffsetX[i][candidate] = CellGrid.featureOffset(random, cellSize);
 				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
-				float[] values = sample(terrain.climate(), minX + candidateOffsetX[i][candidate], minZ + candidateOffsetZ[i][candidate]);
-				climate[i][candidate] = values;
-				heights[i][candidate] = surfaceHeight(values);
+				double x = minX + candidateOffsetX[i][candidate];
+				double z = minZ + candidateOffsetZ[i][candidate];
+				climate[i][candidate] = sample(terrain.climate(), x, z);
+				stretch[i][candidate] = valleys.stretch(x, z);
+				heights[i][candidate] = surfaceHeight(climate[i][candidate], stretch[i][candidate]);
 			}
 		}
 		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(heights), random);
 		int[] islandIndex = islandIndex(grid, cells);
 		this.neighbours = neighbours(grid, cells, islandIndex, shape);
-		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain.climate(), shape, random);
+		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain.climate(), valleys, shape, random);
 		this.totalSamples = cells.size() * CANDIDATES + shoreSamples.stream().mapToInt(List::size).sum();
 	}
 
-	private float surfaceHeight(float[] values) {
+	private float surfaceHeight(float[] values, float valleyStretch) {
 		return surface.blocks(values[ClimateParameter.CONTINENTALNESS.ordinal()], values[ClimateParameter.EROSION.ordinal()],
-				values[ClimateParameter.WEIRDNESS.ordinal()]);
+				ValleyNarrowing.narrow(values[ClimateParameter.WEIRDNESS.ordinal()], valleyStretch));
 	}
 
 	private static double[] meanHeights(float[][] heights) {
@@ -213,10 +221,10 @@ final class BiomePlacer {
 
 	/**
 	 * Samples the land of every other grid cell at the density of the island cells and hands each sample to the island
-	 * cell with the closest center, with the coast's continentalness and erosion.
+	 * cell with the closest center, with the coast's continentalness and erosion and the narrowed weirdness.
 	 */
 	private static List<List<float[]>> shoreSamples(CellGrid grid, List<Integer> cells, int[] islandIndex, TerrainSampler terrain,
-			IslandShape shape, Random random) {
+			ValleyNarrowing valleys, IslandShape shape, Random random) {
 		List<List<float[]>> samples = new ArrayList<>();
 		cells.forEach(cell -> samples.add(new ArrayList<>()));
 		if (cells.isEmpty()) {
@@ -225,6 +233,7 @@ final class BiomePlacer {
 		double halfSize = grid.worldSize() / 2.0;
 		int c = ClimateParameter.CONTINENTALNESS.ordinal();
 		int e = ClimateParameter.EROSION.ordinal();
+		int w = ClimateParameter.WEIRDNESS.ordinal();
 		for (int cell = 0; cell < grid.cellCount(); cell++) {
 			if (islandIndex[cell] >= 0) {
 				continue;
@@ -240,6 +249,7 @@ final class BiomePlacer {
 				double position = shape.coastPosition(x, z);
 				values[c] = shape.continentalness(values[c], position);
 				values[e] = shape.erosion(values[e], position);
+				values[w] = ValleyNarrowing.narrow(values[w], valleys.stretch(x, z));
 				samples.get(nearest).add(values);
 			}
 		}
@@ -537,7 +547,7 @@ final class BiomePlacer {
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
 			shifted[parameter.ordinal()] += box.get(parameter).shiftInto(shifted[parameter.ordinal()]);
 		}
-		double change = Math.abs(surfaceHeight(shifted) - heights[cell][candidate]);
+		double change = Math.abs(surfaceHeight(shifted, stretch[cell][candidate]) - heights[cell][candidate]);
 		return Math.max(0.0, change / coreFadeBlocks - FREE_SLOPE);
 	}
 
@@ -567,6 +577,8 @@ final class BiomePlacer {
 						? (float) (climate[cell][sample][index] + strength * range.shiftInto(feature[index]))
 						: range.clamp(climate[cell][sample][index]);
 			}
+			int w = ClimateParameter.WEIRDNESS.ordinal();
+			values[w] = ValleyNarrowing.narrow(values[w], stretch[cell][sample]);
 			biomes[sample] = tally.index(surfaceBiomes.biomeAt(region, values));
 		}
 		for (int sample = 0; sample < shore.size(); sample++) {

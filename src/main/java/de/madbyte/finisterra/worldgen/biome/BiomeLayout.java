@@ -5,6 +5,7 @@ import static de.madbyte.finisterra.worldgen.Interpolation.smoothstep;
 
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.ClimateLayout;
+import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.worldgen.TileableNoise;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
@@ -24,7 +25,7 @@ import java.util.stream.IntStream;
  */
 public final class BiomeLayout {
 	/** What the settings decide about the layout. */
-	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains) {
+	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater) {
 	}
 
 	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
@@ -39,9 +40,11 @@ public final class BiomeLayout {
 	 *                    without island cells
 	 * @param oceanShare  how much temperature and humidity follow the smoothed ocean field instead of the cells
 	 * @param oceanU      position in the ocean field, displaced so that its contours meander
+	 * @param continentalnessRaise how much a large depression inland is raised, see {@link InlandDepressions}
+	 * @param valleyStretch        how much the weirdness is stretched away from 0, see {@link ValleyNarrowing}
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,
-			double seamFactor) {
+			double seamFactor, float continentalnessRaise, float valleyStretch) {
 	}
 
 	private static final int MIN_CELL_SIZE_BLOCKS = 64;
@@ -93,6 +96,8 @@ public final class BiomeLayout {
 	private final double[][] corePhases;
 	private final OceanClimate ocean;
 	private final TerrainNormalization normalization;
+	private final InlandDepressions depressions;
+	private final ValleyNarrowing valleys;
 	private final TerrainWindow window;
 	private final TileableNoise oceanWarpX;
 	private final TileableNoise oceanWarpZ;
@@ -119,14 +124,21 @@ public final class BiomeLayout {
 		private final CellLookup[] lookup = new CellLookup[SIZE];
 	}
 
-	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] assigned, List<Integer> islandCells,
-			TerrainNormalization normalization, TerrainWindow window, Statistics statistics, long seed) {
+	/** The corrections of the terrain-shaping parameters before the cell shifts, in the order they apply. */
+	private record TerrainShaping(TerrainWindow window, TerrainNormalization normalization, InlandDepressions depressions,
+			ValleyNarrowing valleys) {
+	}
+
+	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] assigned, List<Integer> islandCells, TerrainShaping shaping,
+			Statistics statistics, long seed) {
 		this.grid = grid;
 		this.shape = shape;
 		this.halfSize = grid.worldSize() / 2.0;
 		this.marginBlocks = shape.geometry().marginBlocks();
-		this.normalization = normalization;
-		this.window = window;
+		this.window = shaping.window();
+		this.normalization = shaping.normalization();
+		this.depressions = shaping.depressions();
+		this.valleys = shaping.valleys();
 		this.statistics = statistics;
 		int cellCount = grid.cellCount();
 		this.targets = new BiomeTarget[cellCount];
@@ -189,8 +201,11 @@ public final class BiomeLayout {
 		TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
 		TerrainSampler windowed = window.applyTo(vanilla.climate());
 		TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
-		TerrainModel terrain = new TerrainModel(normalization.applyTo(windowed), vanilla.surface());
-		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, shape, lookup, config.climateLayout(), random);
+		TerrainSampler normalized = normalization.applyTo(windowed);
+		InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow());
+		ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
+		TerrainModel terrain = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
+		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, valleys, shape, lookup, config.climateLayout(), random);
 		BiomePlacer.Assignment assignment = placer.assign(guaranteed, targets, random);
 
 		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assignment.cells()[i] != null).toArray();
@@ -200,7 +215,8 @@ public final class BiomeLayout {
 		Statistics statistics = new Statistics(guaranteed.size(), (int) Math.max(0, requiredCount - islandCells.size()),
 				assignment.temperatureConflicts(), assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(),
 				assignment.surfaceShares());
-		return new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, normalization, window, statistics, seed);
+		TerrainShaping shaping = new TerrainShaping(window, normalization, depressions, valleys);
+		return new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
 	}
 
 	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
@@ -298,7 +314,9 @@ public final class BiomeLayout {
 		double oceanU = oceanShare > 0.0 ? u + oceanWarp * signed(oceanWarpX, u, v) : 0.0;
 		double oceanV = oceanShare > 0.0 ? v + oceanWarp * signed(oceanWarpZ, u, v) : 0.0;
 		double seamFactor = inside ? seamFactor(wrappedX, wrappedZ, u, v) : 1.0;
-		return new CellLookup(nearest.first(), climateCell, strength, oceanShare, oceanU, oceanV, seamFactor);
+		float raise = inside ? depressions.raise(wrappedX, wrappedZ) : 0.0F;
+		float stretch = inside ? valleys.stretch(wrappedX, wrappedZ) : 1.0F;
+		return new CellLookup(nearest.first(), climateCell, strength, oceanShare, oceanU, oceanV, seamFactor, raise, stretch);
 	}
 
 	private static double signed(TileableNoise noise, double u, double v) {
@@ -355,9 +373,14 @@ public final class BiomeLayout {
 	/** A climate parameter after the layout, from its vanilla value read at the {@link #window}. */
 	public float climate(ClimateParameter parameter, float vanillaValue, CellLookup cell) {
 		if (parameter.shapesTerrain()) {
-			float normalized = normalization.apply(parameter, vanillaValue);
-			return cell.terrainStrength() == 0.0 ? normalized
-					: (float) (normalized + cell.terrainStrength() * terrainShifts[cell.terrainCell()][parameter.ordinal()]);
+			float value = normalization.apply(parameter, vanillaValue);
+			if (parameter == ClimateParameter.CONTINENTALNESS) {
+				value += cell.continentalnessRaise();
+			}
+			if (cell.terrainStrength() != 0.0) {
+				value += (float) (cell.terrainStrength() * terrainShifts[cell.terrainCell()][parameter.ordinal()]);
+			}
+			return parameter == ClimateParameter.WEIRDNESS ? ValleyNarrowing.narrow(value, cell.valleyStretch()) : value;
 		}
 		double value = cell.climateCell() < 0 ? vanillaValue : boxes[cell.climateCell()].get(parameter).clamp(vanillaValue);
 		if (cell.oceanShare() > 0.0) {

@@ -23,6 +23,9 @@ public final class IslandShape {
 	private static final double COAST_BLOCKS = 64.0;
 	/** Where the shoreline lies across the coast band. */
 	private static final double SHORE_POSITION = 0.5;
+	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
+	private static final double INLAND_BLOCKS = 32.0;
+	private static final double FULL_INLAND_BLOCKS = 96.0;
 	/** From the shoreline down to the open ocean, see {@link #seaFloorContinentalness}. */
 	private static final double SEA_FLOOR_BLOCKS = 200.0;
 	/** Width of the sea floor beyond the coast band, in coast positions. */
@@ -156,6 +159,12 @@ public final class IslandShape {
 	public double shoreSeaShare(double x, double z) {
 		double position = coastPosition(x, z);
 		return position >= SHORE_POSITION ? 0.0 : 1.0 - Interpolation.smoothstep(position / SHORE_POSITION);
+	}
+
+	/** 0 up to {@link #INLAND_BLOCKS} behind the shoreline, rising smoothly to 1 at {@link #FULL_INLAND_BLOCKS}. */
+	public double inlandShare(double x, double z) {
+		double blocksBehindShore = (coastPosition(x, z) - SHORE_POSITION) * COAST_BLOCKS;
+		return Interpolation.smoothstep((blocksBehindShore - INLAND_BLOCKS) / (FULL_INLAND_BLOCKS - INLAND_BLOCKS));
 	}
 
 	/** Land beyond the coast band, where the coast leaves the land as it is apart from the rise. */

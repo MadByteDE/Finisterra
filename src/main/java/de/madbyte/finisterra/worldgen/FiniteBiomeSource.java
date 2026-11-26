@@ -67,7 +67,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.biomeSettings = Suppliers.memoize(this::withLandBiome);
 		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(vanillaParameters(), FiniteBiomeSource::idOf,
 				biomeSettings.get(), BiomeParameters.LINEAR_BIOMES));
-		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains());
+		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
+				settings.inlandWater());
 		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::surfaceBiomeAt);
 	}
 

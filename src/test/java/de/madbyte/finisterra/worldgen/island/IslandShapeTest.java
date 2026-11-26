@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 
 import java.util.Map;
@@ -37,7 +38,7 @@ class IslandShapeTest {
 	@Test
 	void everyRayReachesTheSea() {
 		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
-				Mountains.NORMAL, Map.of());
+				Mountains.NORMAL, InlandWater.NORMAL, Map.of());
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
 		int halfSize = shape.geometry().halfSize();
 		for (int ray = 0; ray < 64; ray++) {
