@@ -16,19 +16,29 @@ class FiniteWorldSettingsTest {
 
 		FiniteWorldSettings expected = FiniteWorldSettings.DEFAULT;
 		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), expected.outlineDeformation(),
-				expected.headlandReach()), settings);
+				expected.headlandReach(), FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(), expected.mountains(),
+				expected.biomeRules()), settings);
 	}
 
 	@Test
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertEquals(5, json.size());
+		assertEquals(9, json.size());
+		assertEquals(7, json.get("biome_cell_size_chunks").getAsInt());
 	}
 
 	@Test
 	void valuesOutsideTheirRangeAreRejected() {
 		assertTrue(FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"island_size_chunks\": 8}")).isError());
+	}
+
+	@Test
+	void biomesWithoutARuleTakeTheDefaultRule() {
+		BiomeRule plains = FiniteWorldSettings.DEFAULT.ruleFor("minecraft:plains");
+
+		assertEquals(BiomeTier.REQUIRED, plains.tier());
+		assertEquals(BiomeTier.STANDARD, FiniteWorldSettings.DEFAULT.ruleFor("othermod:grove").tier());
 	}
 
 	@Test

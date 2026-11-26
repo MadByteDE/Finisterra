@@ -1,11 +1,12 @@
 package de.madbyte.finisterra.worldgen;
 
 import de.madbyte.finisterra.VersionCompat;
+import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
+import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
+import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
-import de.madbyte.finisterra.worldgen.density.IslandFunction;
-import de.madbyte.finisterra.worldgen.density.IslandTransform;
-import de.madbyte.finisterra.worldgen.island.IslandProvider;
+import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.Set;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
@@ -21,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Derives the noise settings of a finite world from the vanilla ones: every reference to the climate functions is
- * replaced, so terrain, aquifers and biomes all see the island.
+ * replaced, so terrain, aquifers and biomes all see the island and the biome layout.
  */
 public final class FiniteNoiseSettings {
 	/** Shifts continentalness towards land, so that the island is mostly land. */
@@ -30,14 +32,33 @@ public final class FiniteNoiseSettings {
 	private FiniteNoiseSettings() {
 	}
 
-	public static NoiseGeneratorSettings apply(NoiseGeneratorSettings vanilla, IslandProvider island) {
+	public static NoiseGeneratorSettings apply(NoiseGeneratorSettings vanilla, LayoutProvider layouts) {
+		NoiseRouter router = vanilla.noiseRouter();
+		DensityFunction continents = router.continents();
+		VanillaTerrain terrain = new VanillaTerrain(Map.of(
+				ClimateParameter.TEMPERATURE, router.temperature(),
+				ClimateParameter.HUMIDITY, router.vegetation(),
+				ClimateParameter.CONTINENTALNESS, withLandBias(continents),
+				ClimateParameter.EROSION, router.erosion(),
+				ClimateParameter.WEIRDNESS, router.ridges()));
 		ReplaceReferences rule = new ReplaceReferences();
-		rule.replace(DensityKeys.CONTINENTS, original -> VersionCompat.cachePerColumn(new IslandFunction(
-				DensityFunctions.add(original, DensityFunctions.constant(LAND_BIAS)), island, IslandTransform.CONTINENTALNESS)));
-		rule.replace(DensityKeys.EROSION, original -> VersionCompat.cachePerColumn(new IslandFunction(original, island, IslandTransform.EROSION)));
-		DensityFunction continents = vanilla.noiseRouter().continents();
+		rule.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, layouts, terrain));
+		rule.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, layouts, terrain));
+		rule.replace(Set.of(DensityKeys.RIDGES), original -> climate(original, ClimateParameter.WEIRDNESS, layouts, terrain));
 		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(rule.rewrite(body(original)), rule.rewrite(continents)));
-		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite);
+		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
+		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
+				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
+				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain));
+	}
+
+	private static DensityFunction withLandBias(DensityFunction continentalness) {
+		return DensityFunctions.add(continentalness, DensityFunctions.constant(LAND_BIAS));
+	}
+
+	/** Shared by all users of the reference, one value per column. */
+	private static DensityFunction climate(DensityFunction input, ClimateParameter parameter, LayoutProvider layouts, VanillaTerrain terrain) {
+		return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, layouts, terrain));
 	}
 
 	/** The function behind a registry reference. */

@@ -37,7 +37,7 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 	private void finisterra$prepareFiniteSettings(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> vanillaSettings, CallbackInfo ci) {
 		if (biomeSource instanceof FiniteBiomeSource finiteSource) {
 			// Lazy: the settings reference may not be bound yet while the world preset is decoded.
-			finisterra$finiteSettings = Suppliers.memoize(() -> Holder.direct(FiniteNoiseSettings.apply(vanillaSettings.value(), finiteSource.island())));
+			finisterra$finiteSettings = Suppliers.memoize(() -> Holder.direct(FiniteNoiseSettings.apply(vanillaSettings.value(), finiteSource.layouts())));
 		}
 	}
 

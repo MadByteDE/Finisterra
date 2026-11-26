@@ -8,6 +8,7 @@ Internal development reference for the mod. It applies to everyone working on th
 |---|---|
 | Modules, Stonecutter, packages, jars, dev runs | `docs/agents/build-release.md` |
 | Router rewrite, island shape, coast | `docs/agents/island-shape.md` |
+| Biome cells, targets, placement, climate | `docs/agents/biome-layout.md` |
 
 ## Context
 

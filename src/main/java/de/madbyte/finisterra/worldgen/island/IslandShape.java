@@ -71,7 +71,7 @@ public final class IslandShape {
 		return coastPosition(blockX + 0.5, blockZ + 0.5);
 	}
 
-	double coastPosition(double x, double z) {
+	public double coastPosition(double x, double z) {
 		double halfSize = geometry.halfSize();
 		int margin = geometry.marginBlocks();
 		double regularRadius = geometry.regularRadius(x, z);
@@ -150,6 +150,26 @@ public final class IslandShape {
 	public float erosion(float erosion, double coastPosition) {
 		double lowering = MAX_COASTAL_LOWERING * (1.0 - landRiseShare(coastPosition));
 		return (float) (erosion + lowering * Math.max(0.0F, COASTAL_EROSION - erosion));
+	}
+
+	/** 0 on land, 1 seawards of the coast band, smooth over the water in between; along this world's bays and headlands. */
+	public double shoreSeaShare(double x, double z) {
+		double position = coastPosition(x, z);
+		return position >= SHORE_POSITION ? 0.0 : 1.0 - Interpolation.smoothstep(position / SHORE_POSITION);
+	}
+
+	/** Land beyond the coast band, where the coast leaves the land as it is apart from the rise. */
+	public boolean isBeyondCoastBand(double x, double z) {
+		return coastPosition(x, z) >= 1.0;
+	}
+
+	public boolean isClearOfCoast(double x, double z) {
+		return isClearOfCoast(coastPosition(x, z));
+	}
+
+	/** Half the width of the land around the center that no bay or indentation reaches, along the axes. */
+	public double sureLandHalfWidth() {
+		return Math.max(16.0, geometry.halfSize() - geometry.marginBlocks() - clearOfCoastBlocks);
 	}
 
 	/** Whether the coast changes neither continentalness nor erosion at this {@link #coastPosition}. */

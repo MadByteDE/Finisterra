@@ -1,0 +1,567 @@
+package de.madbyte.finisterra.worldgen.biome;
+
+import de.madbyte.finisterra.config.BiomeTier;
+import de.madbyte.finisterra.worldgen.island.IslandShape;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.IntStream;
+
+/**
+ * Decides which island cell gets which target and where in the cell its feature point lies. Targets go where the vanilla
+ * terrain nearly fits one of their climate boxes; weights set the estimated share of the island's surface; neighbouring
+ * cells lie at most {@link TemperatureLevels#MAX_STEP} temperature levels apart. Details: docs/agents/biome-layout.md.
+ */
+final class BiomePlacer {
+	/** The target of an island cell with its box (narrowed to one temperature level), feature point and terrain shift. */
+	record CellTarget(BiomeTarget target, TargetBox box, int level, double featureOffsetX, double featureOffsetZ, float[] terrainShift) {
+	}
+
+	/**
+	 * @param cells                the target of each island cell, in the order of the island cells
+	 * @param surfaceShares        estimated share of the island's surface per biome, largest first
+	 * @param temperatureConflicts cells that had to take a level too far from a neighbour's
+	 * @param unfittingGuarantees  guaranteed targets without a cell, because no free cell fit their terrain closely enough
+	 */
+	record Assignment(CellTarget[] cells, Map<String, Double> surfaceShares, int temperatureConflicts, List<BiomeTarget> unfittingGuarantees) {
+	}
+
+	/** Candidate feature points per cell; the best fitting one becomes the feature point. They also sample the cell's surface. */
+	private static final int CANDIDATES = 16;
+	/** Summed terrain shift below which a cell counts as a natural spot for a target. */
+	private static final double NATURAL_FIT = 0.1;
+	/** Summed terrain shift beyond which a guaranteed target gets no cell, and a cell is filled with another target that fits. */
+	static final double MAX_GUARANTEED_SHIFT = 0.15;
+	/** Cheapest targets per cell whose surface is estimated when filling it. */
+	private static final int FILL_CANDIDATES = 10;
+	/** Targets costing more than this above the cheapest one are never used to fill, so weights cannot force unfitting terrain. */
+	private static final double MAX_EXTRA_FILL_COST = 0.3;
+	/** How much additional cost outweighs making up a missing share (1 = a whole cell of a biome that has none yet). */
+	private static final double FILL_COST_PENALTY = 3.0;
+	/** A biome that covers this many times its share too much counts no further against a target adding more of it. */
+	private static final double MAX_EXCESS = 3.0;
+
+	/** The best candidate of a target in a cell at one temperature level, with its box narrowed to that level. */
+	private record Fit(int candidate, TargetBox box, int level, double terrainCost, double cost) {
+	}
+
+	private record Option<K>(K key, Fit fit) {
+	}
+
+	private record SurfaceKey(int cell, int candidate, TargetBox box) {
+	}
+
+	private final List<Integer> cells;
+	private final double cellSize;
+	private final double[][] candidateOffsetX;
+	private final double[][] candidateOffsetZ;
+	/** Normalized vanilla values per island cell, candidate and parameter ordinal. */
+	private final float[][][] climate;
+	private final ClimateField climateField;
+	/** Land outside the island cells, as climate samples per nearest island cell; it has no terrain shift. */
+	private final List<List<float[]>> shoreSamples;
+	private final int totalSamples;
+	private final BiomeLookup surfaceBiomes;
+	/** Per island cell, the others whose areas can meet it. */
+	private final int[][] neighbours;
+	private final SurfaceTally tally = new SurfaceTally();
+	private final Map<SurfaceKey, int[]> surfaces = new HashMap<>();
+	/** Identity keys: hashing a target would hash all of its boxes. */
+	private final Map<BiomeTarget, Fit[][]> fitsByTarget = new IdentityHashMap<>();
+	private final Set<BiomeTarget> placedTargets = Collections.newSetFromMap(new IdentityHashMap<>());
+	private final List<BiomeTarget> unfittingGuarantees = new ArrayList<>();
+	private int temperatureConflicts;
+
+	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainSampler terrain, IslandShape shape, BiomeLookup surfaceBiomes,
+			ClimateField climateField, Random random) {
+		this.cells = List.copyOf(islandCells);
+		this.cellSize = grid.cellSize();
+		this.surfaceBiomes = surfaceBiomes;
+		this.climateField = climateField;
+		double halfSize = grid.worldSize() / 2.0;
+		this.candidateOffsetX = new double[cells.size()][CANDIDATES];
+		this.candidateOffsetZ = new double[cells.size()][CANDIDATES];
+		this.climate = new float[cells.size()][CANDIDATES][];
+		for (int i = 0; i < cells.size(); i++) {
+			double minX = grid.column(cells.get(i)) * cellSize - halfSize;
+			double minZ = grid.row(cells.get(i)) * cellSize - halfSize;
+			for (int candidate = 0; candidate < CANDIDATES; candidate++) {
+				candidateOffsetX[i][candidate] = CellGrid.featureOffset(random, cellSize);
+				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
+				climate[i][candidate] = sample(terrain, minX + candidateOffsetX[i][candidate], minZ + candidateOffsetZ[i][candidate]);
+			}
+		}
+		int[] islandIndex = islandIndex(grid, cells);
+		this.neighbours = neighbours(grid, cells, islandIndex, shape);
+		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain, shape, random);
+		this.totalSamples = cells.size() * CANDIDATES + shoreSamples.stream().mapToInt(List::size).sum();
+	}
+
+	private static float[] sample(TerrainSampler terrain, double x, double z) {
+		float[] values = new float[ClimateParameter.COUNT];
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			values[parameter.ordinal()] = terrain.sample(parameter, x, z);
+		}
+		return values;
+	}
+
+	private static int[] islandIndex(CellGrid grid, List<Integer> cells) {
+		int[] index = new int[grid.cellCount()];
+		Arrays.fill(index, -1);
+		for (int i = 0; i < cells.size(); i++) {
+			index[cells.get(i)] = i;
+		}
+		return index;
+	}
+
+	/**
+	 * The cells whose areas can meet: those in the surrounding 3×3 cells, and all cells closest to a grid cell with land
+	 * but no target. Its land takes the climate of these cells, so their areas meet there although they can lie two cells
+	 * apart, e.g. along the coast.
+	 */
+	private static int[][] neighbours(CellGrid grid, List<Integer> cells, int[] islandIndex, IslandShape shape) {
+		List<Set<Integer>> around = new ArrayList<>();
+		for (int i = 0; i < cells.size(); i++) {
+			Set<Integer> mutual = new LinkedHashSet<>(islandCellsWithin(grid, islandIndex, cells.get(i), 1));
+			mutual.remove(i);
+			around.add(mutual);
+		}
+		for (int cell = 0; cell < grid.cellCount(); cell++) {
+			if (islandIndex[cell] >= 0 || !hasLand(grid, cell, shape)) {
+				continue;
+			}
+			List<Integer> closest = List.of();
+			for (int ring = 1; closest.isEmpty() && ring <= grid.cellsPerAxis() / 2; ring++) {
+				closest = islandCellsWithin(grid, islandIndex, cell, ring);
+			}
+			for (int a : closest) {
+				for (int b : closest) {
+					if (a != b) {
+						around.get(a).add(b);
+					}
+				}
+			}
+		}
+		return around.stream().map(mutual -> mutual.stream().mapToInt(Integer::intValue).toArray()).toArray(int[][]::new);
+	}
+
+	private static List<Integer> islandCellsWithin(CellGrid grid, int[] islandIndex, int cell, int ring) {
+		return grid.cellsInRing(cell, 0, ring, other -> islandIndex[other] >= 0).stream().map(other -> islandIndex[other]).toList();
+	}
+
+	/** Whether land lies anywhere in the grid cell, tested on a 5×5 grid. */
+	private static boolean hasLand(CellGrid grid, int cell, IslandShape shape) {
+		double halfSize = grid.worldSize() / 2.0;
+		double minX = grid.column(cell) * grid.cellSize() - halfSize;
+		double minZ = grid.row(cell) * grid.cellSize() - halfSize;
+		for (int i = 0; i <= 4; i++) {
+			for (int j = 0; j <= 4; j++) {
+				if (shape.shoreSeaShare(minX + grid.cellSize() * i / 4.0, minZ + grid.cellSize() * j / 4.0) < 1.0) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Samples the land of every other grid cell at the density of the island cells and hands each sample to the island
+	 * cell with the closest center, with the coast's continentalness and erosion.
+	 */
+	private static List<List<float[]>> shoreSamples(CellGrid grid, List<Integer> cells, int[] islandIndex, TerrainSampler terrain,
+			IslandShape shape, Random random) {
+		List<List<float[]>> samples = new ArrayList<>();
+		cells.forEach(cell -> samples.add(new ArrayList<>()));
+		if (cells.isEmpty()) {
+			return samples;
+		}
+		double halfSize = grid.worldSize() / 2.0;
+		int c = ClimateParameter.CONTINENTALNESS.ordinal();
+		int e = ClimateParameter.EROSION.ordinal();
+		for (int cell = 0; cell < grid.cellCount(); cell++) {
+			if (islandIndex[cell] >= 0) {
+				continue;
+			}
+			int nearest = nearestIslandCell(grid, islandIndex, cell);
+			for (int sample = 0; sample < CANDIDATES; sample++) {
+				double x = (grid.column(cell) + random.nextDouble()) * grid.cellSize() - halfSize;
+				double z = (grid.row(cell) + random.nextDouble()) * grid.cellSize() - halfSize;
+				if (shape.shoreSeaShare(x, z) > 0.0) {
+					continue;
+				}
+				float[] values = sample(terrain, x, z);
+				double position = shape.coastPosition(x, z);
+				values[c] = shape.continentalness(values[c], position);
+				values[e] = shape.erosion(values[e], position);
+				samples.get(nearest).add(values);
+			}
+		}
+		return samples;
+	}
+
+	/**
+	 * The island cell with the closest center, the first of the list on a tie. Searched ring by ring outwards: a cell in
+	 * ring r lies at least r cells away, so the search ends once r² exceeds the closest distance found.
+	 */
+	private static int nearestIslandCell(CellGrid grid, int[] islandIndex, int cell) {
+		int perAxis = grid.cellsPerAxis();
+		int nearest = -1;
+		int nearestDistance = Integer.MAX_VALUE;
+		for (int ring = 1; ring < perAxis && ring * ring <= nearestDistance; ring++) {
+			for (int dz = -ring; dz <= ring; dz++) {
+				int step = Math.abs(dz) == ring ? 1 : 2 * ring;
+				for (int dx = -ring; dx <= ring; dx += step) {
+					int x = grid.column(cell) + dx;
+					int z = grid.row(cell) + dz;
+					if (x < 0 || z < 0 || x >= perAxis || z >= perAxis) {
+						continue;
+					}
+					int index = islandIndex[z * perAxis + x];
+					int distance = dx * dx + dz * dz;
+					if (index >= 0 && (distance < nearestDistance || distance == nearestDistance && index < nearest)) {
+						nearest = index;
+						nearestDistance = distance;
+					}
+				}
+			}
+		}
+		return nearest;
+	}
+
+	/** Guaranteed targets first, rarest terrain first; the other cells go, in random order, to the target missing most. */
+	Assignment assign(List<BiomeTarget> guaranteed, List<BiomeTarget> available, Random random) {
+		CellTarget[] assigned = new CellTarget[cells.size()];
+		available.forEach(target -> tally.index(target.biome()));
+		Map<BiomeTarget, Double> wanted = wantedCells(available, random);
+		double[] desiredSamples = new double[available.size()];
+		for (BiomeTarget target : available) {
+			desiredSamples[tally.index(target.biome())] = wanted.get(target) / Math.max(1, cells.size()) * totalSamples;
+		}
+		for (BiomeTarget target : guaranteed.stream().sorted(Comparator.comparingLong(this::naturalSpots)).toList()) {
+			if (!placeGuaranteed(assigned, target)) {
+				break;
+			}
+		}
+		List<BiomeTarget> fillTargets = available.stream().filter(target -> wanted.get(target) > 0.0).toList();
+		if (fillTargets.isEmpty()) {
+			fillTargets = available;
+		}
+		List<Integer> order = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
+		Collections.shuffle(order, random);
+		for (int cell : order) {
+			if (assigned[cell] == null && !fillTargets.isEmpty()) {
+				fill(assigned, fillTargets, cell, desiredSamples);
+			}
+		}
+		return new Assignment(assigned, tally.shares(totalSamples), temperatureConflicts, List.copyOf(unfittingGuarantees));
+	}
+
+	/**
+	 * Cells per target if the island were divided by weight. Random targets below one cell appear by chance, with that
+	 * share as the probability.
+	 */
+	private Map<BiomeTarget, Double> wantedCells(List<BiomeTarget> available, Random random) {
+		double totalWeight = available.stream().mapToDouble(BiomeTarget::weight).sum();
+		Map<BiomeTarget, Double> wanted = new IdentityHashMap<>();
+		for (BiomeTarget target : available) {
+			double byWeight = totalWeight > 0.0 ? cells.size() * target.weight() / totalWeight : 0.0;
+			if (target.tier() == BiomeTier.RANDOM && byWeight < 1.0) {
+				byWeight = random.nextDouble() < byWeight ? 1.0 : 0.0;
+			}
+			wanted.put(target, byWeight);
+		}
+		return wanted;
+	}
+
+	/**
+	 * Among the free cells within {@link #MAX_GUARANTEED_SHIFT}, the one where the target itself covers most of the cell,
+	 * less its extra cost; without any, the target goes without a cell.
+	 *
+	 * @return false if no cell is free
+	 */
+	private boolean placeGuaranteed(CellTarget[] assigned, BiomeTarget target) {
+		List<Integer> free = IntStream.range(0, cells.size()).filter(cell -> assigned[cell] == null).boxed().toList();
+		List<Option<Integer>> options = options(free, cell -> fitBesideNeighbours(target, cell, assigned), cell -> cheapestFit(target, cell, 0,
+				TemperatureLevels.COUNT - 1));
+		if (options.isEmpty()) {
+			return false;
+		}
+		options = options.stream().filter(option -> option.fit().terrainCost() <= MAX_GUARANTEED_SHIFT).toList();
+		if (options.isEmpty()) {
+			unfittingGuarantees.add(target);
+			return true;
+		}
+		Option<Integer> best = largestOwnSurface(target, options);
+		place(assigned, target, best.key(), best.fit());
+		return true;
+	}
+
+	/**
+	 * Most guaranteed biomes get one cell, and its terrain decides whether they form a large area or a small patch. The
+	 * cell's share of the shore does not count, so the large cells at the coast are not preferred.
+	 */
+	private Option<Integer> largestOwnSurface(BiomeTarget target, List<Option<Integer>> options) {
+		int own = tally.index(target.biome());
+		double lowestCost = options.stream().mapToDouble(option -> option.fit().cost()).min().orElseThrow();
+		Option<Integer> best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (Option<Integer> option : options) {
+			int[] surface = surfaceOf(option.key(), option.fit());
+			long ownSamples = IntStream.range(0, CANDIDATES).filter(sample -> surface[sample] == own).count();
+			double score = (double) ownSamples / CANDIDATES - FILL_COST_PENALTY * (option.fit().cost() - lowestCost);
+			if (score > bestScore) {
+				best = option;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * The fit of each key at the levels the neighbours allow. Only if none allows any, the levels are ignored, so that
+	 * guaranteed targets and every cell still get a target.
+	 */
+	private <K> List<Option<K>> options(List<K> keys, Function<K, Fit> besideNeighbours, Function<K, Fit> atAnyLevel) {
+		List<Option<K>> options = keys.stream().map(key -> new Option<>(key, besideNeighbours.apply(key))).filter(option -> option.fit() != null)
+				.toList();
+		if (options.isEmpty() && !keys.isEmpty()) {
+			temperatureConflicts++;
+			return keys.stream().map(key -> new Option<>(key, atAnyLevel.apply(key))).toList();
+		}
+		return options;
+	}
+
+	private void fill(CellTarget[] assigned, List<BiomeTarget> targets, int cell, double[] desiredSamples) {
+		List<Option<BiomeTarget>> options = options(targets, target -> fitBesideNeighbours(target, cell, assigned),
+				target -> cheapestFit(target, cell, 0, TemperatureLevels.COUNT - 1));
+		List<Option<BiomeTarget>> fitting = options.stream().filter(option -> option.fit().terrainCost() <= MAX_GUARANTEED_SHIFT).toList();
+		if (!fitting.isEmpty()) {
+			options = fitting;
+		}
+		// Biomes without a cell first, so the island shows more of them instead of a further cell of a large biome.
+		List<Option<BiomeTarget>> withoutCell = options.stream().filter(option -> !placedTargets.contains(option.key())).toList();
+		if (!withoutCell.isEmpty()) {
+			options = withoutCell;
+		}
+		Option<BiomeTarget> best = bestBySurface(options, cell, desiredSamples);
+		place(assigned, best.key(), cell, best.fit());
+	}
+
+	/** Among the cheapest options, the one whose estimated surface makes up most for the shares still missing. */
+	private Option<BiomeTarget> bestBySurface(List<Option<BiomeTarget>> options, int cell, double[] desiredSamples) {
+		List<Option<BiomeTarget>> cheapestFirst = options.stream()
+				.sorted(Comparator.comparingDouble(option -> option.fit().cost()))
+				.limit(FILL_CANDIDATES)
+				.toList();
+		double lowestCost = cheapestFirst.getFirst().fit().cost();
+		Option<BiomeTarget> best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (Option<BiomeTarget> option : cheapestFirst) {
+			double extraCost = option.fit().cost() - lowestCost;
+			if (extraCost > MAX_EXTRA_FILL_COST) {
+				break;
+			}
+			double score = surfaceScore(surfaceOf(cell, option.fit()), desiredSamples) - FILL_COST_PENALTY * extraCost;
+			if (score > bestScore) {
+				best = option;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	private double surfaceScore(int[] surface, double[] desiredSamples) {
+		double score = 0.0;
+		for (int biome : surface) {
+			score += missingShare(biome, desiredSamples) / CANDIDATES;
+		}
+		return score;
+	}
+
+	/** From 1 (the biome is still missing completely) down to -{@link #MAX_EXCESS}; 0 for biomes without a share. */
+	private double missingShare(int biome, double[] desiredSamples) {
+		if (biome >= desiredSamples.length || desiredSamples[biome] <= 0.0) {
+			return 0.0;
+		}
+		return Math.clamp((desiredSamples[biome] - tally.samples(biome)) / desiredSamples[biome], -MAX_EXCESS, 1.0);
+	}
+
+	private void place(CellTarget[] assigned, BiomeTarget target, int cell, Fit fit) {
+		float[] values = climate[cell][fit.candidate()];
+		float[] shift = new float[values.length];
+		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
+			shift[parameter.ordinal()] = fit.box().climate().get(parameter).shiftInto(values[parameter.ordinal()]);
+		}
+		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), candidateOffsetX[cell][fit.candidate()],
+				candidateOffsetZ[cell][fit.candidate()], shift);
+		placedTargets.add(target);
+		for (int biome : surfaceOf(cell, fit)) {
+			tally.add(biome);
+		}
+	}
+
+	/** The cheapest fit at a level no more than {@link TemperatureLevels#MAX_STEP} from that of any assigned neighbour. */
+	private Fit fitBesideNeighbours(BiomeTarget target, int cell, CellTarget[] assigned) {
+		int lowest = 0;
+		int highest = TemperatureLevels.COUNT - 1;
+		for (int neighbour : neighbours[cell]) {
+			if (assigned[neighbour] != null) {
+				lowest = Math.max(lowest, assigned[neighbour].level() - TemperatureLevels.MAX_STEP);
+				highest = Math.min(highest, assigned[neighbour].level() + TemperatureLevels.MAX_STEP);
+			}
+		}
+		return cheapestFit(target, cell, lowest, highest);
+	}
+
+	private Fit cheapestFit(BiomeTarget target, int cell, int lowestLevel, int highestLevel) {
+		Fit best = null;
+		for (int level = lowestLevel; level <= highestLevel; level++) {
+			Fit fit = fits(target)[cell][level];
+			if (fit != null && (best == null || fit.cost() < best.cost())) {
+				best = fit;
+			}
+		}
+		return best;
+	}
+
+	private long naturalSpots(BiomeTarget target) {
+		return IntStream.range(0, cells.size())
+				.filter(cell -> Arrays.stream(fits(target)[cell]).anyMatch(fit -> fit != null && fit.terrainCost() < NATURAL_FIT))
+				.count();
+	}
+
+	private Fit[][] fits(BiomeTarget target) {
+		return fitsByTarget.computeIfAbsent(target, this::computeFits);
+	}
+
+	/**
+	 * The best candidate and box of the target for every cell and level. The terrain cost of a box is computed once for all
+	 * levels it reaches into, and boxes are skipped once all their levels fit perfectly.
+	 */
+	private Fit[][] computeFits(BiomeTarget target) {
+		List<TargetBox[]> boxesByLevel = target.boxes().stream().map(TemperatureLevels::byLevel).toList();
+		Fit[][] fits = new Fit[cells.size()][TemperatureLevels.COUNT];
+		for (int cell = 0; cell < cells.size(); cell++) {
+			Fit[] byLevel = fits[cell];
+			for (int box = 0; box < boxesByLevel.size(); box++) {
+				TargetBox[] levels = boxesByLevel.get(box);
+				if (allPerfect(levels, byLevel)) {
+					continue;
+				}
+				ClimateBox climateBox = target.boxes().get(box).climate();
+				for (int candidate = 0; candidate < CANDIDATES; candidate++) {
+					double terrainCost = terrainCost(climateBox, climate[cell][candidate]);
+					for (int level = 0; level < TemperatureLevels.COUNT; level++) {
+						if (levels[level] != null && (byLevel[level] == null || terrainCost < byLevel[level].terrainCost())) {
+							byLevel[level] = new Fit(candidate, levels[level], level, terrainCost, terrainCost + climateField.cost(cell, level));
+						}
+					}
+				}
+			}
+		}
+		return fits;
+	}
+
+	private static boolean allPerfect(TargetBox[] levels, Fit[] fits) {
+		for (int level = 0; level < TemperatureLevels.COUNT; level++) {
+			if (levels[level] != null && (fits[level] == null || fits[level].terrainCost() > 0.0)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** The summed shift that moves the terrain-shaping values into the box. */
+	private static double terrainCost(ClimateBox box, float[] values) {
+		double cost = 0.0;
+		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
+			cost += Math.abs(box.get(parameter).shiftInto(values[parameter.ordinal()]));
+		}
+		return cost;
+	}
+
+	/**
+	 * The surface biome at every sample of the cell and of its shore, if the target were placed there: temperature and
+	 * humidity clamped into its box, the terrain shifted around its feature point as in the world.
+	 */
+	private int[] surfaceOf(int cell, Fit fit) {
+		return surfaces.computeIfAbsent(new SurfaceKey(cell, fit.candidate(), fit.box()), key -> computeSurface(cell, fit));
+	}
+
+	private int[] computeSurface(int cell, Fit fit) {
+		ClimateBox box = fit.box().climate();
+		int region = fit.box().region();
+		float[] feature = climate[cell][fit.candidate()];
+		float[] values = new float[ClimateParameter.COUNT];
+		List<float[]> shore = shoreSamples.get(cell);
+		int[] biomes = new int[CANDIDATES + shore.size()];
+		for (int sample = 0; sample < CANDIDATES; sample++) {
+			double distance = Math.hypot(candidateOffsetX[cell][sample] - candidateOffsetX[cell][fit.candidate()],
+					candidateOffsetZ[cell][sample] - candidateOffsetZ[cell][fit.candidate()]);
+			double strength = BiomeLayout.coreStrength(distance, cellSize);
+			for (ClimateParameter parameter : ClimateParameter.values()) {
+				int index = parameter.ordinal();
+				ClimateRange range = box.get(parameter);
+				values[index] = parameter.shapesTerrain()
+						? (float) (climate[cell][sample][index] + strength * range.shiftInto(feature[index]))
+						: range.clamp(climate[cell][sample][index]);
+			}
+			biomes[sample] = tally.index(surfaceBiomes.biomeAt(region, values));
+		}
+		for (int sample = 0; sample < shore.size(); sample++) {
+			float[] shoreValues = shore.get(sample);
+			for (ClimateParameter parameter : ClimateParameter.values()) {
+				int index = parameter.ordinal();
+				values[index] = parameter.shapesTerrain() ? shoreValues[index] : box.get(parameter).clamp(shoreValues[index]);
+			}
+			biomes[CANDIDATES + sample] = tally.index(surfaceBiomes.biomeAt(region, values));
+		}
+		return biomes;
+	}
+
+	/** Surface samples per biome of the cells assigned so far. Targets are registered first, so their indices come first. */
+	private static final class SurfaceTally {
+		private final Map<String, Integer> indices = new HashMap<>();
+		private final List<String> biomes = new ArrayList<>();
+		private int[] samples = new int[64];
+
+		int index(String biome) {
+			return indices.computeIfAbsent(biome, key -> {
+				biomes.add(key);
+				return biomes.size() - 1;
+			});
+		}
+
+		void add(int biome) {
+			if (biome >= samples.length) {
+				samples = Arrays.copyOf(samples, Math.max(biome + 1, samples.length * 2));
+			}
+			samples[biome]++;
+		}
+
+		int samples(int biome) {
+			return biome < samples.length ? samples[biome] : 0;
+		}
+
+		Map<String, Double> shares(int totalSamples) {
+			Map<String, Double> shares = new LinkedHashMap<>();
+			IntStream.range(0, biomes.size())
+					.filter(biome -> samples(biome) > 0)
+					.boxed()
+					.sorted(Comparator.comparingInt(this::samples).reversed())
+					.forEach(biome -> shares.put(biomes.get(biome), (double) samples(biome) / Math.max(1, totalSamples)));
+			return shares;
+		}
+	}
+}

@@ -12,6 +12,8 @@ public final class DensityKeys {
 	public static final Set<ResourceKey<DensityFunction>> CONTINENTS = overworld("continents");
 	public static final Set<ResourceKey<DensityFunction>> EROSION = overworld("erosion");
 	public static final Set<ResourceKey<DensityFunction>> FACTOR = overworld("factor");
+	/** The same in both variants. */
+	public static final ResourceKey<DensityFunction> RIDGES = key("overworld/ridges");
 
 	private DensityKeys() {
 	}

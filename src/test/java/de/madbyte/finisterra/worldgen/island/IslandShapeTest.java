@@ -3,7 +3,11 @@ package de.madbyte.finisterra.worldgen.island;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.Mountains;
+
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +36,8 @@ class IslandShapeTest {
 	/** Every ray from the center crosses the shoreline once, in the land part of the world. */
 	@Test
 	void everyRayReachesTheSea() {
-		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200);
+		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
+				Mountains.NORMAL, Map.of());
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
 		int halfSize = shape.geometry().halfSize();
 		for (int ray = 0; ray < 64; ray++) {

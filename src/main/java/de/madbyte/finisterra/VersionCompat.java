@@ -58,14 +58,18 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The settings with every density function rewritten, in the router and wherever else the settings name one. */
+	/**
+	 * The settings with every density function rewritten, in the router and wherever else the settings name one; the
+	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers.
+	 */
 	@SuppressWarnings("deprecation")
-	public static NoiseGeneratorSettings withRewrittenFunctions(NoiseGeneratorSettings settings, UnaryOperator<DensityFunction> rewrite) {
+	public static NoiseGeneratorSettings withRewrittenFunctions(NoiseGeneratorSettings settings, UnaryOperator<DensityFunction> rewrite,
+			UnaryOperator<DensityFunction> temperature, UnaryOperator<DensityFunction> vegetation) {
 		NoiseRouter router = settings.noiseRouter();
 		//? if >=26.1 {
 		NoiseRouter rewritten = new NoiseRouter(
-				rewrite.apply(router.temperature()),
-				rewrite.apply(router.vegetation()),
+				temperature.apply(rewrite.apply(router.temperature())),
+				vegetation.apply(rewrite.apply(router.vegetation())),
 				rewrite.apply(router.continents()),
 				rewrite.apply(router.erosion()),
 				rewrite.apply(router.depth()),
@@ -91,8 +95,8 @@ public final class VersionCompat {
 				rewrite.apply(router.fluidLevelFloodednessNoise()),
 				rewrite.apply(router.fluidLevelSpreadNoise()),
 				rewrite.apply(router.lavaNoise()),
-				rewrite.apply(router.temperature()),
-				rewrite.apply(router.vegetation()),
+				temperature.apply(rewrite.apply(router.temperature())),
+				vegetation.apply(rewrite.apply(router.vegetation())),
 				rewrite.apply(router.continents()),
 				rewrite.apply(router.erosion()),
 				rewrite.apply(router.depth()),
