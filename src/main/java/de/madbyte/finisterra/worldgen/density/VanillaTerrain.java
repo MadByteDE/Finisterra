@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.worldgen.density;
 
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
+import de.madbyte.finisterra.worldgen.biome.TerrainModel;
 import de.madbyte.finisterra.worldgen.biome.TerrainSampler;
 
 import java.util.EnumMap;
@@ -20,10 +21,11 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 *///?}
 
 /**
- * The vanilla climate functions, which the biome layout samples before any chunk exists. They are not part of the
- * router, so nothing prepares their caches; caches and references are stripped before compiling them directly.
+ * The vanilla climate functions and the {@link OffsetProbe}, which the biome layout samples before any chunk exists. They
+ * are not part of the router, so nothing prepares their caches; caches and references are stripped before compiling them
+ * directly.
  */
-public record VanillaTerrain(Map<ClimateParameter, DensityFunction> functions) {
+public record VanillaTerrain(Map<ClimateParameter, DensityFunction> functions, DensityFunction surface) {
 	public VanillaTerrain {
 		functions = Map.copyOf(functions);
 	}
@@ -40,13 +42,16 @@ public record VanillaTerrain(Map<ClimateParameter, DensityFunction> functions) {
 		}
 	};
 
-	public TerrainSampler compile(DensityFunction.CompileContext context) {
+	public TerrainModel compile(DensityFunction.CompileContext context) {
 		Map<ClimateParameter, DensitySampler> samplers = new EnumMap<>(ClimateParameter.class);
 		functions.forEach((parameter, function) -> samplers.put(parameter, UNCACHED.rewrite(function).compileSampler(context)));
-		return (parameter, x, z) -> samplers.get(parameter).sampleValue(SamplerContext.EMPTY_UNCACHED, (int) Math.floor(x), 0, (int) Math.floor(z));
+		TerrainSampler climate = (parameter, x, z) -> samplers.get(parameter).sampleValue(SamplerContext.EMPTY_UNCACHED, (int) Math.floor(x), 0,
+				(int) Math.floor(z));
+		DensitySampler probe = UNCACHED.rewrite(surface).compileSampler(context);
+		return new TerrainModel(climate, OffsetProbe.height((x, z) -> probe.sampleValue(SamplerContext.EMPTY_UNCACHED, x, 0, z)));
 	}
 	//?} else {
-	/*public TerrainSampler compile(SeededVisitor seeded) {
+	/*public TerrainModel compile(SeededVisitor seeded) {
 		DensityFunction.Visitor uncached = new DensityFunction.Visitor() {
 			@Override
 			public DensityFunction apply(DensityFunction function) {
@@ -64,8 +69,10 @@ public record VanillaTerrain(Map<ClimateParameter, DensityFunction> functions) {
 		};
 		Map<ClimateParameter, DensityFunction> wired = new EnumMap<>(ClimateParameter.class);
 		functions.forEach((parameter, function) -> wired.put(parameter, function.mapAll(uncached)));
-		return (parameter, x, z) -> (float) wired.get(parameter).compute(
+		TerrainSampler climate = (parameter, x, z) -> (float) wired.get(parameter).compute(
 				new DensityFunction.SinglePointContext((int) Math.floor(x), 0, (int) Math.floor(z)));
+		DensityFunction probe = surface.mapAll(uncached);
+		return new TerrainModel(climate, OffsetProbe.height((x, z) -> (float) probe.compute(new DensityFunction.SinglePointContext(x, 0, z))));
 	}
 	*///?}
 }

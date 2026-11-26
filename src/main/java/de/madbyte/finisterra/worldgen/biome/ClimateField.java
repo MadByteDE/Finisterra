@@ -30,10 +30,13 @@ final class ClimateField {
 		this.cost = cost;
 	}
 
-	/** @param islandCells grid cells of the island, in the order the positions are read */
-	static ClimateField of(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, Random random) {
+	/**
+	 * @param islandCells grid cells of the island, in the order the positions are read
+	 * @param heights     mean surface height of each island cell, for the layouts by height
+	 */
+	static ClimateField of(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, Random random) {
 		double[] noise = smoothNoise(grid.cellsPerAxis(), random);
-		double[] field = layout == ClimateLayout.RANDOM ? noise : gradientWithNoise(grid, islandCells, layout, noise);
+		double[] field = layout == ClimateLayout.RANDOM ? noise : gradientWithNoise(grid, islandCells, layout, heights, noise);
 		List<Integer> byField = IntStream.range(0, islandCells.size()).boxed()
 				.sorted(Comparator.comparingDouble(i -> field[islandCells.get(i)]))
 				.toList();
@@ -49,11 +52,15 @@ final class ClimateField {
 		return cost * Math.abs(TemperatureLevels.position(level) - positions[islandCell]);
 	}
 
-	/** The gradient over the island cells from 0 where it is coldest to 1, mixed with the noise; centers are the island's. */
-	private static double[] gradientWithNoise(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] noise) {
+	/**
+	 * The gradient over the island cells from 0 where it is coldest to 1, mixed with the noise; centers are the island's,
+	 * heights the cells' mean surface heights.
+	 */
+	private static double[] gradientWithNoise(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, double[] noise) {
 		double halfSize = grid.worldSize() / 2.0;
 		double[] gradient = new double[grid.cellCount()];
-		for (int cell : islandCells) {
+		for (int i = 0; i < islandCells.size(); i++) {
+			int cell = islandCells.get(i);
 			double x = (grid.column(cell) + 0.5) * grid.cellSize() - halfSize;
 			double z = (grid.row(cell) + 0.5) * grid.cellSize() - halfSize;
 			gradient[cell] = switch (layout) {
@@ -62,6 +69,8 @@ final class ClimateField {
 				case WEST_EAST -> x;
 				case COLD_CENTER -> Math.hypot(x, z);
 				case WARM_CENTER -> -Math.hypot(x, z);
+				case COLD_HEIGHTS -> -heights[i];
+				case WARM_HEIGHTS -> heights[i];
 			};
 		}
 		double lowest = islandCells.stream().mapToDouble(cell -> gradient[cell]).min().orElse(0.0);

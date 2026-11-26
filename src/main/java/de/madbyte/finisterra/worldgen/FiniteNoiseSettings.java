@@ -6,6 +6,7 @@ import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
+import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
 import java.util.HashMap;
@@ -40,7 +41,8 @@ public final class FiniteNoiseSettings {
 				ClimateParameter.HUMIDITY, router.vegetation(),
 				ClimateParameter.CONTINENTALNESS, withLandBias(continents),
 				ClimateParameter.EROSION, router.erosion(),
-				ClimateParameter.WEIRDNESS, router.ridges()));
+				ClimateParameter.WEIRDNESS, router.ridges()),
+				OffsetProbe.of(router.finalDensity()));
 		ReplaceReferences rule = new ReplaceReferences();
 		rule.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, layouts, terrain));
 		rule.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, layouts, terrain));

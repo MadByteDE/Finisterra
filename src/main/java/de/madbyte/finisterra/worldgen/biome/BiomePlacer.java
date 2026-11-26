@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 import de.madbyte.finisterra.config.BiomeTier;
+import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 import java.util.ArrayList;
@@ -39,9 +40,9 @@ final class BiomePlacer {
 
 	/** Candidate feature points per cell; the best fitting one becomes the feature point. They also sample the cell's surface. */
 	private static final int CANDIDATES = 16;
-	/** Summed terrain shift below which a cell counts as a natural spot for a target. */
+	/** Terrain cost below which a cell counts as a natural spot for a target. */
 	private static final double NATURAL_FIT = 0.1;
-	/** Summed terrain shift beyond which a guaranteed target gets no cell, and a cell is filled with another target that fits. */
+	/** Terrain cost beyond which a guaranteed target gets no cell, and a cell is filled with another target that fits. */
 	static final double MAX_GUARANTEED_SHIFT = 0.15;
 	/** Cheapest targets per cell whose surface is estimated when filling it. */
 	private static final int FILL_CANDIDATES = 10;
@@ -51,8 +52,18 @@ final class BiomePlacer {
 	private static final double FILL_COST_PENALTY = 3.0;
 	/** A biome that covers this many times its share too much counts no further against a target adding more of it. */
 	private static final double MAX_EXCESS = 3.0;
+	/**
+	 * Slope of the surface across the core's fade that a terrain shift may cause for free; each further block per block
+	 * costs as much as a summed shift of 1.
+	 */
+	private static final double FREE_SLOPE = 0.5;
 
-	/** The best candidate of a target in a cell at one temperature level, with its box narrowed to that level. */
+	/**
+	 * The best candidate of a target in a cell at one temperature level, with its box narrowed to that level.
+	 *
+	 * @param terrainCost the summed shift plus its slope cost, see {@link #slopeCost}
+	 * @param cost        the terrain cost plus the climate field's cost of the level
+	 */
 	private record Fit(int candidate, TargetBox box, int level, double terrainCost, double cost) {
 	}
 
@@ -68,6 +79,10 @@ final class BiomePlacer {
 	private final double[][] candidateOffsetZ;
 	/** Normalized vanilla values per island cell, candidate and parameter ordinal. */
 	private final float[][][] climate;
+	/** Surface height per island cell and candidate, before any shift. */
+	private final float[][] heights;
+	private final SurfaceHeight surface;
+	private final double coreFadeBlocks;
 	private final ClimateField climateField;
 	/** Land outside the island cells, as climate samples per nearest island cell; it has no terrain shift. */
 	private final List<List<float[]>> shoreSamples;
@@ -83,29 +98,50 @@ final class BiomePlacer {
 	private final List<BiomeTarget> unfittingGuarantees = new ArrayList<>();
 	private int temperatureConflicts;
 
-	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainSampler terrain, IslandShape shape, BiomeLookup surfaceBiomes,
-			ClimateField climateField, Random random) {
+	/** @param terrain the normalized climate at the terrain window, and the surface height that follows from it */
+	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, IslandShape shape, BiomeLookup surfaceBiomes,
+			ClimateLayout climateLayout, Random random) {
 		this.cells = List.copyOf(islandCells);
 		this.cellSize = grid.cellSize();
 		this.surfaceBiomes = surfaceBiomes;
-		this.climateField = climateField;
+		this.surface = terrain.surface();
+		this.coreFadeBlocks = BiomeLayout.coreFadeBlocks(cellSize);
 		double halfSize = grid.worldSize() / 2.0;
 		this.candidateOffsetX = new double[cells.size()][CANDIDATES];
 		this.candidateOffsetZ = new double[cells.size()][CANDIDATES];
 		this.climate = new float[cells.size()][CANDIDATES][];
+		this.heights = new float[cells.size()][CANDIDATES];
 		for (int i = 0; i < cells.size(); i++) {
 			double minX = grid.column(cells.get(i)) * cellSize - halfSize;
 			double minZ = grid.row(cells.get(i)) * cellSize - halfSize;
 			for (int candidate = 0; candidate < CANDIDATES; candidate++) {
 				candidateOffsetX[i][candidate] = CellGrid.featureOffset(random, cellSize);
 				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
-				climate[i][candidate] = sample(terrain, minX + candidateOffsetX[i][candidate], minZ + candidateOffsetZ[i][candidate]);
+				float[] values = sample(terrain.climate(), minX + candidateOffsetX[i][candidate], minZ + candidateOffsetZ[i][candidate]);
+				climate[i][candidate] = values;
+				heights[i][candidate] = surfaceHeight(values);
 			}
 		}
+		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(heights), random);
 		int[] islandIndex = islandIndex(grid, cells);
 		this.neighbours = neighbours(grid, cells, islandIndex, shape);
-		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain, shape, random);
+		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain.climate(), shape, random);
 		this.totalSamples = cells.size() * CANDIDATES + shoreSamples.stream().mapToInt(List::size).sum();
+	}
+
+	private float surfaceHeight(float[] values) {
+		return surface.blocks(values[ClimateParameter.CONTINENTALNESS.ordinal()], values[ClimateParameter.EROSION.ordinal()],
+				values[ClimateParameter.WEIRDNESS.ordinal()]);
+	}
+
+	private static double[] meanHeights(float[][] heights) {
+		double[] means = new double[heights.length];
+		for (int cell = 0; cell < heights.length; cell++) {
+			for (float height : heights[cell]) {
+				means[cell] += height / heights[cell].length;
+			}
+		}
+		return means;
 	}
 
 	private static float[] sample(TerrainSampler terrain, double x, double z) {
@@ -454,12 +490,17 @@ final class BiomePlacer {
 			Fit[] byLevel = fits[cell];
 			for (int box = 0; box < boxesByLevel.size(); box++) {
 				TargetBox[] levels = boxesByLevel.get(box);
-				if (allPerfect(levels, byLevel)) {
+				if (!improvesAny(levels, byLevel, 0.0)) {
 					continue;
 				}
 				ClimateBox climateBox = target.boxes().get(box).climate();
 				for (int candidate = 0; candidate < CANDIDATES; candidate++) {
-					double terrainCost = terrainCost(climateBox, climate[cell][candidate]);
+					double shift = shift(climateBox, climate[cell][candidate]);
+					// The slope only adds to the shift, so a candidate that cannot improve any level needs no surface height.
+					if (!improvesAny(levels, byLevel, shift)) {
+						continue;
+					}
+					double terrainCost = shift == 0.0 ? 0.0 : shift + slopeCost(climateBox, cell, candidate);
 					for (int level = 0; level < TemperatureLevels.COUNT; level++) {
 						if (levels[level] != null && (byLevel[level] == null || terrainCost < byLevel[level].terrainCost())) {
 							byLevel[level] = new Fit(candidate, levels[level], level, terrainCost, terrainCost + climateField.cost(cell, level));
@@ -471,22 +512,33 @@ final class BiomePlacer {
 		return fits;
 	}
 
-	private static boolean allPerfect(TargetBox[] levels, Fit[] fits) {
+	/** Whether a fit with this terrain cost would be better at any level the box reaches into. */
+	private static boolean improvesAny(TargetBox[] levels, Fit[] fits, double cost) {
 		for (int level = 0; level < TemperatureLevels.COUNT; level++) {
-			if (levels[level] != null && (fits[level] == null || fits[level].terrainCost() > 0.0)) {
-				return false;
+			if (levels[level] != null && (fits[level] == null || cost < fits[level].terrainCost())) {
+				return true;
 			}
 		}
-		return true;
+		return false;
 	}
 
 	/** The summed shift that moves the terrain-shaping values into the box. */
-	private static double terrainCost(ClimateBox box, float[] values) {
-		double cost = 0.0;
+	private static double shift(ClimateBox box, float[] values) {
+		double shift = 0.0;
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
-			cost += Math.abs(box.get(parameter).shiftInto(values[parameter.ordinal()]));
+			shift += Math.abs(box.get(parameter).shiftInto(values[parameter.ordinal()]));
 		}
-		return cost;
+		return shift;
+	}
+
+	/** The slope the shift into the box gives the surface across the core's fade, beyond {@link #FREE_SLOPE}. */
+	private double slopeCost(ClimateBox box, int cell, int candidate) {
+		float[] shifted = climate[cell][candidate].clone();
+		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
+			shifted[parameter.ordinal()] += box.get(parameter).shiftInto(shifted[parameter.ordinal()]);
+		}
+		double change = Math.abs(surfaceHeight(shifted) - heights[cell][candidate]);
+		return Math.max(0.0, change / coreFadeBlocks - FREE_SLOPE);
 	}
 
 	/**

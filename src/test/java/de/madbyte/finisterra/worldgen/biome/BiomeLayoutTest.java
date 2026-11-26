@@ -19,8 +19,8 @@ class BiomeLayoutTest {
 	private static final IslandShape ISLAND = IslandGeometry.of(FiniteWorldSettings.DEFAULT).withCoastSeed(3);
 	private static final BiomeLayout.Config CONFIG = new BiomeLayout.Config(128, ClimateLayout.RANDOM, Mountains.NORMAL);
 	/** Smooth hills of every terrain type and climate. */
-	private static final TerrainSampler TERRAIN = (parameter, x, z) -> (float) (0.6 * Math.sin(x / (300.0 + 70 * parameter.ordinal()))
-			* Math.cos(z / (260.0 + 50 * parameter.ordinal())));
+	private static final TerrainModel TERRAIN = new TerrainModel((parameter, x, z) -> (float) (0.6 * Math.sin(x / (300.0 + 70 * parameter.ordinal()))
+			* Math.cos(z / (260.0 + 50 * parameter.ordinal()))), SurfaceHeight.FLAT);
 
 	@Test
 	void everyRequiredBiomeWithFittingTerrainGetsACell() {

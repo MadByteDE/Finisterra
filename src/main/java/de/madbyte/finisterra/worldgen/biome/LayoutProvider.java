@@ -38,9 +38,9 @@ public final class LayoutProvider {
 	/**
 	 * The layout of a world, the same instance for every function compiled with its seeds.
 	 *
-	 * @param terrain the vanilla climate of the world, only sampled when the layout is created
+	 * @param terrain the vanilla terrain of the world, only sampled when the layout is created
 	 */
-	public synchronized BiomeLayout layoutFor(long seed, long coastSeed, Supplier<TerrainSampler> terrain) {
+	public synchronized BiomeLayout layoutFor(long seed, long coastSeed, Supplier<TerrainModel> terrain) {
 		Seeded seeded = current;
 		if (seeded == null || seeded.seed() != seed || seeded.coastSeed() != coastSeed) {
 			seeded = new Seeded(seed, coastSeed, create(seed, coastSeed, terrain.get()));
@@ -55,7 +55,7 @@ public final class LayoutProvider {
 		return seeded == null ? Optional.empty() : Optional.of(seeded.layout());
 	}
 
-	private BiomeLayout create(long seed, long coastSeed, TerrainSampler terrain) {
+	private BiomeLayout create(long seed, long coastSeed, TerrainModel terrain) {
 		long start = System.nanoTime();
 		List<BiomeTarget> cellTargets = targets.get();
 		BiomeLayout layout = BiomeLayout.create(geometry.withCoastSeed(coastSeed), config, cellTargets, terrain, lookup, seed);

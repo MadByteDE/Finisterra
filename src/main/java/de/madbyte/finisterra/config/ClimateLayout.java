@@ -9,7 +9,10 @@ public enum ClimateLayout {
 	NORTH_SOUTH,
 	WEST_EAST,
 	COLD_CENTER,
-	WARM_CENTER;
+	WARM_CENTER,
+	/** Cold heights, warmer downhill. */
+	COLD_HEIGHTS,
+	WARM_HEIGHTS;
 
 	public static final Codec<ClimateLayout> CODEC = SettingsCodecs.enumCodec(ClimateLayout.class);
 }

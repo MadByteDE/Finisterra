@@ -172,10 +172,10 @@ public final class BiomeLayout {
 
 	/**
 	 * @param targets ordered by tier and priority, surface biomes only
-	 * @param vanilla the vanilla climate of the world (continentalness with the land bias), so targets go where they fit
+	 * @param vanilla the vanilla terrain of the world (continentalness with the land bias), so targets go where they fit
 	 * @param lookup  the world's biome lookup, so the weights apply to the surface the biomes really cover
 	 */
-	public static BiomeLayout create(IslandShape shape, Config config, List<BiomeTarget> targets, TerrainSampler vanilla, BiomeLookup lookup,
+	public static BiomeLayout create(IslandShape shape, Config config, List<BiomeTarget> targets, TerrainModel vanilla, BiomeLookup lookup,
 			long seed) {
 		Random random = new Random(seed);
 		long requiredCount = targets.stream().filter(target -> target.tier() == BiomeTier.REQUIRED).count();
@@ -186,11 +186,11 @@ public final class BiomeLayout {
 		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), new Random(seed ^ GUARANTEE_SALT));
 
 		double landHalfWidth = shape.sureLandHalfWidth();
-		TerrainWindow window = TerrainWindow.find(vanilla, landHalfWidth);
-		TerrainSampler windowed = window.applyTo(vanilla);
+		TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
+		TerrainSampler windowed = window.applyTo(vanilla.climate());
 		TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
-		ClimateField field = ClimateField.of(grid, islandCells, config.climateLayout(), random);
-		BiomePlacer placer = new BiomePlacer(grid, islandCells, normalization.applyTo(windowed), shape, lookup, field, random);
+		TerrainModel terrain = new TerrainModel(normalization.applyTo(windowed), vanilla.surface());
+		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, shape, lookup, config.climateLayout(), random);
 		BiomePlacer.Assignment assignment = placer.assign(guaranteed, targets, random);
 
 		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assignment.cells()[i] != null).toArray();
@@ -245,6 +245,11 @@ public final class BiomeLayout {
 	@FunctionalInterface
 	private interface CoordinateTest {
 		boolean holds(double x, double z);
+	}
+
+	/** Distance over which the terrain shift of a cell fades out around its feature point. */
+	static double coreFadeBlocks(double cellSize) {
+		return CORE_FADE_SHARE * cellSize;
 	}
 
 	/** How strongly the terrain shift of a cell applies at a distance from its feature point, ignoring other cells. */
