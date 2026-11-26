@@ -1,0 +1,45 @@
+# Gradle
+.gradle/
+build/
+dist/
+out/
+classes/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+bin/
+.classpath
+.project
+.settings/
+.claude/
+
+# Fabric (run/ may also be a symlink, which "run/" does not match)
+run/
+run
+remappedSrc/
+logs/
+
+.DS_Store
+
+# Progress screenshots
+media/
+
+# Local measurement scripts and results
+tools/
+
+# Temporary tests kept for later use
+tests/
+
+# Local development notes; the agent reference is tracked
+docs/*
+!docs/agents/
+!docs/images/
+docs/agents/local.md
+CLAUDE.local.md
+
+# Old project (code, docs and history before the rebuild), kept locally as a reference only
+legacy/

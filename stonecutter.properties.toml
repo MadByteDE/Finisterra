@@ -1,0 +1,26 @@
+# Versions per Minecraft version and loader; tables by loader first, then version.
+mod.version = "0.1.0"
+deps.fabric_loader = "0.20.1"
+deps.junit = "6.1.3"
+loomx.loom_version = "1.19-SNAPSHOT"
+
+[fabric."1.21.1"]
+mod.mc_compat = "~1.21.1"
+mod.loader_compat = ">=0.19.3"
+deps.fabric_api = "0.116.17+1.21.1"
+
+[fabric."26.3"]
+mod.mc_compat = "~26.3"
+# Quilt Loader reports a 0.19.x fabricloader version; Fabric API itself needs 0.19.3.
+mod.loader_compat = ">=0.19.3"
+deps.fabric_api = "0.165.0+26.3"
+
+[neoforge."1.21.1"]
+mod.mc_compat = "[1.21.1,1.21.2)"
+mod.neo_compat = "[21.1,)"
+deps.neoforge = "21.1.265"
+
+[neoforge."26.3"]
+mod.mc_compat = "[26.3,26.4)"
+mod.neo_compat = "[26.3,)"
+deps.neoforge = "26.3.0.101"

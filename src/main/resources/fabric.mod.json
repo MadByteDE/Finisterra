@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "finisterra",
+	"version": "${version}",
+	"name": "Finisterra",
+	"description": "Generates a finite, wrapping island world with configurable size and biomes.",
+	"authors": [
+		"MadByte"
+	],
+	"license": "LGPL-3.0-only",
+	"icon": "assets/finisterra/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"de.madbyte.finisterra.fabric.FinisterraFabric"
+		]
+	},
+	"depends": {
+		"fabricloader": "${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,21 @@
+name: Idea or request
+description: Suggest a feature, a setting or support for another mod.
+labels: ["enhancement"]
+assignees: ["MadByteDE"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Finisterra deliberately stays lean: small, focused ideas fit best. Support for another mod works best when that mod can opt in, e.g. through a tag (see "For mod and data pack authors" in [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/COMPATIBILITY.md)).
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should change, and what would it add to playing on an island?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Screenshots, examples from other mods, or the mods it concerns.

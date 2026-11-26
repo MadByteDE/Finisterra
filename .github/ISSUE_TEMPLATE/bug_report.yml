@@ -1,0 +1,66 @@
+name: Bug report
+description: Something does not work or looks wrong in a Finisterra world.
+labels: ["bug"]
+assignees: ["MadByteDE"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/COMPATIBILITY.md) first; known limits with other mods are listed there.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Steps, or the spot where it happens.
+      placeholder: |
+        1. Create a world with island size 96 and seed 12345
+        2. /tp @s 120 80 -340
+        3. ...
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      options:
+        - "26.3"
+        - "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - Fabric
+        - NeoForge
+        - Quilt
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Finisterra version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and data packs
+      description: At least biome, worldgen and structure mods (e.g. Biomes O' Plenty) with their versions.
+  - type: textarea
+    id: world
+    attributes:
+      label: World
+      description: For worldgen issues, paste the output of `/finisterra info` and add the seed and coordinates (F3). Screenshots help a lot.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Upload `logs/latest.log` or the crash report (drag the file in), or link it via a paste site.

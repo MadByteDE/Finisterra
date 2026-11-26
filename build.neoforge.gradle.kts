@@ -1,0 +1,86 @@
+plugins {
+	id("net.neoforged.moddev") version "2.0.148"
+}
+
+val minecraft = sc.current.version
+val java = if (sc.current.parsed >= "26.1") 25 else 21
+// Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
+val legacy = sc.current.parsed < "26.1"
+
+version = "${sc.properties["mod.version"]}"
+base.archivesName = "finisterra-neoforge-$minecraft"
+
+apply(from = rootProject.file("gradle/shared.gradle.kts"))
+
+sourceSets.main {
+	java.exclude("de/madbyte/finisterra/fabric/**")
+	if (!legacy) {
+		java.exclude("de/madbyte/finisterra/legacy/**")
+	}
+}
+
+neoForge {
+	version = "${sc.properties["deps.neoforge"]}"
+
+	// Kept apart from the Fabric runs, whose mods folder holds Fabric jars.
+	val runRoot = if (minecraft == "26.3") "run/neoforge" else "run/$minecraft/neoforge"
+	runs {
+		register("client") {
+			client()
+			gameDirectory = rootProject.file(runRoot)
+			// Under XWayland, SDL3 (MC 26.x) loses OpenGL and the mouse look snaps back; native Wayland avoids both.
+			if (System.getenv("XDG_SESSION_TYPE") == "wayland" && System.getenv("SDL_VIDEO_DRIVER") == null) {
+				environment("SDL_VIDEO_DRIVER", "wayland")
+			}
+		}
+		register("server") {
+			server()
+			gameDirectory = rootProject.file(runRoot)
+			programArgument("--nogui")
+		}
+	}
+
+	mods {
+		register("finisterra") {
+			sourceSet(sourceSets.main.get())
+		}
+	}
+}
+
+dependencies {
+	// Minecraft brings JSpecify's annotations from 26.1 on.
+	if (legacy) {
+		compileOnly("org.jspecify:jspecify:1.0.1")
+	}
+}
+
+tasks.withType<JavaCompile>().configureEach {
+	options.release = java
+}
+
+tasks.named("createMinecraftArtifacts") {
+	dependsOn("stonecutterGenerate")
+}
+
+// The unit tests run in the Fabric projects.
+tasks.named("compileTestJava") { enabled = false }
+tasks.test { enabled = false }
+
+// Console commands (e.g. stop) reach the dev server; the measurement scripts rely on it.
+tasks.named<JavaExec>("runServer") {
+	standardInput = System.`in`
+}
+
+tasks.processResources {
+	exclude("fabric.mod.json")
+	val props = mapOf(
+		"version" to "${project.version}",
+		"minecraft" to "${sc.properties["mod.mc_compat"]}",
+		"neoforge" to "${sc.properties["mod.neo_compat"]}",
+		"java" to "$java"
+	)
+	inputs.properties(props)
+	filesMatching(listOf("META-INF/neoforge.mods.toml", "*.mixins.json")) {
+		expand(props)
+	}
+}

@@ -1,0 +1,23 @@
+stonecutter active "26.3-fabric"
+
+stonecutter parameters {
+	val loader = current.project.substringAfter('-')
+
+	// Version and loader tables of stonecutter.properties.toml.
+	properties {
+		tags(current.version, loader)
+	}
+
+	// For "//? if fabric {" and "//? if neoforge {" in the sources.
+	constants {
+		match(loader, "fabric", "neoforge")
+	}
+
+	// Renamed classes; each pair is swapped back for versions where the condition is false. Stonecutter also applies them
+	// forwards to the 26.x sources, so each left side must not occur in the 26.x code.
+	replacements {
+		string(current.parsed >= "1.21.11") {
+			replace("ResourceLocation", "Identifier")
+		}
+	}
+}

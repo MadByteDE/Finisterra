@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "finisterra"
+version = "${version}"
+displayName = "Finisterra"
+authors = "MadByte"
+description = "Generates a finite, wrapping island world with configurable size and biomes."
+logoFile = "assets/finisterra/icon.png"
+logoBlur = false
+
+[[dependencies.finisterra]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.finisterra]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Settings and commands
+    url: https://github.com/MadByteDE/Finisterra/blob/master/SETTINGS.md
+    about: All world settings, the server config and the /finisterra commands.
+  - name: Compatibility with other mods
+    url: https://github.com/MadByteDE/Finisterra/blob/master/COMPATIBILITY.md
+    about: Known limits with other mods, and notes for mod and data pack authors.

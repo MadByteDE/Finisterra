@@ -1,0 +1,76 @@
+plugins {
+	// Loom with Mojang mappings for obfuscated versions (1.21.1), plain Loom for 26.x.
+	id("dev.kikugie.loom-back-compat")
+}
+
+val minecraft = sc.current.version
+val java = if (sc.current.parsed >= "26.1") 25 else 21
+// Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
+val legacy = sc.current.parsed < "26.1"
+
+version = "${sc.properties["mod.version"]}"
+// <modid>-<loader>-<minecraft version>-<mod version>-<commit>.jar
+base.archivesName = "finisterra-fabric-$minecraft"
+
+apply(from = rootProject.file("gradle/shared.gradle.kts"))
+
+loom {
+	fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
+
+	// 26.3 shares run/ in the project root with the measurement scripts.
+	val runRoot = if (minecraft == "26.3") "run" else "run/$minecraft/fabric"
+	runConfigs.configureEach {
+		runDir = rootProject.file(runRoot).relativeTo(projectDir).path
+	}
+	runConfigs.named("client") {
+		// Under XWayland, SDL3 (MC 26.x) loses OpenGL and the mouse look snaps back; native Wayland avoids both.
+		if (System.getenv("XDG_SESSION_TYPE") == "wayland" && System.getenv("SDL_VIDEO_DRIVER") == null) {
+			environmentVariable("SDL_VIDEO_DRIVER", "wayland")
+		}
+	}
+}
+
+sourceSets.main {
+	java.exclude("de/madbyte/finisterra/neoforge/**")
+	if (!legacy) {
+		java.exclude("de/madbyte/finisterra/legacy/**")
+	}
+}
+
+dependencies {
+	minecraft("com.mojang:minecraft:$minecraft")
+	loomx.applyMojangMappings()
+	modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
+	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
+
+	// Minecraft brings JSpecify's annotations from 26.1 on.
+	if (legacy) {
+		compileOnly("org.jspecify:jspecify:1.0.0")
+	}
+
+	testImplementation(platform("org.junit:junit-bom:${sc.properties["deps.junit"]}"))
+	testImplementation("org.junit.jupiter:junit-jupiter")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<JavaCompile>().configureEach {
+	options.release = java
+}
+
+tasks.test {
+	useJUnitPlatform()
+}
+
+tasks.processResources {
+	exclude("META-INF/neoforge.mods.toml")
+	val props = mapOf(
+		"version" to "${project.version}",
+		"minecraft" to "${sc.properties["mod.mc_compat"]}",
+		"loader" to "${sc.properties["mod.loader_compat"]}",
+		"java" to "$java"
+	)
+	inputs.properties(props)
+	filesMatching(listOf("fabric.mod.json", "*.mixins.json")) {
+		expand(props)
+	}
+}

@@ -1,0 +1,25 @@
+# Build, versions and packages
+
+## Modules and versions
+
+- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `build.fabric.gradle.kts`, `build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
+- `src/` holds the active version 26.3 (`stonecutter.gradle.kts`). Differences between versions, in this order of preference:
+  - code only 1.21.1 needs lives in the package `de.madbyte.finisterra.legacy` (left out of the 26.x builds);
+  - small API differences used by general code go into `VersionCompat` as helpers;
+  - renamed classes go into the replacements in `stonecutter.gradle.kts` (the left side must not occur in the 26.x code);
+  - inline Stonecutter comments (`//? if >=26.1 {`, `//? if fabric {`) only where nothing else works, e.g. a different abstract method of a vanilla class.
+- Versions of the mod and its dependencies: `stonecutter.properties.toml`.
+- Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
+- Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` (`-dirty` with uncommitted changes, no commit id before the first commit). The license texts and the additional terms ship in every jar with the suffix `_finisterra`.
+- Dev runs: `./gradlew :26.3-fabric:runServer` (folder `run/`), `:26.3-neoforge:runServer` (`run/neoforge`), 1.21.1 in `run/1.21.1/<loader>`. Client: `runClient`.
+
+## Packages
+
+All under `de.madbyte.finisterra`:
+
+| Package | Content |
+|---|---|
+| (root) | `Finisterra` (common entry), `ServerTexts` |
+| `config` | settings record and codecs |
+| `worldgen` | biome source |
+| `fabric`, `neoforge` | loader entry points (only in their loader's jar) |
