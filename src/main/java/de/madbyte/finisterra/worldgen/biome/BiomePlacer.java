@@ -347,12 +347,10 @@ final class BiomePlacer {
 				target -> cheapestFit(target, cell, 0, TemperatureLevels.COUNT - 1));
 		List<Option<BiomeTarget>> fitting = options.stream().filter(option -> option.fit().terrainCost() <= MAX_GUARANTEED_SHIFT).toList();
 		if (!fitting.isEmpty()) {
-			options = fitting;
-		}
-		// Biomes without a cell first, so the island shows more of them instead of a further cell of a large biome.
-		List<Option<BiomeTarget>> withoutCell = options.stream().filter(option -> !placedTargets.contains(option.key())).toList();
-		if (!withoutCell.isEmpty()) {
-			options = withoutCell;
+			// Biomes without a cell first, so the island shows more of them instead of a further cell of a large biome; only
+			// among fitting ones, otherwise the last biome without a cell would take any cell at any cost.
+			List<Option<BiomeTarget>> withoutCell = fitting.stream().filter(option -> !placedTargets.contains(option.key())).toList();
+			options = withoutCell.isEmpty() ? fitting : withoutCell;
 		}
 		Option<BiomeTarget> best = bestBySurface(options, cell, desiredSamples);
 		place(assigned, best.key(), cell, best.fit());
