@@ -8,6 +8,7 @@ import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
+import de.madbyte.finisterra.worldgen.density.PeakFactorFloor;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
 import java.util.EnumSet;
@@ -70,7 +71,8 @@ public final class FiniteNoiseSettings {
 		RiseBlend blend = original -> VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F,
 				DensityFunctions.lerp(rise, shore.rewrite(body(original)), inland.rewrite(body(original))), rule.rewrite(body(original))));
 		rule.replace(DensityKeys.OFFSET, blend::of);
-		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(blend.of(original), rule.rewrite(continents)));
+		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(PeakFactorFloor.apply(blend.of(original), rule.rewrite(router.erosion())),
+				rule.rewrite(continents)));
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
