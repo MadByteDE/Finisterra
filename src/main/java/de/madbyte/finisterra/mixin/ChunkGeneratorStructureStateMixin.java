@@ -60,9 +60,18 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 	@Unique
 	private @Nullable Map<ResourceKey<StructureSet>, Holder<StructureSet>> finisterra$replacedSets;
 
+	@Unique
+	private @Nullable List<StructureGuaranteePlanner.Outcome> finisterra$outcomes;
+
 	@Override
 	public void finisterra$guaranteeStructures(StructureGuaranteeContext context) {
 		finisterra$guaranteeContext = context;
+	}
+
+	@Override
+	public List<StructureGuaranteePlanner.Outcome> finisterra$guaranteeOutcomes() {
+		List<StructureGuaranteePlanner.Outcome> outcomes = finisterra$outcomes;
+		return outcomes != null ? outcomes : List.of();
 	}
 
 	// Before vanilla derives the placements per structure and the ring positions from the sets.
@@ -80,6 +89,7 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 				.plan(possibleStructureSets);
 		possibleStructureSets = plan.structureSets();
 		finisterra$replacedSets = plan.replacements();
+		finisterra$outcomes = plan.outcomes();
 		plan.outcomes().forEach(outcome -> Finisterra.LOGGER.info("Structure guarantee for {}: {}, {} vanilla attempts, {} added, {} removed{}",
 				outcome.structureSet(), outcome.possible() ? "guaranteed" : "none of its biomes enabled", outcome.vanillaStarts(), outcome.added(),
 				outcome.removed(), outcome.possible() && !outcome.satisfied() ? ", no spot found" : ""));

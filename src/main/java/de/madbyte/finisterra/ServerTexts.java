@@ -8,10 +8,13 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 /**
  * Translatable texts that the server sends to players. Clients without the mod lack its language files and would show
@@ -25,6 +28,19 @@ public final class ServerTexts {
 
 	public static MutableComponent translatable(String key, Object... args) {
 		return Component.translatableWithFallback(key, English.TEXTS.get(key), args);
+	}
+
+	/** Vanilla clients know the names of vanilla biomes; others show the id. */
+	public static MutableComponent biomeName(String biome) {
+		return Component.translatableWithFallback(Util.makeDescriptionId("biome", Identifier.parse(biome)), biome);
+	}
+
+	public static MutableComponent biomeNames(List<String> biomes) {
+		MutableComponent names = Component.empty();
+		for (int i = 0; i < biomes.size(); i++) {
+			names.append(i > 0 ? ", " : "").append(biomeName(biomes.get(i)));
+		}
+		return names;
 	}
 
 	/** Loaded on first use; a missing file only drops the fallback. */

@@ -1,5 +1,6 @@
 package de.madbyte.finisterra.wrap;
 
+import de.madbyte.finisterra.ChatMessages;
 import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.world.WorldBounds;
 
@@ -21,11 +22,8 @@ final class SeamCurtain {
 	private static final double MAX_DISTANCE = 96.0;
 	/** How far ahead an approaching player sees the curtain, in ticks of their current approach speed. */
 	private static final double LEAD_TICKS = 60.0;
-	/** The colors of the mod's logo. */
-	private static final int LIGHT = 0xF6E024;
-	private static final int DARK = 0xBC9B1D;
-	private static final ParticleOptions NEAR = VersionCompat.dust(LIGHT, DARK, 1.5F);
-	private static final ParticleOptions FAR = VersionCompat.dust(LIGHT, DARK, 4.0F);
+	private static final ParticleOptions NEAR = VersionCompat.dust(ChatMessages.LOGO_LIGHT, ChatMessages.LOGO_DARK, 1.5F);
+	private static final ParticleOptions FAR = VersionCompat.dust(ChatMessages.LOGO_LIGHT, ChatMessages.LOGO_DARK, 4.0F);
 	private static final int PARTICLES_PER_INTERVAL = 6;
 	private static final double SPREAD_ALONG = 8.0;
 	private static final double SPREAD_UP = 4.0;

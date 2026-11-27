@@ -5,16 +5,25 @@ import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
-import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -37,6 +46,9 @@ import de.madbyte.finisterra.worldgen.density.CaveAquiferExclusion;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.util.Prediction;
+import net.minecraft.util.Unit;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
@@ -54,6 +66,7 @@ import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.phys.AABB;
 *///?}
 
@@ -78,6 +91,73 @@ public final class VersionCompat {
 	}
 
 	private VersionCompat() {
+	}
+
+	public static Predicate<CommandSourceStack> gamemasters() {
+		//? if >=26.1 {
+		return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+		//?} else {
+		/*return source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS);
+		*///?}
+	}
+
+	public static boolean isGamemaster(ServerPlayer player) {
+		//? if >=26.1 {
+		return player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+		//?} else {
+		/*return player.hasPermissions(Commands.LEVEL_GAMEMASTERS);
+		*///?}
+	}
+
+	public static boolean isSingleplayerOwner(MinecraftServer server, ServerPlayer player) {
+		//? if >=26.1 {
+		return server.isSingleplayerOwner(player.nameAndId());
+		//?} else {
+		/*return server.isSingleplayerOwner(player.getGameProfile());
+		*///?}
+	}
+
+	public static HoverEvent showText(Component text) {
+		//? if >=26.1 {
+		return new HoverEvent.ShowText(text);
+		//?} else {
+		/*return new HoverEvent(HoverEvent.Action.SHOW_TEXT, text);
+		*///?}
+	}
+
+	/** Puts the command into the chat field, to be sent or edited. */
+	public static ClickEvent suggestCommand(String command) {
+		//? if >=26.1 {
+		return new ClickEvent.SuggestCommand(command);
+		//?} else {
+		/*return new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command);
+		*///?}
+	}
+
+	public static void makeUnbreakable(ItemStack stack) {
+		//? if >=26.1 {
+		stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+		//?} else {
+		/*stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+		*///?}
+	}
+
+	/** From the inventory, the crafting grid included. */
+	public static void clearItems(ServerPlayer player, Predicate<ItemStack> items) {
+		//? if >=26.1 {
+		player.getInventory().clearOrCountMatchingItems(items, false, Integer.MAX_VALUE, player.inventoryMenu.getCraftSlots());
+		//?} else {
+		/*player.getInventory().clearOrCountMatchingItems(items, Integer.MAX_VALUE, player.inventoryMenu.getCraftSlots());
+		*///?}
+	}
+
+	/** In front of the player, decided by the server alone. */
+	public static void drop(ServerPlayer player, ItemStack stack) {
+		//? if >=26.1 {
+		player.drop(stack, false, Prediction.SERVER_ONLY);
+		//?} else {
+		/*player.drop(stack, false, false);
+		*///?}
 	}
 
 	/** A climate sampler of the world that caches its density functions, for many lookups outside of chunk generation. */

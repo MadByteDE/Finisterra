@@ -19,6 +19,7 @@ stonecutter parameters {
 		string(current.parsed >= "1.21.11") {
 			replace("ResourceLocation", "Identifier")
 			replace(".location()", ".identifier()")
+			replace("import net.minecraft.Util;", "import net.minecraft.util.Util;")
 		}
 		string(current.parsed >= "26.1") {
 			// Also covers DensityFunctions.

@@ -9,7 +9,9 @@ import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -63,6 +65,27 @@ public final class FiniteNoiseSettings {
 				// finalDensity -> CaveRoof.apply(finalDensity, router.depth()).
 				UnaryOperator.identity(),
 				exclusion -> VersionCompat.withDryCaveSpots(exclusion, layouts, terrain));
+	}
+
+	/**
+	 * Climate parameters whose vanilla functions the final density does not reach, so that the island and the biome layout
+	 * miss them; for example when a mod replaced the terrain.
+	 */
+	public static Set<ClimateParameter> unreplacedClimate(NoiseGeneratorSettings vanilla) {
+		Set<ResourceKey<DensityFunction>> reached = new HashSet<>();
+		VersionCompat.rewriteReferences(vanilla.noiseRouter().finalDensity(), reference -> {
+			reference.function().unwrapKey().ifPresent(reached::add);
+			return null;
+		});
+		Map<ClimateParameter, Set<ResourceKey<DensityFunction>>> replaced = Map.of(ClimateParameter.CONTINENTALNESS, DensityKeys.CONTINENTS,
+				ClimateParameter.EROSION, DensityKeys.EROSION, ClimateParameter.WEIRDNESS, Set.of(DensityKeys.RIDGES));
+		Set<ClimateParameter> missing = EnumSet.noneOf(ClimateParameter.class);
+		replaced.forEach((parameter, keys) -> {
+			if (keys.stream().noneMatch(reached::contains)) {
+				missing.add(parameter);
+			}
+		});
+		return missing;
 	}
 
 	private static DensityFunction withLandBias(DensityFunction continentalness) {

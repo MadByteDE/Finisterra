@@ -9,7 +9,7 @@
   - renamed classes go into the replacements in `stonecutter.gradle.kts` (the left side must not occur in the 26.x code);
   - inline Stonecutter comments (`//? if >=26.1 {`, `//? if fabric {`) only where nothing else works, e.g. a different abstract method of a vanilla class.
 - Versions of the mod and its dependencies: `stonecutter.properties.toml`.
-- 26.x classes whose API 1.21.1 lacks are listed in `modernOnly` in both build files and left out of the 1.21.1 builds (so far `ColumnSampler` and `WindowSampler` in `worldgen/density`).
+- 26.x classes whose API 1.21.1 lacks are listed in `modernOnly` in both build files and left out of the 1.21.1 builds (so far `CaveAquiferExclusion`, `ColumnSampler` and `WindowSampler` in `worldgen/density`).
 - Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
 - Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` (`-dirty` with uncommitted changes, no commit id before the first commit). The license texts and the additional terms ship in every jar with the suffix `_finisterra`.
 - Dev runs: `./gradlew :26.3-fabric:runServer` (folder `run/`), `:26.3-neoforge:runServer` (`run/neoforge`), 1.21.1 in `run/1.21.1/<loader>`. Client: `runClient`.
@@ -20,12 +20,17 @@ All under `de.madbyte.finisterra`:
 
 | Package | Content |
 |---|---|
-| (root) | `Finisterra` (common entry), `ServerTexts`, `VersionCompat` |
-| `config` | settings record, codecs, biome rules and their defaults |
-| `worldgen` | biome source, parameter list adapter, noise settings rewrite, noise and interpolation helpers |
+| (root) | `Finisterra` (common entry), `ServerTexts`, `ChatMessages`, `VersionCompat` |
+| `config` | settings record, codecs, biome rules and their defaults, server config and its corrections (see `configuration.md`) |
+| `command` | `/finisterra` (see `configuration.md`) |
+| `worldgen` | biome source, parameter list adapter, noise settings rewrite, seam filter, strongholds, coastal spawn, noise and interpolation helpers |
 | `worldgen.biome` | biome layout, pure logic (see `biome-layout.md`) |
 | `worldgen.island` | island shape, pure logic (see `island-shape.md`) |
 | `worldgen.density` | runtime density functions and column transforms |
+| `worldgen.structure` | structure guarantee and woodland mansion foundations (see `structures.md`) |
+| `world` | world bounds, world border, nether portal exits (see `wrap.md`) |
+| `wrap` | wrapping, seam curtain, chunk preloading (see `wrap.md`) |
+| `platform` | what the common code needs from the loader (the wrap state) |
 | `mixin` | mixins for all versions (`finisterra.mixins.json`) |
 | `legacy`, `legacy.mixin` | 1.21.1 only (`finisterra.legacy.mixins.json`, left out of the 26.x jars) |
-| `fabric`, `neoforge` | loader entry points (only in their loader's jar) |
+| `fabric`, `neoforge` | loader entry points and `Platform` implementations (only in their loader's jar) |

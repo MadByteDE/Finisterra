@@ -38,6 +38,17 @@ public final class WorldWrap {
 		});
 	}
 
+	/** Switches wrapping by operator command; false if this is not a finite world. */
+	public static boolean setByOperator(MinecraftServer server, boolean enable) {
+		ServerLevel overworld = server.overworld();
+		Optional<FiniteWorldSettings> settings = FiniteBiomeSource.settingsOf(overworld.getChunkSource().getGenerator());
+		settings.ifPresent(finite -> {
+			Platform.INSTANCE.setWrapState(overworld, new WrapState(enable));
+			FiniteWorldBorder.apply(overworld, finite, enable);
+		});
+		return settings.isPresent();
+	}
+
 	/** The wrap state of a finite world, empty for other worlds. */
 	public static Optional<WrapState> state(MinecraftServer server) {
 		return Platform.INSTANCE.wrapState(server.overworld());
