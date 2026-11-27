@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Default rule of every vanilla overworld biome. Tiers follow the play value of a biome (blocks, mobs or structures of
- * its own); weights follow the share of the island it should cover. Other biomes (from mods) are standard with
- * {@link #DEFAULT_WEIGHT}. Biome ids as strings, e.g. {@code minecraft:plains}.
+ * Default rule of every vanilla overworld biome and of known mod biomes. Tiers follow the play value of a biome (blocks,
+ * mobs or structures of its own); weights follow the share of the island it should cover. Other biomes (from mods) are
+ * standard with {@link #DEFAULT_WEIGHT}. Biome ids as strings, e.g. {@code minecraft:plains}.
  */
 public final class DefaultBiomeRules {
 	/** A weight of 8 is about 1 % of the island. */
@@ -47,6 +47,27 @@ public final class DefaultBiomeRules {
 			Map.entry("windswept_forest", 5), Map.entry("jagged_peaks", 4), Map.entry("stony_peaks", 3), Map.entry("windswept_hills", 2),
 			Map.entry("windswept_savanna", 2), Map.entry("windswept_gravelly_hills", 2), Map.entry("mushroom_fields", 1));
 
+	/**
+	 * Mod biomes that a normal world shows in fewer than 5 % of areas of 2048 × 2048 blocks (vanilla's rarest guaranteed
+	 * biomes: 8–20 %); guaranteeing them would force their special terrain onto every island. The lowest weight gives them a
+	 * cell only by a small chance.
+	 */
+	private static final List<String> RARE_MOD_BIOMES = List.of("biomesoplenty:tropics", "biomesoplenty:origin_valley",
+			"biomesoplenty:wintry_origin_valley");
+	/**
+	 * Biomes O' Plenty by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. Their sum
+	 * stays near that of the default weight, so the mod keeps its share of the island.
+	 */
+	private static final Map<String, Integer> MOD_WEIGHTS = biomesOPlenty(Map.of(
+			3, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
+					"bog", "moor"),
+			5, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "volcano", "floodplain", "bayou"),
+			8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
+					"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs"),
+			15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
+					"seasonal_forest", "pumpkin_patch", "wasteland", "cold_desert", "shrubland", "highland", "snowy_fir_clearing"),
+			20, List.of("redwood_forest", "coniferous_forest", "prairie", "lavender_field", "scrubland", "rainforest", "orchard")));
+
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();
 	private static final Map<String, Integer> PRIORITIES = new HashMap<>();
 
@@ -54,6 +75,7 @@ public final class DefaultBiomeRules {
 		register(REQUIRED, BiomeTier.REQUIRED);
 		register(STANDARD, BiomeTier.STANDARD);
 		register(RANDOM, BiomeTier.RANDOM);
+		RARE_MOD_BIOMES.forEach(biome -> TIERS.put(biome, BiomeTier.RANDOM));
 	}
 
 	private DefaultBiomeRules() {
@@ -61,8 +83,13 @@ public final class DefaultBiomeRules {
 
 	public static BiomeRule ruleFor(String biome) {
 		String vanillaName = vanillaName(biome);
-		return new BiomeRule(true, TIERS.getOrDefault(biome, BiomeTier.STANDARD),
-				vanillaName == null ? DEFAULT_WEIGHT : WEIGHTS.getOrDefault(vanillaName, DEFAULT_WEIGHT));
+		int weight;
+		if (vanillaName != null) {
+			weight = WEIGHTS.getOrDefault(vanillaName, DEFAULT_WEIGHT);
+		} else {
+			weight = RARE_MOD_BIOMES.contains(biome) ? BiomeRule.MIN_WEIGHT : MOD_WEIGHTS.getOrDefault(biome, DEFAULT_WEIGHT);
+		}
+		return new BiomeRule(true, TIERS.getOrDefault(biome, BiomeTier.STANDARD), weight);
 	}
 
 	/** Whether the biome has a place in the default priority order; mod biomes have none. */
@@ -77,6 +104,12 @@ public final class DefaultBiomeRules {
 
 	private static String vanillaName(String biome) {
 		return biome.startsWith("minecraft:") ? biome.substring("minecraft:".length()) : null;
+	}
+
+	private static Map<String, Integer> biomesOPlenty(Map<Integer, List<String>> byWeight) {
+		Map<String, Integer> weights = new HashMap<>();
+		byWeight.forEach((weight, biomes) -> biomes.forEach(biome -> weights.put("biomesoplenty:" + biome, weight)));
+		return weights;
 	}
 
 	private static void register(List<String> biomes, BiomeTier tier) {
