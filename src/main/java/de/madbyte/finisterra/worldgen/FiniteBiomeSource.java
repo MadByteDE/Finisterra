@@ -94,6 +94,11 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return settings;
 	}
 
+	/** The same biomes with other settings, for a world about to be created. */
+	public FiniteBiomeSource withSettings(FiniteWorldSettings newSettings) {
+		return new FiniteBiomeSource(newSettings, parameters);
+	}
+
 	public LayoutProvider layouts() {
 		return layouts;
 	}
@@ -105,6 +110,11 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/** All biomes of the parameter list, disabled ones included. */
 	public List<String> biomeIds() {
 		return vanillaParameters().values().stream().map(entry -> idOf(entry.getSecond())).distinct().toList();
+	}
+
+	/** Whether no land biome is enabled, so that the world uses every biome. */
+	public boolean usesAllBiomes() {
+		return biomeSettings.get() != settings;
 	}
 
 	/** If no land biome is enabled, the world uses every biome instead of an island without land biomes. */

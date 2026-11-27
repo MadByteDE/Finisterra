@@ -2,6 +2,7 @@ package de.madbyte.finisterra.platform;
 
 import de.madbyte.finisterra.wrap.WrapState;
 
+import java.nio.file.Path;
 import java.util.Optional;
 
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +17,11 @@ public interface Platform {
 	//?} else {
 	/*Platform INSTANCE = new de.madbyte.finisterra.neoforge.NeoForgePlatform();
 	*///?}
+
+	/** The display name of a loaded mod, e.g. for the namespace of a biome. */
+	Optional<String> modName(String modId);
+
+	Path configDir();
 
 	/** The wrap state stored with a level, empty until it is set the first time. */
 	Optional<WrapState> wrapState(ServerLevel level);

@@ -12,7 +12,8 @@
 		"ServerGamePacketListenerImplMixin",
 		"StructureCheckMixin",
 		"StructureMixin",
-		"StructurePlacementAccessor"
+		"StructurePlacementAccessor",
+		"WorldDimensionDataMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

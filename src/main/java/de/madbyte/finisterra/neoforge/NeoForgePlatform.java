@@ -5,10 +5,13 @@ import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.wrap.WorldWrap;
 import de.madbyte.finisterra.wrap.WrapState;
 
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -24,6 +27,16 @@ public final class NeoForgePlatform implements Platform {
 	/*private static final Supplier<AttachmentType<WrapState>> WRAP_STATE = ATTACHMENT_TYPES.register(WorldWrap.STATE.getPath(),
 			() -> AttachmentType.builder(() -> new WrapState(true)).serialize(WrapState.CODEC).build());
 	*///?}
+
+	@Override
+	public Optional<String> modName(String modId) {
+		return ModList.get().getModContainerById(modId).map(mod -> mod.getModInfo().getDisplayName());
+	}
+
+	@Override
+	public Path configDir() {
+		return FMLPaths.CONFIGDIR.get();
+	}
 
 	@Override
 	public Optional<WrapState> wrapState(ServerLevel level) {
