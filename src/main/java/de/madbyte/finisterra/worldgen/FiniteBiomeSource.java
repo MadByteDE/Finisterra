@@ -1,10 +1,13 @@
 package de.madbyte.finisterra.worldgen;
 
 import com.google.common.base.Suppliers;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import de.madbyte.finisterra.Finisterra;
+import de.madbyte.finisterra.config.BiomeCatalog;
+import de.madbyte.finisterra.config.BiomeKind;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
@@ -17,8 +20,11 @@ import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -128,13 +134,39 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** Read when the layout is created, when the biome tags are bound. */
 	private List<BiomeTarget> cellTargets() {
+		return BiomeParameters.cellTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get(), withoutCells());
+	}
+
+	private Set<String> linearBiomes() {
 		Set<String> linear = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
-		islandParameters.get().values().stream()
+		vanillaParameters().values().stream()
 				.map(entry -> entry.getSecond())
 				.filter(biome -> biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER))
 				.forEach(biome -> linear.add(idOf(biome)));
-		Set<String> withoutCells = BiomeParameters.withoutCells(islandParameters.get(), FiniteBiomeSource::idOf, linear);
-		return BiomeParameters.cellTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get(), withoutCells);
+		return linear;
+	}
+
+	private Set<String> withoutCells() {
+		return BiomeParameters.withoutCells(islandParameters.get(), FiniteBiomeSource::idOf, linearBiomes());
+	}
+
+	/** For the settings screen; caves have no entry at the surface, oceans are tagged as such. */
+	public BiomeCatalog biomeCatalog() {
+		Set<String> linear = linearBiomes();
+		Map<String, BiomeKind> kinds = new HashMap<>();
+		Set<String> atSurface = new HashSet<>();
+		Map<String, List<Climate.ParameterPoint>> climates = new HashMap<>();
+		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : vanillaParameters().values()) {
+			String biome = idOf(entry.getSecond());
+			climates.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
+			if (BiomeParameters.isAtSurface(entry.getFirst())) {
+				atSurface.add(biome);
+			}
+			BiomeKind kind = linear.contains(biome) ? BiomeKind.LINEAR : entry.getSecond().is(BiomeTags.IS_OCEAN) ? BiomeKind.OCEAN : BiomeKind.SURFACE;
+			kinds.put(biome, kind);
+		}
+		kinds.replaceAll((biome, kind) -> atSurface.contains(biome) ? kind : BiomeKind.CAVE);
+		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), climates);
 	}
 
 	private List<CaveTarget> caveTargets() {

@@ -29,6 +29,16 @@ public final class NeoForgePlatform implements Platform {
 	*///?}
 
 	@Override
+	public boolean isModLoaded(String modId) {
+		return ModList.get().isLoaded(modId);
+	}
+
+	@Override
+	public Optional<String> modVersion(String modId) {
+		return ModList.get().getModContainerById(modId).map(mod -> mod.getModInfo().getVersion().toString());
+	}
+
+	@Override
 	public Optional<String> modName(String modId) {
 		return ModList.get().getModContainerById(modId).map(mod -> mod.getModInfo().getDisplayName());
 	}

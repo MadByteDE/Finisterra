@@ -32,6 +32,10 @@ public enum BiomeClimateGroup {
 		this.biomes = List.of(biomes);
 	}
 
+	public static boolean isVanilla(String biome) {
+		return GROUPS.containsKey(biome);
+	}
+
 	public static BiomeClimateGroup of(String biome) {
 		return GROUPS.getOrDefault(biome, NEUTRAL);
 	}

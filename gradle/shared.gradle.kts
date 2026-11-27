@@ -12,6 +12,18 @@ if (commit.isNotEmpty() && git("git", "status", "--porcelain").isNotEmpty()) {
 	commit += "-dirty"
 }
 
+repositories {
+	// Optional mods that the code compiles against; never shipped.
+	exclusiveContent {
+		forRepository {
+			maven("https://api.modrinth.com/maven") { name = "Modrinth" }
+		}
+		filter {
+			includeGroup("maven.modrinth")
+		}
+	}
+}
+
 configure<JavaPluginExtension> {
 	toolchain.languageVersion = JavaLanguageVersion.of(25)
 	withSourcesJar()

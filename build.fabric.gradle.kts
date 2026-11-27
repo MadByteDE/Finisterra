@@ -46,6 +46,9 @@ dependencies {
 	loomx.applyMojangMappings()
 	modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
+	// Optional: without it the settings screen is off.
+	modCompileOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
+	modLocalRuntime("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
 
 	// Minecraft brings JSpecify's annotations from 26.1 on.
 	if (legacy) {

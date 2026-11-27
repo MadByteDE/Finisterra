@@ -18,4 +18,12 @@ public record BiomeRule(boolean enabled, BiomeTier tier, int weight) {
 	public BiomeRule withEnabled(boolean newEnabled) {
 		return new BiomeRule(newEnabled, tier, weight);
 	}
+
+	public BiomeRule withTier(BiomeTier newTier) {
+		return new BiomeRule(enabled, newTier, weight);
+	}
+
+	public BiomeRule withWeight(int newWeight) {
+		return new BiomeRule(enabled, tier, newWeight);
+	}
 }

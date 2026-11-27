@@ -23,6 +23,13 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.finisterra]]
+modId = "yet_another_config_lib_v3"
+type = "optional"
+versionRange = "[3.8,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.finisterra]]
 modId = "minecraft"
 type = "required"
 versionRange = "${minecraft}"

@@ -33,4 +33,5 @@ All under `de.madbyte.finisterra`:
 | `platform` | what the common code needs from the loader (the wrap state) |
 | `mixin` | mixins for all versions (`finisterra.mixins.json`) |
 | `legacy`, `legacy.mixin` | 1.21.1 only (`finisterra.legacy.mixins.json`, left out of the 26.x jars) |
-| `fabric`, `neoforge` | loader entry points and `Platform` implementations (only in their loader's jar) |
+| `client`, `client.mixin`, `client.screen` | settings screen with YACL, preset editor, world creation mixins (`finisterra.client.mixins.json`, see `configuration.md`) |
+| `fabric`, `neoforge` | loader entry points and `Platform` implementations, NeoForge's client entry point (only in their loader's jar) |

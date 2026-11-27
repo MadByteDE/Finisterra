@@ -18,11 +18,15 @@
 	"mixins": [
 		"finisterra.mixins.json"
 		, "finisterra.legacy.mixins.json"
+		, { "config": "finisterra.client.mixins.json", "environment": "client" }
 	],
 	"depends": {
 		"fabricloader": "${loader}",
 		"minecraft": "${minecraft}",
 		"java": ">=${java}",
 		"fabric-api": "*"
+	},
+	"recommends": {
+		"yet_another_config_lib_v3": "*"
 	}
 }

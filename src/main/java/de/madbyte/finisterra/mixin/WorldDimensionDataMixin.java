@@ -4,14 +4,13 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import de.madbyte.finisterra.config.ServerConfig;
-import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
+import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 
 //? if >=26.1 {
 import net.minecraft.core.HolderLookup;
 //?} else {
 /*import net.minecraft.core.RegistryAccess;
 *///?}
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,10 +25,6 @@ abstract class WorldDimensionDataMixin {
 	//?} else {
 	/*private WorldDimensions finisterra$applyServerConfig(WorldDimensions dimensions, @Local(argsOnly = true) RegistryAccess registries) {
 	*///?}
-		if (!(dimensions.overworld() instanceof NoiseBasedChunkGenerator noise) || !(noise.getBiomeSource() instanceof FiniteBiomeSource source)) {
-			return dimensions;
-		}
-		FiniteBiomeSource configured = source.withSettings(ServerConfig.load(source.biomeIds()));
-		return dimensions.replaceOverworldGenerator(registries, new NoiseBasedChunkGenerator(configured, noise.generatorSettings()));
+		return FiniteWorldPreset.withSettings(dimensions, registries, source -> ServerConfig.load(source.biomeIds()));
 	}
 }

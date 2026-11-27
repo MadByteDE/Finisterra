@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "de.madbyte.finisterra.client.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		"CreateWorldScreenMixin",
+		"WorldCreationUiStateMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

@@ -18,6 +18,10 @@ public interface Platform {
 	/*Platform INSTANCE = new de.madbyte.finisterra.neoforge.NeoForgePlatform();
 	*///?}
 
+	boolean isModLoaded(String modId);
+
+	Optional<String> modVersion(String modId);
+
 	/** The display name of a loaded mod, e.g. for the namespace of a biome. */
 	Optional<String> modName(String modId);
 

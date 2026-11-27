@@ -1,0 +1,60 @@
+package de.madbyte.finisterra.client.screen;
+
+import de.madbyte.finisterra.config.SettingsCodecs;
+
+import dev.isxander.yacl3.api.Option;
+import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.controller.ControllerBuilder;
+import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import dev.isxander.yacl3.gui.controllers.LabelController;
+
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import net.minecraft.network.chat.Component;
+
+/** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
+final class ScreenOptions {
+	static final String KEY = "finisterra.screen.";
+
+	private ScreenOptions() {
+	}
+
+	static <T> Option<T> option(String setting, T fallback, Supplier<T> getter, Consumer<T> setter,
+			Function<Option<T>, ControllerBuilder<T>> controller) {
+		return Option.<T>createBuilder()
+				.name(Component.translatable(KEY + setting))
+				.description(OptionDescription.of(Component.translatable(KEY + setting + ".description")))
+				.binding(fallback, getter, setter)
+				.controller(controller)
+				.build();
+	}
+
+	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, T fallback, Supplier<T> getter, Consumer<T> setter) {
+		return option(setting, fallback, getter, setter, option -> EnumControllerBuilder.create(option).enumClass(type)
+				.formatValue(value -> Component.translatable(KEY + setting + "." + SettingsCodecs.serializedName(value))));
+	}
+
+	/**
+	 * A line of text with a description. Value and binding change together, so YACL never counts it as an unsaved change
+	 * (an instant state counts every value other than the first one).
+	 */
+	record Label(Option<Component> option, Component[] text) {
+		static Label of(Component initial, OptionDescription description) {
+			Component[] text = {initial};
+			Option<Component> option = Option.<Component>createBuilder()
+					.name(initial)
+					.description(description)
+					.binding(initial, () -> text[0], value -> text[0] = value)
+					.customController(LabelController::new)
+					.build();
+			return new Label(option, text);
+		}
+
+		void set(Component value) {
+			text[0] = value;
+			option.requestSet(value);
+		}
+	}
+}

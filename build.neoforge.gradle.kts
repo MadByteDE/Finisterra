@@ -56,6 +56,9 @@ dependencies {
 	if (legacy) {
 		compileOnly("org.jspecify:jspecify:1.0.1")
 	}
+	// Optional: without it the settings screen is off.
+	compileOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
+	runtimeOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -85,7 +88,8 @@ tasks.processResources {
 		"minecraft" to "${sc.properties["mod.mc_compat"]}",
 		"neoforge" to "${sc.properties["mod.neo_compat"]}",
 		"java" to "$java",
-		"version_mixins" to if (legacy) "[[mixins]]\nconfig = \"finisterra.legacy.mixins.json\"\n" else ""
+		"version_mixins" to listOfNotNull("client", if (legacy) "legacy" else null)
+				.joinToString("") { "[[mixins]]\nconfig = \"finisterra.$it.mixins.json\"\n" }
 	)
 	inputs.properties(props)
 	filesMatching(listOf("META-INF/neoforge.mods.toml", "*.mixins.json")) {

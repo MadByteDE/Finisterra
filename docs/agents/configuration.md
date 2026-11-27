@@ -4,6 +4,16 @@
 
 `FiniteWorldSettings` is stored in the overworld's biome source (`FiniteBiomeSource.CODEC`, field `settings`) and fixed when the world is created. Codec rules (`SettingsCodecs`): missing fields take the default, every field is always written, and every biome gets an explicit rule (`withExplicitRules`) so saved worlds never depend on default rules.
 
+## Settings screen (`client`, needs YACL)
+
+- "Customize" on the world creation screen: `WorldCreationUiStateMixin` adds `FiniteWorldPresetEditor` to vanilla's immutable editor map (NeoForge looks the editor up in its own map, `FinisterraNeoForgeClient` registers it there; on NeoForge 1.21.1 the mixin may find nothing). Without YACL (optional dependency, `recommends` on Fabric) the button stays greyed out and the defaults apply. Saving writes the settings into the world being created (`FiniteWorldPreset.withSettings`). `CreateWorldScreenMixin`: "Re-Create" keeps the finite preset, which vanilla would replace by "Default".
+- `SettingsScreen` builds the tabs; the options read the saved `SettingsDraft` and write to `Drafts.target`. Export switches the target to a copy, writes every pending value into it and saves that as the server config (`ServerConfig.export`, the old file as `finisterra.json.bak`; an automatic cell size stays automatic).
+  - **World:** island size (steps of 16), margin, roundness, cell size (leftmost position automatic, shows the size it resolves to), climate layout, inland water, mountains (a slider over the values), wrapping, spawn on a beach, export. Outline deformation and headland reach are config only.
+  - **Biomes** (`BiomeOptions`): a profile (`BiomeProfile`: standard, no snow, temperate, tropical, frost, wasteland; neutral biomes and those of other mods always stay on), then one collapsed group per mod (`BiomeTableModel`: vanilla first, then by mod name; sections by `BiomeKind`, biomes by name) with a summary (enabled / all, share of the island their weights ask for, red when no land biome is on), a toggle for the whole group, and a tick box per biome whose tooltip shows its climate ranges.
+  - **Biome weighting:** tier for biomes with cells and caves, weight for biomes with cells. The weight slider moves over fixed steps that include every default weight; a weight between them stays until the slider moves. The word next to it estimates how often the biome appears: cells it asks for = estimated island cells (half of (island size / cell size)²) · weight / summed weight; bounds 0.2, 0.6, 1.5, 4 between very rare … very common, guaranteed tiers at least "normal".
+  - **Structures:** one switch per set of `#finisterra:guaranteed` (`unguaranteed_structures`); the guarantee as a whole stays on when saved from the screen.
+  - **About** (`AboutTab`, vanilla widgets): logo, version, the author attribution (worded as in the README and `ADDITIONAL-TERMS.md`), credits, license.
+
 ## Server config (`config`, `mixin/WorldDimensionDataMixin`)
 
 - A dedicated server creates a new world from `level-type`. For `finisterra:finite_island`, `WorldDimensionDataMixin` (on `DedicatedServerProperties$WorldDimensionData.create`) replaces the overworld generator with one whose biome source has the settings of `config/finisterra.json` (`ServerConfig.load`). Existing worlds never read the file; it overrides a world preset changed by a datapack.
