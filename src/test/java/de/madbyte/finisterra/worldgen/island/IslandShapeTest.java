@@ -55,7 +55,31 @@ class IslandShapeTest {
 		}
 	}
 
+	/** The margin holds a mushroom islet with a flat top, unless mushroom fields are off. */
+	@Test
+	void mushroomIsletsRiseInTheMarginOnlyWithTheirBiome() {
+		FiniteWorldSettings settings = FiniteWorldSettings.DEFAULT;
+		FiniteWorldSettings without = new FiniteWorldSettings(settings.islandChunks(), settings.oceanMarginChunks(), settings.islandRoundness(),
+				settings.outlineDeformation(), settings.headlandReach(), settings.biomeCellChunks(), settings.climateLayout(),
+				settings.mountains(), settings.inlandWater(), Map.of("minecraft:mushroom_fields", settings.ruleFor("minecraft:mushroom_fields")
+						.withEnabled(false)));
+
+		assertTrue(lowestContinentalness(IslandGeometry.of(settings).withCoastSeed(3)) <= -1.1F);
+		assertEquals(IslandShape.OPEN_OCEAN_CONTINENTALNESS, lowestContinentalness(IslandGeometry.of(without).withCoastSeed(3)));
+	}
+
+	private static float lowestContinentalness(IslandShape shape) {
+		int halfSize = shape.geometry().halfSize();
+		float lowest = Float.MAX_VALUE;
+		for (int x = -halfSize; x < halfSize; x += 4) {
+			for (int z = -halfSize; z < halfSize; z += 4) {
+				lowest = Math.min(lowest, continentalness(shape, x, z));
+			}
+		}
+		return lowest;
+	}
+
 	private static float continentalness(IslandShape shape, int x, int z) {
-		return shape.continentalness(LAND, shape.coastPosition(x, z));
+		return shape.continentalness(LAND, shape.coastPosition(x, z), shape.isletDepth(x, z));
 	}
 }

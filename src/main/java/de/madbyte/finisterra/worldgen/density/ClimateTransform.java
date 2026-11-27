@@ -5,8 +5,8 @@ import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 /**
- * Applies the biome layout to a climate parameter of the terrain, and the island to continentalness (coastal profile)
- * and erosion (coastal lowland).
+ * Applies the biome layout to a climate parameter of the terrain, and the island to continentalness (coastal profile,
+ * mushroom islets) and erosion (coastal lowland).
  */
 public record ClimateTransform(ClimateParameter parameter, BiomeLayout layout) implements ColumnTransform {
 	@Override
@@ -16,7 +16,8 @@ public record ClimateTransform(ClimateParameter parameter, BiomeLayout layout) i
 		return switch (parameter) {
 			case CONTINENTALNESS -> {
 				double position = shape.coastPosition(blockX, blockZ);
-				yield value -> shape.continentalness(layout.climate(parameter, value, cell), position);
+				double islet = shape.isletDepth(blockX, blockZ);
+				yield value -> shape.continentalness(layout.climate(parameter, value, cell), position, islet);
 			}
 			case EROSION -> {
 				double position = shape.coastPosition(blockX, blockZ);

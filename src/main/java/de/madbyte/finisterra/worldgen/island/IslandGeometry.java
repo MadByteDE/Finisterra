@@ -16,9 +16,10 @@ import java.util.Random;
  * @param bayDepthBlocks     how far bays reach inland at most
  * @param headlandReachShare how far the strongest headlands reach past the outline, as a share of the bay depth
  * @param indentationScale   share of the radius by which indentations dent the outline at most
+ * @param mushroomIslets     how many mushroom islets lie in the margin, see {@link MushroomIslets}
  */
 public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double naturalness, double bayDepthBlocks,
-		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength) {
+		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets) {
 	/** Mean land half-widths between which coasts turn from regular to natural (islands of 40 and 168 chunks). */
 	private static final double REGULAR_LAND_HALF_WIDTH = 320.0;
 	private static final double NATURAL_LAND_HALF_WIDTH = 1344.0;
@@ -39,6 +40,9 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 	private static final double MAX_HEADLAND_REACH = 2.5;
 	/** Share of the land half-width by which indentations dent the outline at most on fully natural islands. */
 	private static final double INDENTATION_DEPTH_SHARE = 0.2;
+	/** One mushroom islet per started island size of this many chunks. */
+	private static final int CHUNKS_PER_MUSHROOM_ISLET = 128;
+	private static final String MUSHROOM_FIELDS = "minecraft:mushroom_fields";
 
 	public static IslandGeometry of(FiniteWorldSettings settings) {
 		int halfSize = settings.worldBlocks() / 2;
@@ -54,8 +58,9 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		double indentationScale = naturalness * INDENTATION_DEPTH_SHARE * landHalfWidth / halfSize;
 		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS,
 				MAX_BAY_WAVELENGTH_BLOCKS + naturalness * NATURAL_EXTRA_WAVELENGTH_BLOCKS);
+		int islets = settings.ruleFor(MUSHROOM_FIELDS).enabled() ? Math.ceilDiv(settings.islandChunks(), CHUNKS_PER_MUSHROOM_ISLET) : 0;
 		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, naturalness, bayDepth, landRise,
-				headlandReach, indentationScale, wavelength);
+				headlandReach, indentationScale, wavelength, islets);
 	}
 
 	/** The island with the coast of a world, whose seed is only known once its terrain is compiled. */
@@ -64,7 +69,8 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		CoastNoise coast = CoastNoise.create(seed, random, bayWavelength, 2.0 * halfSize);
 		Lobes indentations = Lobes.indentations(random.nextLong());
 		Lobes outline = Lobes.outline(random.nextLong());
-		return new IslandShape(this, coast, indentations, outline);
+		MushroomIslets islets = MushroomIslets.place(this, mushroomIslets, new Random(random.nextLong()));
+		return new IslandShape(this, coast, indentations, outline, islets);
 	}
 
 	/**

@@ -16,6 +16,8 @@ record Lobes(double[] depths) {
 	private static final int[] INDENTATION_HARMONICS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
 	/** The outline deformation: only long waves, so the base shape turns into a few broad lobes (2–5 gave humps at the corners). */
 	private static final int[] OUTLINE_HARMONICS = {2, 3, 4, 5, 6, 7};
+	/** Mushroom islets: an elongation from the second harmonic, bumps from the others. */
+	private static final int[] ISLET_HARMONICS = {2, 3, 4};
 	private static final int RANGE_SAMPLES = 720;
 	/** Fine enough that the 16th harmonic gets over 100 steps per wave. */
 	private static final int TABLE_SAMPLES = 2048;
@@ -26,6 +28,10 @@ record Lobes(double[] depths) {
 
 	static Lobes outline(long seed) {
 		return create(new Random(seed), OUTLINE_HARMONICS, 0.5, 0.5, k -> k);
+	}
+
+	static Lobes islet(long seed) {
+		return create(new Random(seed), ISLET_HARMONICS, 0.4, 0.6, k -> k - 1);
 	}
 
 	/** Amplitudes from {@code minShare} to {@code minShare + spread}, divided by the falloff of the harmonic. */

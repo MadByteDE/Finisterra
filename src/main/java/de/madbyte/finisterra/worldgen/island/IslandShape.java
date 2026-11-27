@@ -44,16 +44,18 @@ public final class IslandShape {
 	private final CoastNoise coast;
 	private final Lobes indentations;
 	private final Lobes outline;
+	private final MushroomIslets islets;
 	private final double riseShare;
 	private final double marginShelfBlocks;
 	/** From this distance behind the deformed outline on, the coast changes nothing, whatever the noise and the indentations do. */
 	private final double clearOfCoastBlocks;
 
-	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline) {
+	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets) {
 		this.geometry = geometry;
 		this.coast = coast;
 		this.indentations = indentations;
 		this.outline = outline;
+		this.islets = islets;
 		this.riseShare = geometry.landRiseBlocks() / COAST_BLOCKS;
 		this.marginShelfBlocks = Math.min(SHELF_SHARE * COAST_BLOCKS, MARGIN_SHELF_SHARE * geometry.marginBlocks());
 		double scale = geometry.indentationScale();
@@ -134,6 +136,16 @@ public final class IslandShape {
 				? Interpolation.lerp(landRiseShare(coastPosition), shore, continentalness)
 				: seaFloorContinentalness((SHORE_POSITION - coastPosition) * COAST_BLOCKS);
 		return (float) Math.max(OPEN_OCEAN_CONTINENTALNESS, profile);
+	}
+
+	/** How far into a mushroom islet a column lies: 0 outside, 1 at its center. */
+	public double isletDepth(int blockX, int blockZ) {
+		return islets.depth(blockX + 0.5, blockZ + 0.5);
+	}
+
+	/** The coastal profile with the mushroom islets, for a column whose {@link #isletDepth} is known. */
+	public float continentalness(float continentalness, double coastPosition, double isletDepth) {
+		return MushroomIslets.continentalness(continentalness(continentalness, coastPosition), isletDepth);
 	}
 
 	static double seaFloorContinentalness(double blocksOut) {
