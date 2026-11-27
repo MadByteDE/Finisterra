@@ -168,6 +168,11 @@ public final class StructureGuaranteePlanner {
 				replacements.put(key, replacement);
 			}
 		}
+		// Vanilla leaves out the sets without a possible biome before they get here.
+		Set<ResourceKey<StructureSet>> possibleKeys = new HashSet<>();
+		possibleSets.forEach(set -> set.unwrapKey().ifPresent(possibleKeys::add));
+		guaranteed.stream().filter(key -> !possibleKeys.contains(key))
+				.forEach(key -> outcomes.add(new Outcome(key.identifier().toString(), false, 0, 0, false, 0)));
 		return new Plan(List.copyOf(result), replacements, outcomes);
 	}
 
