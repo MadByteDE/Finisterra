@@ -12,16 +12,21 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -33,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
@@ -41,6 +47,8 @@ import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 //?} else {
 /*import de.madbyte.finisterra.legacy.ReferenceVisitor;
+import de.madbyte.finisterra.legacy.SurfaceProbe;
+import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
 import de.madbyte.finisterra.legacy.mixin.RangeChoiceAccessor;
 import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
 
@@ -116,6 +124,48 @@ public final class VersionCompat {
 		level.sendParticles(player, particle, farAway, false, position.x, position.y, position.z, count, spread.x, spread.y, spread.z, 0.0);
 		//?} else {
 		/*level.sendParticles(player, particle, farAway, position.x, position.y, position.z, count, spread.x, spread.y, spread.z, 0.0);
+		*///?}
+	}
+
+	public static int chunkX(ChunkPos chunk) {
+		//? if >=26.1 {
+		return chunk.x();
+		//?} else {
+		/*return chunk.x;
+		*///?}
+	}
+
+	public static int chunkZ(ChunkPos chunk) {
+		//? if >=26.1 {
+		return chunk.z();
+		//?} else {
+		/*return chunk.z;
+		*///?}
+	}
+
+	/** Two coordinates packed into one long, as for chunk positions. */
+	public static long pack(int x, int z) {
+		//? if >=26.1 {
+		return ChunkPos.pack(x, z);
+		//?} else {
+		/*return ChunkPos.asLong(x, z);
+		*///?}
+	}
+
+	public static Vec3i locateOffset(RandomSpreadStructurePlacement placement) {
+		//? if >=26.1 {
+		return placement.locateOffset();
+		//?} else {
+		/*return ((StructurePlacementAccessor) placement).finisterra$locateOffset();
+		*///?}
+	}
+
+	/** The height above the terrain or the sea, as {@code getBaseHeight} with {@code WORLD_SURFACE_WG}. */
+	public static int surfaceHeight(ChunkGenerator generator, int x, int z, LevelHeightAccessor height, RandomState state) {
+		//? if >=26.1 {
+		return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, state);
+		//?} else {
+		/*return SurfaceProbe.height(state, x, z, height.getMinBuildHeight(), height.getMaxBuildHeight(), generator.getSeaLevel());
 		*///?}
 	}
 

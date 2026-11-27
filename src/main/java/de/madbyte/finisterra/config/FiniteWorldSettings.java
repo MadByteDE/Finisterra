@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,11 +20,13 @@ import java.util.Map;
  * @param inlandWater        how much of the island lakes and rivers take
  * @param wrapping           whether the world wraps from the start; operators can switch it later (the wrap state)
  * @param coastalSpawn       whether players start on a beach instead of where vanilla's spawn search puts them
+ * @param guaranteeStructures    whether the structure sets in {@code #finisterra:guaranteed} start at least once, see {@link #guarantees}
+ * @param unguaranteedStructures structure sets left out of the guarantee, which stay vanilla
  * @param biomeRules         rule per biome id, see {@link #ruleFor}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
 		int biomeCellChunks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, boolean wrapping,
-		boolean coastalSpawn, Map<String, BiomeRule> biomeRules) {
+		boolean coastalSpawn, boolean guaranteeStructures, List<String> unguaranteedStructures, Map<String, BiomeRule> biomeRules) {
 	public static final int MIN_ISLAND_CHUNKS = 48;
 	public static final int MAX_ISLAND_CHUNKS = 512;
 	public static final int MIN_OCEAN_MARGIN_CHUNKS = 2;
@@ -37,7 +40,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, AUTOMATIC, ClimateLayout.RANDOM,
-			Mountains.NORMAL, InlandWater.NORMAL, true, true, Map.of());
+			Mountains.NORMAL, InlandWater.NORMAL, true, true, true, List.of(), Map.of());
 
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS), "island_size_chunks", DEFAULT.islandChunks)
@@ -63,6 +66,10 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 					.forGetter(FiniteWorldSettings::wrapping),
 			SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
 					.forGetter(FiniteWorldSettings::coastalSpawn),
+			SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
+					.forGetter(FiniteWorldSettings::guaranteeStructures),
+			SettingsCodecs.fieldWithDefault(Codec.STRING.listOf(), "unguaranteed_structures", DEFAULT.unguaranteedStructures)
+					.forGetter(FiniteWorldSettings::unguaranteedStructures),
 			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
 					.forGetter(FiniteWorldSettings::biomeRules)
 	).apply(instance, FiniteWorldSettings::new));
@@ -72,7 +79,13 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 			biomeCellChunks = automaticBiomeCellChunks(islandChunks);
 		}
 		biomeCellChunks = Math.max(biomeCellChunks, MIN_BIOME_CELL_CHUNKS);
+		unguaranteedStructures = List.copyOf(unguaranteedStructures);
 		biomeRules = Map.copyOf(biomeRules);
+	}
+
+	/** Whether a structure set of {@code #finisterra:guaranteed} is guaranteed in this world. */
+	public boolean guarantees(String structureSet) {
+		return guaranteeStructures && !unguaranteedStructures.contains(structureSet);
 	}
 
 	/** Small islands need small cells to fit their biomes: 4 chunks at 48, 8 at 104, 10 at 512, linear in between. */
@@ -118,6 +131,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, rules);
+				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, guaranteeStructures, unguaranteedStructures, rules);
 	}
 }

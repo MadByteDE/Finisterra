@@ -70,11 +70,13 @@ public final class CaveSpots {
 	}
 
 	/**
-	 * @param caves   cave targets; those of the random tier never get spots
-	 * @param terrain the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
+	 * @param caves      cave targets; those of the random tier never get spots, except bottom ones with {@code bottomSpot}
+	 * @param terrain    the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
+	 * @param bottomSpot whether bottom biomes always get a spot: natural deep dark is often scattered or too deep for the
+	 *                   start of an ancient city, while a spot reaches up to {@link #BOTTOM_TOP_Y}
 	 */
-	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, long seed) {
-		List<CaveTarget> guaranteed = caves.stream().filter(cave -> cave.tier() != BiomeTier.RANDOM).toList();
+	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, boolean bottomSpot, long seed) {
+		List<CaveTarget> guaranteed = caves.stream().filter(cave -> cave.tier() != BiomeTier.RANDOM || bottomSpot && cave.bottom()).toList();
 		if (guaranteed.isEmpty()) {
 			return NONE;
 		}
@@ -113,6 +115,9 @@ public final class CaveSpots {
 			int found = natural.getOrDefault(cave.biome(), 0);
 			naturalShares.put(cave.biome(), (double) found / samples.size());
 			int missing = (int) Math.min(MAX_SPOTS_PER_BIOME, Math.ceil((wantedSamples - found) / spotSamples));
+			if (bottomSpot && cave.bottom()) {
+				missing = cave.tier() == BiomeTier.RANDOM ? 1 : Math.max(missing, 1);
+			}
 			for (int i = 0; i < missing; i++) {
 				double[] phases = random.doubles(HARMONICS.length, 0.0, 2.0 * Math.PI).toArray();
 				Spot spot = bestSpot(cave, samples, spots, lookup, phases);

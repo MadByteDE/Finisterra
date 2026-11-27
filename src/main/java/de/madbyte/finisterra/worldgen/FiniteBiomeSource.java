@@ -14,6 +14,8 @@ import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
+import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
+import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 import org.jspecify.annotations.Nullable;
 
@@ -64,6 +67,10 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Supplier<Climate.ParameterList<Holder<Biome>>> islandParameters;
 	private final Supplier<Climate.ParameterList<Holder<Biome>>> enabledParameters;
 	private final LayoutProvider layouts;
+	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
+	private volatile boolean steepMansionsAllowed;
+	/** The structures of sets with a woodland mansion, see {@link MansionFoundation#mansionSetStructures}. */
+	private volatile Set<Structure> mansionStructures = Set.of();
 
 	public FiniteBiomeSource(FiniteWorldSettings settings, Holder<MultiNoiseBiomeSourceParameterList> parameters) {
 		this.settings = settings;
@@ -73,8 +80,9 @@ public final class FiniteBiomeSource extends BiomeSource {
 				FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT));
 		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(islandParameters.get(), FiniteBiomeSource::idOf,
 				biomeSettings.get(), BiomeParameters.LINEAR_BIOMES));
+		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
-				settings.inlandWater());
+				settings.inlandWater(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES));
 		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, this::biomeAt);
 	}
 
@@ -132,6 +140,19 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return enabledParameters.get().findValue(Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
 				climate[ClimateParameter.HUMIDITY.ordinal()], climate[ClimateParameter.CONTINENTALNESS.ordinal()],
 				climate[ClimateParameter.EROSION.ordinal()], depth, climate[ClimateParameter.WEIRDNESS.ordinal()]));
+	}
+
+	/** Whether the structure may only generate above a low foundation, see {@link MansionFoundation}. */
+	public boolean needsLowFoundation(Structure structure) {
+		return !steepMansionsAllowed && mansionStructures.contains(structure);
+	}
+
+	public void setMansionStructures(Set<Structure> structures) {
+		mansionStructures = structures;
+	}
+
+	public void allowSteepMansions() {
+		steepMansionsAllowed = true;
 	}
 
 	private static String idOf(Holder<Biome> biome) {

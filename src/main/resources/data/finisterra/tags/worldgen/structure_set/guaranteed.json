@@ -1,0 +1,17 @@
+{
+	"values": [
+		"minecraft:villages",
+		"minecraft:mineshafts",
+		"minecraft:trial_chambers",
+		"minecraft:pillager_outposts",
+		"minecraft:ocean_monuments",
+		"minecraft:shipwrecks",
+		"minecraft:buried_treasures",
+		"minecraft:woodland_mansions",
+		"minecraft:ancient_cities",
+		"minecraft:desert_pyramids",
+		"minecraft:jungle_temples",
+		"minecraft:swamp_huts",
+		"minecraft:igloos"
+	]
+}

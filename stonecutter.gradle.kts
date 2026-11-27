@@ -26,6 +26,12 @@ stonecutter parameters {
 			// The surface system became the material system.
 			replace("import net.minecraft.world.level.levelgen.SurfaceSystem;", "import net.minecraft.world.level.levelgen.material.MaterialSystem;")
 			replace("@Mixin(SurfaceSystem.class)", "@Mixin(MaterialSystem.class)")
+			// The exclusion zone moved from every placement to the spreading ones.
+			replace("import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;",
+					"import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;")
+			replace("(StructurePlacement.class)", "(AbstractSpreadingStructurePlacement.class)")
+			replace("<StructurePlacement.ExclusionZone>", "<AbstractSpreadingStructurePlacement.ExclusionZone>")
+			replace("instanceof StructurePlacement ", "instanceof AbstractSpreadingStructurePlacement ")
 		}
 	}
 }

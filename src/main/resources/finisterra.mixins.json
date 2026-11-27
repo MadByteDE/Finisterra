@@ -10,7 +10,9 @@
 		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"ServerGamePacketListenerImplMixin",
-		"StructureCheckMixin"
+		"StructureCheckMixin",
+		"StructureMixin",
+		"StructurePlacementAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

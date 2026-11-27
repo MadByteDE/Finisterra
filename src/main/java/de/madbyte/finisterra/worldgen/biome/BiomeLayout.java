@@ -25,7 +25,8 @@ import java.util.stream.IntStream;
  */
 public final class BiomeLayout {
 	/** What the settings decide about the layout. */
-	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater) {
+	/** @param bottomCaveSpot whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots}) */
+	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, boolean bottomCaveSpot) {
 	}
 
 	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
@@ -220,7 +221,7 @@ public final class BiomeLayout {
 				assignment.surfaceShares());
 		TerrainShaping shaping = new TerrainShaping(window, normalization, depressions, valleys);
 		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
-		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, seed);
+		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, config.bottomCaveSpot(), seed);
 		return layout;
 	}
 
