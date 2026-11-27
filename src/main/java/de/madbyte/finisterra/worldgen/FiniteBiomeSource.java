@@ -2,15 +2,19 @@ package de.madbyte.finisterra.worldgen;
 
 import com.google.common.base.Suppliers;
 import com.mojang.datafixers.util.Pair;
+import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.compat.BiomeMods;
 import de.madbyte.finisterra.config.BiomeCatalog;
+import de.madbyte.finisterra.config.BiomeClimateGroup;
 import de.madbyte.finisterra.config.BiomeKind;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.ModBiomeClimate;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
@@ -42,6 +46,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -80,6 +85,11 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private static final List<String> BEACHES = List.of("minecraft:beach", "minecraft:snowy_beach");
 	/** Vanilla lets it snow below this base temperature. */
 	private static final float SNOW_BELOW = 0.15F;
+	/** Convention tag of Fabric and NeoForge for biomes with snow on the ground. */
+	private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_snowy"));
+	private static final String DOWNFALL = "downfall";
+	/** Counts as humid and as dry, see {@link ModBiomeClimate}. */
+	private static final float UNKNOWN_DOWNFALL = 0.3F;
 
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
@@ -300,7 +310,35 @@ public final class FiniteBiomeSource extends BiomeSource {
 		}
 		kinds.replaceAll((biome, kind) -> atSurface.contains(biome) ? kind : BiomeKind.CAVE);
 		placeholders.forEach(kinds::remove);
-		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), climates);
+		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), climates, modBiomeClimates());
+	}
+
+	/**
+	 * The own climate of the mod biomes at the surface, for grouping them and for the profiles; linear biomes, placeholders
+	 * and oceans have none. Mods also put their biomes into vanilla's list, so every region counts.
+	 */
+	public Map<String, ModBiomeClimate> modBiomeClimates() {
+		Set<String> neutral = new HashSet<>(linearBiomes());
+		neutral.addAll(placeholders);
+		Map<String, ModBiomeClimate> climates = new HashMap<>();
+		entries(regionParameters()).filter(entry -> BiomeParameters.isAtSurface(entry.getFirst())).forEach(entry -> {
+			String biome = idOf(entry.getSecond());
+			if (!BiomeClimateGroup.isVanilla(biome) && !neutral.contains(biome) && !entry.getSecond().is(BiomeTags.IS_OCEAN)) {
+				Biome value = entry.getSecond().value();
+				climates.computeIfAbsent(biome, id -> new ModBiomeClimate(value.getBaseTemperature(), downfallOf(value), entry.getSecond().is(IS_SNOWY)));
+			}
+		});
+		return climates;
+	}
+
+	/** Biomes keep their downfall private; their network codec writes it next to the temperature. */
+	private static float downfallOf(Biome biome) {
+		return Biome.NETWORK_CODEC.encodeStart(JsonOps.INSTANCE, biome).result()
+				.filter(JsonElement::isJsonObject)
+				.map(json -> json.getAsJsonObject().get(DOWNFALL))
+				.filter(JsonElement::isJsonPrimitive)
+				.map(JsonElement::getAsFloat)
+				.orElse(UNKNOWN_DOWNFALL);
 	}
 
 	private List<CaveTarget> caveTargets() {

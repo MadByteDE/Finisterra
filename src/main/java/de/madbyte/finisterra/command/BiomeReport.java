@@ -2,6 +2,7 @@ package de.madbyte.finisterra.command;
 
 import de.madbyte.finisterra.ServerTexts;
 import de.madbyte.finisterra.config.BiomeClimateGroup;
+import de.madbyte.finisterra.config.ModBiomeClimate;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
@@ -48,6 +49,7 @@ final class BiomeReport {
 		layout.get().cellCounts().forEach((biome, count) -> counts.merge(biomeSource.get().biomeInWorld(biome), count, Integer::sum));
 		Map<String, Double> shares = new HashMap<>();
 		layout.get().estimatedSurfaceShares().forEach((biome, share) -> shares.merge(biomeSource.get().biomeInWorld(biome), share, Double::sum));
+		Map<String, ModBiomeClimate> modClimates = biomeSource.get().modBiomeClimates();
 		// Biomes without cells of their own count as well, e.g. plains in the lowlands of mountain cells.
 		Set<String> biomes = new HashSet<>(counts.keySet());
 		biomes.addAll(shares.keySet());
@@ -56,7 +58,8 @@ final class BiomeReport {
 				.sorted(Comparator.comparingDouble((String biome) -> shares.getOrDefault(biome, 0.0)).reversed()
 						.thenComparing(Comparator.comparingInt((String biome) -> counts.getOrDefault(biome, 0)).reversed())
 						.thenComparing(Comparator.naturalOrder()))
-				.collect(Collectors.groupingBy(BiomeClimateGroup::of, () -> new EnumMap<>(BiomeClimateGroup.class), Collectors.toList()));
+				.collect(Collectors.groupingBy(biome -> BiomeClimateGroup.of(biome, modClimates), () -> new EnumMap<>(BiomeClimateGroup.class),
+						Collectors.toList()));
 		groups.forEach((group, members) -> FinisterraCommand.sendLine(source, groupLine(group, members, counts, shares)));
 		FinisterraCommand.sendLine(source, ChatLines.hint(ServerTexts.translatable(KEY + "hint")));
 		return biomes.size();

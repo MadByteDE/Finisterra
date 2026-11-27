@@ -98,7 +98,7 @@ final class BiomeOptions {
 
 	ConfigCategory biomeCategory() {
 		// Choosing a profile applies it; changing biomes afterwards keeps its name.
-		profile = BiomeProfile.matching(drafts.saved.biomeRules).orElse(BiomeProfile.STANDARD);
+		profile = BiomeProfile.matching(drafts.saved.biomeRules, catalog.modClimates()).orElse(BiomeProfile.STANDARD);
 		Option<BiomeProfile> profileOption = Option.<BiomeProfile>createBuilder()
 				.name(Component.translatable(KEY + "profile"))
 				.description(OptionDescription.of(Component.translatable(KEY + "profile.description")))
@@ -237,7 +237,7 @@ final class BiomeOptions {
 
 	/** Sets the profile's rules in the options; they are saved with the other changes. */
 	private void applyProfile(BiomeProfile chosen) {
-		chosen.rulesFor(drafts.saved.biomeRules.keySet()).forEach((biome, rule) -> {
+		chosen.rulesFor(drafts.saved.biomeRules.keySet(), catalog.modClimates()).forEach((biome, rule) -> {
 			enabledOptions.get(biome).requestSet(rule.enabled());
 			if (tierOptions.containsKey(biome)) {
 				tierOptions.get(biome).requestSet(rule.tier());

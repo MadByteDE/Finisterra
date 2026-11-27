@@ -12,15 +12,17 @@ import net.minecraft.world.level.biome.Climate;
  * @param biomes       all biomes of the parameter list, disabled ones included
  * @param kinds        the kind of every biome
  * @param withoutCells biomes that form on their own and never get cells (rivers, beaches, oceans, mushroom fields)
- * @param climates     the climate entries of each biome, as the parameter list has them
+ * @param climates     the climate entries of each biome, as the parameter lists have them
+ * @param modClimates  the own climate of the mod biomes that have one
  */
 public record BiomeCatalog(List<String> biomes, Map<String, BiomeKind> kinds, Set<String> withoutCells,
-		Map<String, List<Climate.ParameterPoint>> climates) {
+		Map<String, List<Climate.ParameterPoint>> climates, Map<String, ModBiomeClimate> modClimates) {
 	public BiomeCatalog {
 		biomes = List.copyOf(biomes);
 		kinds = Map.copyOf(kinds);
 		withoutCells = Set.copyOf(withoutCells);
 		climates = Map.copyOf(climates);
+		modClimates = Map.copyOf(modClimates);
 	}
 
 	public BiomeKind kind(String biome) {
