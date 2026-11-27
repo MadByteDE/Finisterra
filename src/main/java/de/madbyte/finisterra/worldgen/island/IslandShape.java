@@ -130,11 +130,12 @@ public final class IslandShape {
 		if (coastPosition >= SHORE_POSITION + riseShare) {
 			return continentalness;
 		}
-		// Values below the shoreline (ponds in the coast band) stay low, so the profile has no step there.
+		// Values below the shoreline (ponds in the coast band) stay low, so the profile has no step there; seawards the
+		// floor never rises above them, so a depression behind the shore opens into the sea instead of keeping a strip of land.
 		float shore = Math.min(continentalness, SHORE_CONTINENTALNESS);
 		double profile = coastPosition >= SHORE_POSITION
 				? Interpolation.lerp(landRiseShare(coastPosition), shore, continentalness)
-				: seaFloorContinentalness((SHORE_POSITION - coastPosition) * COAST_BLOCKS);
+				: Math.min(shore, seaFloorContinentalness((SHORE_POSITION - coastPosition) * COAST_BLOCKS));
 		return (float) Math.max(OPEN_OCEAN_CONTINENTALNESS, profile);
 	}
 

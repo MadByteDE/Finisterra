@@ -55,6 +55,16 @@ class IslandShapeTest {
 		}
 	}
 
+	/** Low terrain behind the shore keeps no strip of land at the shoreline: the floor seawards never rises above it. */
+	@Test
+	void depressionsAtTheShoreOpenIntoTheSea() {
+		IslandShape shape = IslandGeometry.of(FiniteWorldSettings.DEFAULT).withCoastSeed(1);
+		float depression = -0.4F;
+		for (double position = -2.0; position < 0.5; position += 0.05) {
+			assertTrue(shape.continentalness(depression, position) <= depression, "position " + position);
+		}
+	}
+
 	/** The margin holds a mushroom islet with a flat top, unless mushroom fields are off. */
 	@Test
 	void mushroomIsletsRiseInTheMarginOnlyWithTheirBiome() {
