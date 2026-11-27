@@ -72,9 +72,10 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 	@ModifyExpressionValue(
 			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "debugPreliminarySurfaceLevel", "getOrigin"},
 	//?} else {
-	/*// 1.21.1 also builds the surface and the carvers from a noise chunk of the settings.
+	/*// 1.21.1 also builds the surface and the carvers from the settings; buildSurface is overloaded, so it needs its descriptor.
 	@ModifyExpressionValue(
-			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "buildSurface", "applyCarvers"},
+			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "applyCarvers",
+					"buildSurface(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/levelgen/blending/Blender;)V"},
 	*///?}
 			at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;settings:Lnet/minecraft/core/Holder;")
 	)
