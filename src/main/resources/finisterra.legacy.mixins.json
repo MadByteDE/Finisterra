@@ -3,6 +3,7 @@
 	"package": "de.madbyte.finisterra.legacy.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"CanyonCarverMixin",
 		"HolderHolderMixin",
 		"RandomStateMixin",
 		"SplineCoordinateMixin"

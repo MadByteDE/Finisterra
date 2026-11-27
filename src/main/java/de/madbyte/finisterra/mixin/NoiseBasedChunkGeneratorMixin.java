@@ -2,10 +2,17 @@ package de.madbyte.finisterra.mixin;
 
 import com.google.common.base.Suppliers;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+//? if >=26.1 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//?}
 
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
 import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;
+//? if >=26.1 {
+import de.madbyte.finisterra.worldgen.SubsurfaceCanyons;
+//?}
 
 import java.util.function.Supplier;
 
@@ -13,6 +20,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+//? if >=26.1 {
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.CarverOutput;
+import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
+import net.minecraft.world.level.levelgen.carver.WorldCarver;
+//?}
 
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -60,4 +75,17 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 	private Holder<NoiseGeneratorSettings> finisterra$useFiniteSettings(Holder<NoiseGeneratorSettings> original) {
 		return finisterra$terrainSettings();
 	}
+
+	//? if >=26.1 {
+	/** Canyons on the island start low, see {@link SubsurfaceCanyons}; 1.21.1 has {@code CanyonCarverMixin}. */
+	@WrapOperation(
+			method = "generateCarvers",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/carver/WorldCarver;carve(Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/CarverOutput;)Z")
+	)
+	private boolean finisterra$keepCanyonsBelowTheSurface(WorldCarver carver, WorldGenerationContext context, RandomSource random, ChunkPos chunkPos,
+			ChunkPos sourcePos, CarverOutput output, Operation<Boolean> original) {
+		WorldCarver used = finisterra$finiteSettings != null && carver instanceof CanyonWorldCarver canyon ? SubsurfaceCanyons.limit(canyon) : carver;
+		return original.call(used, context, random, chunkPos, sourcePos, output);
+	}
+	//?}
 }

@@ -25,6 +25,10 @@
 - **Factor floor** (`CoastalFactorFloor`): `max(factor, 3)` up to continentalness 0.03, fading out by 0.08. In erosion band 5 vanilla uses a factor of 0.6 at the coast (needles, floating rocks), and the island's whole coast runs through that band.
 - **Ocean biomes off the coast:** the biome source chooses biomes with at most −0.21 from 12 blocks off the shoreline (just below vanilla's coast range from −0.19). The terrain's continentalness there still lies in the coast range, which would give land biomes over water.
 
+## Caves and canyons
+
+- **Deeper canyons** (`SubsurfaceCanyons`): canyon starts above y 45 are mirrored below it, otherwise the aquifer floods them into long water channels in flat land near sea level. 26.x wraps `WorldCarver.carve` in `NoiseBasedChunkGeneratorMixin.generateCarvers`, 1.21.1 `ConfiguredWorldCarver.carve` in `legacy/mixin/CanyonCarverMixin`. Applies to canyons of other mods as well.
+
 ## Open questions (decided later with vanilla and test mods)
 
 Built without for now; the legacy project had them: offset blending in the land rise, variation of the rise along the coast, lower terrain on small islands, no sill seawards of a low shoreline. Island 64, seed 12345, 26.3 (with vanilla terrain and climate, before the biome layout): wall columns on the island 35.7 per 10,000 within 96 blocks of the sea, 27.8 inland, vanilla 11.6. The island has far more mountains than a vanilla area, so the comparison is repeated once the biome layout decides the climate.
