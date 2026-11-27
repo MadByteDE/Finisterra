@@ -1,6 +1,7 @@
 package de.madbyte.finisterra;
 
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
+import de.madbyte.finisterra.wrap.WorldWrap;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -21,7 +22,9 @@ public final class Finisterra {
 	}
 
 	public static void onServerStarted(MinecraftServer server) {
-		FiniteBiomeSource.settingsOf(server.overworld().getChunkSource().getGenerator())
-				.ifPresent(settings -> LOGGER.info("Finite world active: {}", settings));
+		FiniteBiomeSource.settingsOf(server.overworld().getChunkSource().getGenerator()).ifPresent(settings -> {
+			LOGGER.info("Finite world active: {}", settings);
+			WorldWrap.onServerStarted(server, settings);
+		});
 	}
 }

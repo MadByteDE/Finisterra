@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [
 		"ChunkMapMixin",
-		"NoiseBasedChunkGeneratorMixin"
+		"NoiseBasedChunkGeneratorMixin",
+		"ServerGamePacketListenerImplMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

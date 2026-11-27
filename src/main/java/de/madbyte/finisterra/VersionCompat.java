@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
@@ -35,6 +37,7 @@ import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 *///?}
 
 /** Small API differences between the Minecraft versions, so that the code using them needs no version blocks. */
@@ -60,6 +63,17 @@ public final class VersionCompat {
 		return new CaveAquiferExclusion(exclusion, layouts, terrain);
 		//?} else {
 		/*return exclusion;
+		*///?}
+	}
+
+	/** The leashable entities a holder keeps on a leash. */
+	public static List<Leashable> leashedTo(Entity holder) {
+		//? if >=26.1 {
+		return Leashable.leashableLeashedTo(holder);
+		//?} else {
+		/*AABB area = holder.getBoundingBox().inflate(Leashable.LEASH_TOO_FAR_DIST);
+		return holder.level().getEntitiesOfClass(Entity.class, area, entity -> entity instanceof Leashable leashable && leashable.getLeashHolder() == holder)
+				.stream().map(Leashable.class::cast).toList();
 		*///?}
 	}
 
