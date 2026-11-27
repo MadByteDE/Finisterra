@@ -29,26 +29,31 @@ import net.minecraft.util.KeyDispatchDataCodec;
  * created when the function is compiled with the world seed. Runtime-only, without a codec.
  *
  * @param input   the vanilla function, read at the layout's terrain window
+ * @param role    what the function gives, the climate the world sees unless it serves the land rise
  * @param terrain the vanilla climate, which the layout samples when it is created
  */
-public record ClimateFunction(DensityFunction input, ClimateParameter parameter, LayoutProvider layouts, VanillaTerrain terrain)
-		implements DensityFunction {
+public record ClimateFunction(DensityFunction input, ClimateParameter parameter, ClimateTransform.Role role, LayoutProvider layouts,
+		VanillaTerrain terrain) implements DensityFunction {
 	private static final Identifier LAYOUT_RANDOM = Finisterra.id("biome_layout");
 	private static final Identifier COAST_RANDOM = Finisterra.id("coast");
 	/** Climate boxes reach slightly beyond the usual noise range (e.g. mushroom fields at -1.2). */
 	private static final float LIMIT = 1.2F;
 
+	public ClimateFunction(DensityFunction input, ClimateParameter parameter, LayoutProvider layouts, VanillaTerrain terrain) {
+		this(input, parameter, ClimateTransform.Role.PROFILE, layouts, terrain);
+	}
+
 	//? if >=26.1 {
 	@Override
 	public DensitySampler compileSampler(CompileContext context) {
 		BiomeLayout layout = layout(layouts, terrain, context);
-		return new ColumnSampler(WindowSampler.of(input.compileSampler(context), layout.window()), new ClimateTransform(parameter, layout));
+		return new ColumnSampler(WindowSampler.of(input.compileSampler(context), layout.window()), new ClimateTransform(parameter, role, layout));
 	}
 
 	@Override
 	public DensityFunction rewriteChildren(DfRewriteRule rule) {
 		DensityFunction rewritten = rule.rewrite(input);
-		return rewritten == input ? this : new ClimateFunction(rewritten, parameter, layouts, terrain);
+		return rewritten == input ? this : new ClimateFunction(rewritten, parameter, role, layouts, terrain);
 	}
 
 	/** The layout of the world being compiled, the same for every function compiled with its seeds. */
@@ -77,10 +82,10 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 		DensityFunction mapped = input.mapAll(visitor);
 		if (visitor instanceof SeededVisitor seeded) {
 			BiomeLayout layout = layouts.layoutFor(seeded.seed(LAYOUT_RANDOM), seeded.seed(COAST_RANDOM), () -> terrain.compile(seeded));
-			ColumnTransform columns = seeded.shared(List.of(layouts, parameter), () -> new ClimateTransform(parameter, layout));
+			ColumnTransform columns = seeded.shared(List.of(layouts, parameter, role), () -> new ClimateTransform(parameter, role, layout));
 			return visitor.apply(new ColumnFunction(WindowFunction.of(mapped, layout.window()), columns, minValue(), maxValue()));
 		}
-		return visitor.apply(new ClimateFunction(mapped, parameter, layouts, terrain));
+		return visitor.apply(new ClimateFunction(mapped, parameter, role, layouts, terrain));
 	}
 
 	@Override
@@ -112,6 +117,6 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 	/** Cheap parts only: vanilla looks up samplers by function for every chunk, and the full hash walks the whole input. */
 	@Override
 	public int hashCode() {
-		return 31 * layouts.hashCode() + parameter.hashCode();
+		return 31 * (31 * layouts.hashCode() + parameter.hashCode()) + role.hashCode();
 	}
 }

@@ -4,6 +4,7 @@ import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
+import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
@@ -53,10 +54,23 @@ public final class FiniteNoiseSettings {
 				ClimateParameter.WEIRDNESS, router.ridges()),
 				OffsetProbe.of(router.finalDensity()));
 		ReplaceReferences rule = new ReplaceReferences();
-		rule.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, layouts, terrain));
-		rule.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, layouts, terrain));
-		rule.replace(Set.of(DensityKeys.RIDGES), original -> climate(original, ClimateParameter.WEIRDNESS, layouts, terrain));
-		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(rule.rewrite(body(original)), rule.rewrite(continents)));
+		rule.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.PROFILE, layouts, terrain));
+		rule.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, Role.PROFILE, layouts, terrain));
+		rule.replace(Set.of(DensityKeys.RIDGES), original -> climate(original, ClimateParameter.WEIRDNESS, Role.PROFILE, layouts, terrain));
+		// Height and factor at the shoreline and inland, for the land rise; the shore keeps the profile's erosion.
+		ReplaceReferences shore = new ReplaceReferences();
+		shore.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.SHORE, layouts, terrain));
+		shore.replace(DensityKeys.EROSION, rule::rewrite);
+		shore.replace(Set.of(DensityKeys.RIDGES), rule::rewrite);
+		ReplaceReferences inland = new ReplaceReferences();
+		inland.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.INLAND, layouts, terrain));
+		inland.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, Role.INLAND, layouts, terrain));
+		inland.replace(Set.of(DensityKeys.RIDGES), rule::rewrite);
+		DensityFunction rise = climate(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.RISE, layouts, terrain);
+		RiseBlend blend = original -> VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F,
+				DensityFunctions.lerp(rise, shore.rewrite(body(original)), inland.rewrite(body(original))), rule.rewrite(body(original))));
+		rule.replace(DensityKeys.OFFSET, blend::of);
+		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(blend.of(original), rule.rewrite(continents)));
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
@@ -93,8 +107,9 @@ public final class FiniteNoiseSettings {
 	}
 
 	/** Shared by all users of the reference, one value per column. */
-	private static DensityFunction climate(DensityFunction input, ClimateParameter parameter, LayoutProvider layouts, VanillaTerrain terrain) {
-		return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, layouts, terrain));
+	private static DensityFunction climate(DensityFunction input, ClimateParameter parameter, Role role, LayoutProvider layouts,
+			VanillaTerrain terrain) {
+		return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
 	}
 
 	/** The function behind a registry reference. */
@@ -131,6 +146,16 @@ public final class FiniteNoiseSettings {
 			}
 			return replacement;
 		}
+	}
+
+	/**
+	 * The terrain's height or factor blended over the land rise between its values at the shoreline and inland, instead of
+	 * following the profile's continentalness: the rise is short, and vanilla's height jumps at low erosion within a narrow
+	 * band of continentalness, so a coastal mountain broke off as a wall above a flat strip.
+	 */
+	@FunctionalInterface
+	private interface RiseBlend {
+		DensityFunction of(DensityFunctions.HolderHolder original);
 	}
 
 	@FunctionalInterface

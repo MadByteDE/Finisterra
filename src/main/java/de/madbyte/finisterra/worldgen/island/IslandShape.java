@@ -19,6 +19,10 @@ public final class IslandShape {
 	private static final float COASTAL_EROSION = 0.1F;
 	/** Share of the way to {@link #COASTAL_EROSION} that the coastal lowland goes at the shoreline. */
 	private static final double MAX_COASTAL_LOWERING = 0.8;
+	/** {@link #riseWeight} inland of the land rise; within the climate range, so density ranges stay true. */
+	public static final double BEYOND_RISE = 1.1;
+	/** The top of vanilla's coast band, where its beaches end and the land starts to rise. */
+	public static final float BEACH_CONTINENTALNESS = -0.11F;
 	/** Width of the coast band; {@link #coastPosition} counts in this unit. */
 	private static final double COAST_BLOCKS = 64.0;
 	/** Where the shoreline lies across the coast band. */
@@ -137,6 +141,17 @@ public final class IslandShape {
 				? Interpolation.lerp(landRiseShare(coastPosition), shore, continentalness)
 				: Math.min(shore, seaFloorContinentalness((SHORE_POSITION - coastPosition) * COAST_BLOCKS));
 		return (float) Math.max(OPEN_OCEAN_CONTINENTALNESS, profile);
+	}
+
+	/**
+	 * Where a column lies in the land rise: 0 at the shoreline rising smoothly to 1 at its end, as the profile; -1 seawards
+	 * and {@link #BEYOND_RISE} inland of it, both outside 0 to 1.
+	 */
+	public double riseWeight(double coastPosition) {
+		if (coastPosition < SHORE_POSITION) {
+			return -1.0;
+		}
+		return isClearOfCoast(coastPosition) ? BEYOND_RISE : landRiseShare(coastPosition);
 	}
 
 	/** How far into a mushroom islet a column lies: 0 outside, 1 at its center. */
