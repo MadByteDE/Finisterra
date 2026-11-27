@@ -148,5 +148,8 @@
 	"commands.finisterra.info.single_biome.ignored": "Das Einzelbiom %s ist kein Landbiom mit eigenen Zellen, die Insel behält daher alle Biome",
 	"finisterra.screen.single_biome": "Insel aus einem Biom",
 	"finisterra.screen.single_biome.description": "Macht das ganze Land der Insel zu einem Biom. Flüsse, Strände, Ozeane, Pilzinseln und Höhlen bleiben, wie sie sind. Übersteuert die Biomliste darunter; Strukturen der anderen Biome können nicht entstehen.",
-	"finisterra.screen.single_biome.off": "Aus"
+	"finisterra.screen.single_biome.off": "Aus",
+	"commands.finisterra.info.label.biome_regions": "Biomregionen",
+	"commands.finisterra.info.biome_regions.missing": "Warnung: Diese Welt wurde mit Biomregionen erstellt, deren Mods jetzt fehlen: %s. Neue Chunks passen nicht zu den vorhandenen.",
+	"finisterra.biome_regions.missing": "Diese Welt wurde mit Biom-Mods erstellt, die jetzt fehlen (%s). Neue Chunks passen nicht zu den vorhandenen."
 }

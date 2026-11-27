@@ -58,7 +58,8 @@ import net.minecraft.world.level.levelgen.densityfunction.op.BinaryFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 //?} else {
-/*import de.madbyte.finisterra.legacy.ReferenceVisitor;
+/*import de.madbyte.finisterra.compat.BiomeMods;
+import de.madbyte.finisterra.legacy.ReferenceVisitor;
 import de.madbyte.finisterra.legacy.SurfaceProbe;
 import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
 import de.madbyte.finisterra.legacy.mixin.RangeChoiceAccessor;
@@ -369,7 +370,8 @@ public final class VersionCompat {
 
 	/**
 	 * The settings with every density function rewritten, in the router and wherever else the settings name one; the
-	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers.
+	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers. On 1.21.1, the surface rule
+	 * gets the rules of biome mods.
 	 *
 	 * @param finalDensity       applied to the final density before the rewrite, for passes that need vanilla's references
 	 * @param aquiferExclusion   applied to the aquifer exclusion after the rewrite; 26.x only, 1.21.1 decides it inside its aquifer
@@ -424,7 +426,7 @@ public final class VersionCompat {
 				settings.defaultBlock(),
 				settings.defaultFluid(),
 				rewritten,
-				settings.surfaceRule(),
+				BiomeMods.surfaceRule(settings.surfaceRule()),
 				settings.spawnTarget(),
 				settings.seaLevel(),
 				settings.disableMobGeneration(),

@@ -202,14 +202,10 @@ public final class CaveSpots {
 	 * their biome also forms under low land.
 	 */
 	public static float apply(Spot spot, float[] climate, float depth, int blockY) {
-		boolean bottom = spot.target().bottom();
-		if (bottom && blockY > BOTTOM_TOP_Y) {
+		if (!appliesAt(spot, depth, blockY)) {
 			return depth;
 		}
-		float spotDepth = bottom ? Math.max(depth, BOTTOM_DEPTH) : depth;
-		if (spotDepth < CAVE_DEPTH) {
-			return depth;
-		}
+		float spotDepth = spot.target().bottom() ? Math.max(depth, BOTTOM_DEPTH) : depth;
 		for (ClimateParameter parameter : ClimateParameter.values()) {
 			int index = parameter.ordinal();
 			climate[index] = parameter.shapesTerrain()
@@ -217,6 +213,15 @@ public final class CaveSpots {
 					: spot.box().climate().get(parameter).clamp(climate[index]);
 		}
 		return spotDepth;
+	}
+
+	/** Whether the spot decides the biome at a block: deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
+	public static boolean appliesAt(Spot spot, float depth, int blockY) {
+		boolean bottom = spot.target().bottom();
+		if (bottom && blockY > BOTTOM_TOP_Y) {
+			return false;
+		}
+		return (bottom ? Math.max(depth, BOTTOM_DEPTH) : depth) >= CAVE_DEPTH;
 	}
 
 	/** Whether a block lies in the bottom biome of a spot, where aquifers stay dry as in vanilla's deep dark. */

@@ -56,6 +56,8 @@ dependencies {
 	if (legacy) {
 		compileOnly("org.jspecify:jspecify:1.0.1")
 	}
+	// Biome regions of TerraBlender mods; compiled against only.
+	compileOnly("maven.modrinth:terrablender:${sc.properties["deps.terrablender"]}")
 	// Optional: without it the settings screen is off.
 	compileOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
 	runtimeOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")

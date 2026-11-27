@@ -21,11 +21,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import net.minecraft.world.level.biome.Climate;
 
-/** Reads cell targets from a multi-noise parameter list and hands the climate of disabled biomes to enabled ones. */
+/**
+ * Reads cell targets from the multi-noise parameter lists of the biome regions (index 0 vanilla, then the regions of biome
+ * mods) and hands the climate of disabled biomes to enabled ones.
+ */
 final class BiomeParameters {
 	/** Biomes that only exist as thin lines (valleys, coast bands); they cannot fill a cell. */
 	static final Set<String> LINEAR_BIOMES = Set.of("minecraft:river", "minecraft:frozen_river", "minecraft:beach", "minecraft:snowy_beach",
@@ -60,10 +65,10 @@ final class BiomeParameters {
 	 * Biomes that form on their own and never get cells: linear biomes and those whose surface lies at the coast or under
 	 * the sea (oceans, mushroom fields). A cell of their own would lower the land into a lake or bay.
 	 */
-	static <T> Set<String> withoutCells(Climate.ParameterList<T> parameters, Function<T, String> idOf, Set<String> linear) {
+	static <T> Set<String> withoutCells(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> linear) {
 		Map<String, Boolean> coastal = new HashMap<>();
 		long coast = Climate.quantizeCoord(COAST_CONTINENTALNESS);
-		parameters.values().stream().filter(entry -> isAtSurface(entry.getFirst())).forEach(entry ->
+		entries(regions).filter(entry -> isAtSurface(entry.getFirst())).forEach(entry ->
 				coastal.merge(idOf.apply(entry.getSecond()), entry.getFirst().continentalness().max() <= coast, Boolean::logicalAnd));
 		Set<String> without = new HashSet<>(linear);
 		coastal.forEach((biome, atCoast) -> {
@@ -75,42 +80,45 @@ final class BiomeParameters {
 	}
 
 	/** Biomes that cells can be assigned to: with a surface entry, and not among the biomes without cells. */
-	static <T> Set<String> cellBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf, Set<String> withoutCells) {
+	static <T> Set<String> cellBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> withoutCells) {
 		Set<String> biomes = new HashSet<>();
-		parameters.values().stream().filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> biomes.add(idOf.apply(entry.getSecond())));
+		entries(regions).filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> biomes.add(idOf.apply(entry.getSecond())));
 		biomes.removeAll(withoutCells);
 		return biomes;
 	}
 
-	/** The parameter list with the entries of the given biomes handed to other biomes, for single-biome islands. */
-	static <T> Climate.ParameterList<T> withBiomesHandedTo(Climate.ParameterList<T> parameters, Function<T, String> idOf, Map<String, T> handover) {
-		return new Climate.ParameterList<>(parameters.values().stream()
+	/** The parameter lists with the entries of the given biomes handed to other biomes, for single-biome islands. */
+	static <T> List<Climate.ParameterList<T>> withBiomesHandedTo(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
+			Map<String, T> handover) {
+		return regions.stream().map(parameters -> new Climate.ParameterList<>(parameters.values().stream()
 				.map(entry -> {
 					T target = handover.get(idOf.apply(entry.getSecond()));
 					return target != null ? Pair.of(entry.getFirst(), target) : entry;
 				})
-				.toList());
+				.toList())).toList();
 	}
 
 	/**
 	 * Targets of the enabled surface biomes with cells, ordered by tier and priority. Their boxes are merged where possible
 	 * and sorted by terrain variety.
 	 */
-	static <T> List<BiomeTarget> cellTargets(Climate.ParameterList<T> parameters, Function<T, String> idOf, FiniteWorldSettings settings,
+	static <T> List<BiomeTarget> cellTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> withoutCells) {
-		Map<String, List<ClimateBox>> boxes = new LinkedHashMap<>();
-		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
-			String biome = idOf.apply(entry.getSecond());
-			if (isAtSurface(entry.getFirst()) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled()) {
-				boxes.computeIfAbsent(biome, key -> new ArrayList<>()).add(boxOf(entry.getFirst()));
+		Map<String, Map<Integer, List<ClimateBox>>> boxes = new LinkedHashMap<>();
+		for (int region = 0; region < regions.size(); region++) {
+			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
+				String biome = idOf.apply(entry.getSecond());
+				if (isAtSurface(entry.getFirst()) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled()) {
+					boxes.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(boxOf(entry.getFirst()));
+				}
 			}
 		}
 		List<BiomeTarget> targets = new ArrayList<>();
-		boxes.forEach((biome, own) -> {
+		boxes.forEach((biome, byRegion) -> {
 			BiomeRule rule = settings.ruleFor(biome);
-			List<TargetBox> merged = merged(own).stream()
-					.sorted(Comparator.comparingDouble(ClimateBox::terrainFreedom).reversed())
-					.map(box -> new TargetBox(TargetBox.VANILLA_REGION, box))
+			List<TargetBox> merged = byRegion.entrySet().stream()
+					.flatMap(region -> merged(region.getValue()).stream().map(box -> new TargetBox(region.getKey(), box)))
+					.sorted(Comparator.comparingDouble((TargetBox box) -> box.climate().terrainFreedom()).reversed())
 					.toList();
 			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier()));
 		});
@@ -139,25 +147,27 @@ final class BiomeParameters {
 	}
 
 	/** Targets of the enabled biomes without a surface entry (caves), ordered by tier and priority. */
-	static <T> List<CaveTarget> caveTargets(Climate.ParameterList<T> parameters, Function<T, String> idOf, FiniteWorldSettings settings) {
-		Set<String> surface = new HashSet<>();
-		Map<String, List<Climate.ParameterPoint>> points = new LinkedHashMap<>();
-		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
-			String biome = idOf.apply(entry.getSecond());
-			if (isAtSurface(entry.getFirst())) {
-				surface.add(biome);
+	static <T> List<CaveTarget> caveTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
+			Set<String> excluded) {
+		Set<String> surface = surfaceBiomes(regions, idOf);
+		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = new LinkedHashMap<>();
+		for (int region = 0; region < regions.size(); region++) {
+			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
+				String biome = idOf.apply(entry.getSecond());
+				points.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(entry.getFirst());
 			}
-			points.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
 		}
 		List<CaveTarget> targets = new ArrayList<>();
-		points.forEach((biome, own) -> {
+		points.forEach((biome, byRegion) -> {
 			BiomeRule rule = settings.ruleFor(biome);
-			if (surface.contains(biome) || !rule.enabled()) {
+			if (surface.contains(biome) || excluded.contains(biome) || !rule.enabled()) {
 				return;
 			}
-			boolean bottom = own.stream().allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
-			List<TargetBox> boxes = merged(own.stream().map(BiomeParameters::boxOf).toList()).stream()
-					.map(box -> new TargetBox(TargetBox.VANILLA_REGION, box))
+			boolean bottom = byRegion.values().stream().flatMap(List::stream)
+					.allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
+			List<TargetBox> boxes = byRegion.entrySet().stream()
+					.flatMap(region -> merged(region.getValue().stream().map(BiomeParameters::boxOf).toList()).stream()
+							.map(box -> new TargetBox(region.getKey(), box)))
 					.toList();
 			targets.add(new CaveTarget(biome, boxes, rule.tier(), bottom));
 		});
@@ -169,9 +179,14 @@ final class BiomeParameters {
 	 * The parameter list with the continentalness range of every cave biome raised by {@code shift}, against the land bias;
 	 * full ranges stay. Surface ranges ending at vanilla's top reach up by the same shift, so caves do not come up in valleys.
 	 */
-	static <T> Climate.ParameterList<T> withCaveContinentalnessShift(Climate.ParameterList<T> parameters, Function<T, String> idOf, float shift) {
-		Set<String> surface = new HashSet<>();
-		parameters.values().stream().filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> surface.add(idOf.apply(entry.getSecond())));
+	static <T> List<Climate.ParameterList<T>> withCaveContinentalnessShift(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
+			float shift) {
+		Set<String> surface = surfaceBiomes(regions, idOf);
+		return regions.stream().map(parameters -> withCaveContinentalnessShift(parameters, idOf, shift, surface)).toList();
+	}
+
+	private static <T> Climate.ParameterList<T> withCaveContinentalnessShift(Climate.ParameterList<T> parameters, Function<T, String> idOf,
+			float shift, Set<String> surface) {
 		long offset = Climate.quantizeCoord(shift);
 		List<Pair<Climate.ParameterPoint, T>> shifted = new ArrayList<>();
 		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
@@ -190,10 +205,10 @@ final class BiomeParameters {
 	}
 
 	/** Whether an enabled biome forms land: a surface entry inland of the coast, other than the excluded biomes. */
-	static <T> boolean hasEnabledLandBiome(Climate.ParameterList<T> parameters, Function<T, String> idOf, FiniteWorldSettings settings,
+	static <T> boolean hasEnabledLandBiome(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> excluded) {
 		long coast = Climate.quantizeCoord(COAST_CONTINENTALNESS);
-		return parameters.values().stream().anyMatch(entry -> {
+		return entries(regions).anyMatch(entry -> {
 			String biome = idOf.apply(entry.getSecond());
 			return isAtSurface(entry.getFirst()) && entry.getFirst().continentalness().max() > coast && !excluded.contains(biome)
 					&& settings.ruleFor(biome).enabled();
@@ -201,13 +216,30 @@ final class BiomeParameters {
 	}
 
 	/**
-	 * The parameter list with the climate of every disabled biome handed to the closest enabled surface biome, instead of
-	 * gaps that the lookup would fill with whatever lies nearest. A disabled cave biome keeps its depth.
+	 * The parameter lists with the climate of every disabled biome handed to the closest enabled surface biome of the same
+	 * region, instead of gaps that the lookup would fill with whatever lies nearest; a region without enabled surface
+	 * biomes of its own hands it to those of all regions. A disabled cave biome keeps its depth.
 	 *
-	 * @param noSubstitutes biomes that never take over (linear biomes)
+	 * @param noSubstitutes biomes that never take over (linear biomes, placeholders of biome mods)
 	 */
-	static <T> Climate.ParameterList<T> withoutDisabledBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf,
+	static <T> List<Climate.ParameterList<T>> withoutDisabledBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			FiniteWorldSettings settings, Set<String> noSubstitutes) {
+		List<List<Pair<ClimateBox, T>>> substitutes = regions.stream().map(parameters -> parameters.values().stream()
+				.filter(entry -> settings.ruleFor(idOf.apply(entry.getSecond())).enabled() && isAtSurface(entry.getFirst())
+						&& !noSubstitutes.contains(idOf.apply(entry.getSecond())))
+				.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
+				.toList()).toList();
+		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
+		List<Climate.ParameterList<T>> result = new ArrayList<>();
+		for (int region = 0; region < regions.size(); region++) {
+			List<Pair<ClimateBox, T>> own = substitutes.get(region);
+			result.add(withoutDisabledBiomes(regions.get(region), idOf, settings, own.isEmpty() ? anySubstitutes : own));
+		}
+		return result;
+	}
+
+	private static <T> Climate.ParameterList<T> withoutDisabledBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf,
+			FiniteWorldSettings settings, List<Pair<ClimateBox, T>> substitutes) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>();
 		List<Pair<Climate.ParameterPoint, T>> disabled = new ArrayList<>();
 		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
@@ -216,14 +248,20 @@ final class BiomeParameters {
 		if (disabled.isEmpty()) {
 			return parameters;
 		}
-		List<Pair<ClimateBox, T>> substitutes = result.stream()
-				.filter(entry -> isAtSurface(entry.getFirst()) && !noSubstitutes.contains(idOf.apply(entry.getSecond())))
-				.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
-				.toList();
 		if (!substitutes.isEmpty()) {
 			disabled.forEach(entry -> result.add(Pair.of(entry.getFirst(), closest(substitutes, boxOf(entry.getFirst())))));
 		}
 		return new Climate.ParameterList<>(result);
+	}
+
+	private static <T> Stream<Pair<Climate.ParameterPoint, T>> entries(List<Climate.ParameterList<T>> regions) {
+		return regions.stream().flatMap(parameters -> parameters.values().stream());
+	}
+
+	private static <T> Set<String> surfaceBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf) {
+		Set<String> surface = new HashSet<>();
+		entries(regions).filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> surface.add(idOf.apply(entry.getSecond())));
+		return surface;
 	}
 
 	/**

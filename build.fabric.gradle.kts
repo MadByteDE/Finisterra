@@ -46,6 +46,8 @@ dependencies {
 	loomx.applyMojangMappings()
 	modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
+	// Biome regions of TerraBlender mods; compiled against only.
+	modCompileOnly("maven.modrinth:terrablender:${sc.properties["deps.terrablender"]}")
 	// Optional: without it the settings screen is off.
 	modCompileOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
 	modLocalRuntime("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")

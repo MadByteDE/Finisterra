@@ -1,9 +1,11 @@
 package de.madbyte.finisterra.command;
 
 import de.madbyte.finisterra.ServerTexts;
+import de.madbyte.finisterra.config.BiomeTableModel;
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.ServerConfig;
+import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
@@ -43,6 +45,18 @@ final class InfoReport {
 		biomeSource.get().layouts().current()
 				.ifPresent(layout -> FinisterraCommand.sendLine(source, biomes(layout, biomeSource.get(), warnings)));
 		FinisterraCommand.sendLine(source, structures(source, settings, warnings));
+		List<String> regions = biomeSource.get().biomeRegionIds();
+		if (!regions.isEmpty()) {
+			String mods = regions.stream().map(region -> BiomeTableModel.namespace(region)).distinct()
+					.map(namespace -> Platform.INSTANCE.modName(namespace).orElse(namespace))
+					.collect(Collectors.joining(", "));
+			FinisterraCommand.sendLine(source, ChatLines.line(ServerTexts.translatable(KEY + "label.biome_regions"), ChatFormatting.LIGHT_PURPLE,
+					List.of(ChatLines.withDetails(Component.literal(mods), Component.literal(String.join(", ", regions))))));
+		}
+		List<String> missingRegions = biomeSource.get().missingBiomeRegions();
+		if (!missingRegions.isEmpty()) {
+			warnings.add(ServerTexts.translatable(KEY + "biome_regions.missing", String.join(", ", missingRegions)).withStyle(ChatFormatting.RED));
+		}
 		Set<ClimateParameter> unreplaced = unreplacedClimate(source.getServer().overworld().getChunkSource().getGenerator());
 		if (!unreplaced.isEmpty()) {
 			warnings.add(warning("terrain_replaced", unreplaced.toString()));

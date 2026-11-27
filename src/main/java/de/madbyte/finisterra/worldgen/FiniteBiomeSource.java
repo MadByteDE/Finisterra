@@ -2,10 +2,12 @@ package de.madbyte.finisterra.worldgen;
 
 import com.google.common.base.Suppliers;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import de.madbyte.finisterra.Finisterra;
+import de.madbyte.finisterra.compat.BiomeMods;
 import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.BiomeKind;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
@@ -16,6 +18,7 @@ import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
+import de.madbyte.finisterra.worldgen.biome.TargetBox;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
@@ -28,11 +31,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -61,7 +69,10 @@ public final class FiniteBiomeSource extends BiomeSource {
 			// Every biome gets an explicit rule, so saved worlds never depend on default rules.
 			SettingsCodecs.fieldWithDefault(FiniteWorldSettings.CODEC, "settings", FiniteWorldSettings.DEFAULT)
 					.forGetter(source -> source.settings.withExplicitRules(source.biomeIds())),
-			MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("parameters").forGetter(source -> source.parameters)
+			MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("parameters").forGetter(source -> source.parameters),
+			// Fixed on creation, so that biome mods installed later leave the world as it is; missing means all loaded ones.
+			Codec.STRING.listOf().optionalFieldOf("biome_regions").forGetter(source -> Optional.of(source.biomeRegionIds())),
+			RegistryOps.retrieveGetter(Registries.BIOME)
 	).apply(instance, instance.stable(FiniteBiomeSource::new)));
 
 	/** Plain and frozen or snowy variant, for single-biome islands. */
@@ -72,32 +83,49 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
+	/** The biome regions the world was created with, empty for a world about to be created. */
+	private final Optional<List<String>> storedRegions;
+	private final HolderGetter<Biome> biomes;
+	/** Where a region of a biome mod leaves the choice to vanilla. */
+	private final Set<String> placeholders = BiomeMods.placeholders();
+	private final Set<ResourceKey<Biome>> placeholderKeys = placeholders.stream()
+			.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
+			.collect(Collectors.toSet());
 	// Lazy: the parameter list may not be bound yet while the world preset is decoded.
+	/** The regions of the loaded biome mods, whether the world uses them or not. */
+	private final Supplier<List<BiomeRegion>> availableRegions;
+	/** The regions the world uses, in the order of their index after vanilla's 0. */
+	private final Supplier<List<BiomeRegion>> modRegions;
 	/** The settings the biomes follow, see {@link #withLandBiome}. */
 	private final Supplier<FiniteWorldSettings> biomeSettings;
-	/** Vanilla's parameter list with the cave biomes shifted against the land bias. */
-	private final Supplier<Climate.ParameterList<Holder<Biome>>> islandParameters;
-	private final Supplier<Climate.ParameterList<Holder<Biome>>> enabledParameters;
+	/** The parameter lists by region, with the cave biomes shifted against the land bias. */
+	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> islandParameters;
+	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> enabledParameters;
 	/** The single biome of the settings, if it is a land biome with cells. */
 	private final Supplier<Optional<Holder<Biome>>> singleBiome;
 	/** What the biomes of the layout become on a single-biome island, see {@link #singleBiomeHandover}; empty without one. */
 	private final Supplier<Map<String, Holder<Biome>>> handover;
 	/** What the world uses: the enabled parameters after the {@link #handover}. The layout keeps the former. */
-	private final Supplier<Climate.ParameterList<Holder<Biome>>> worldParameters;
+	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> worldParameters;
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
 	/** The structures of sets with a woodland mansion, see {@link MansionFoundation#mansionSetStructures}. */
 	private volatile Set<Structure> mansionStructures = Set.of();
 
-	public FiniteBiomeSource(FiniteWorldSettings settings, Holder<MultiNoiseBiomeSourceParameterList> parameters) {
+	public FiniteBiomeSource(FiniteWorldSettings settings, Holder<MultiNoiseBiomeSourceParameterList> parameters,
+			Optional<List<String>> storedRegions, HolderGetter<Biome> biomes) {
 		this.settings = settings;
 		this.parameters = parameters;
+		this.storedRegions = storedRegions.map(List::copyOf);
+		this.biomes = biomes;
+		this.availableRegions = Suppliers.memoize(() -> BiomeMods.regions(biomes));
+		this.modRegions = Suppliers.memoize(this::usedRegions);
 		this.biomeSettings = Suppliers.memoize(this::withLandBiome);
-		this.islandParameters = Suppliers.memoize(() -> BiomeParameters.withCaveContinentalnessShift(vanillaParameters(), FiniteBiomeSource::idOf,
+		this.islandParameters = Suppliers.memoize(() -> BiomeParameters.withCaveContinentalnessShift(regionParameters(), FiniteBiomeSource::idOf,
 				FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT));
 		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(islandParameters.get(), FiniteBiomeSource::idOf,
-				biomeSettings.get(), BiomeParameters.LINEAR_BIOMES));
+				biomeSettings.get(), noSubstitutes()));
 		this.singleBiome = Suppliers.memoize(this::resolveSingleBiome);
 		this.handover = Suppliers.memoize(() -> singleBiome.get().map(this::singleBiomeHandover).orElse(Map.of()));
 		this.worldParameters = Suppliers.memoize(() -> handover.get().isEmpty()
@@ -119,20 +147,53 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** The same biomes with other settings, for a world about to be created. */
 	public FiniteBiomeSource withSettings(FiniteWorldSettings newSettings) {
-		return new FiniteBiomeSource(newSettings, parameters);
+		return new FiniteBiomeSource(newSettings, parameters, storedRegions, biomes);
 	}
 
 	public LayoutProvider layouts() {
 		return layouts;
 	}
 
-	private Climate.ParameterList<Holder<Biome>> vanillaParameters() {
-		return parameters.value().parameters();
+	/** By region index: vanilla's list first, then the regions of biome mods the world uses. */
+	private List<Climate.ParameterList<Holder<Biome>>> regionParameters() {
+		List<Climate.ParameterList<Holder<Biome>>> regions = new ArrayList<>();
+		regions.add(parameters.value().parameters());
+		modRegions.get().forEach(region -> regions.add(region.parameters()));
+		return regions;
 	}
 
-	/** All biomes of the parameter list, disabled ones included. */
+	/** The stored regions in their order, as far as their mods are loaded; all loaded ones for a new world. */
+	private List<BiomeRegion> usedRegions() {
+		List<BiomeRegion> available = availableRegions.get();
+		return storedRegions.map(ids -> ids.stream()
+				.flatMap(id -> available.stream().filter(region -> region.id().equals(id)).findFirst().stream())
+				.toList()).orElse(available);
+	}
+
+	/** The biome regions of mods that the world uses, by region index. */
+	public List<String> biomeRegionIds() {
+		return modRegions.get().stream().map(BiomeRegion::id).toList();
+	}
+
+	/** Regions the world was created with whose mod is missing now; new chunks then do not match the existing ones. */
+	public List<String> missingBiomeRegions() {
+		Set<String> available = availableRegions.get().stream().map(BiomeRegion::id).collect(Collectors.toSet());
+		return storedRegions.orElse(List.of()).stream().filter(region -> !available.contains(region)).toList();
+	}
+
+	private Stream<Pair<Climate.ParameterPoint, Holder<Biome>>> entries(List<Climate.ParameterList<Holder<Biome>>> regions) {
+		return regions.stream().flatMap(region -> region.values().stream());
+	}
+
+	/** All biomes of all regions, disabled ones included. */
 	public List<String> biomeIds() {
-		return vanillaParameters().values().stream().map(entry -> idOf(entry.getSecond())).distinct().toList();
+		return entries(regionParameters()).map(entry -> idOf(entry.getSecond())).filter(biome -> !placeholders.contains(biome)).distinct().toList();
+	}
+
+	private Set<String> noSubstitutes() {
+		Set<String> excluded = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
+		excluded.addAll(placeholders);
+		return excluded;
 	}
 
 	public Optional<Holder<Biome>> singleBiome() {
@@ -168,7 +229,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 
 	private Optional<Holder<Biome>> holderOf(String id) {
-		return vanillaParameters().values().stream().map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
+		return entries(regionParameters()).map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
 	}
 
 	private Optional<Holder<Biome>> resolveSingleBiome() {
@@ -194,7 +255,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** If no land biome is enabled, the world uses every biome instead of an island without land biomes. */
 	private FiniteWorldSettings withLandBiome() {
-		if (BiomeParameters.hasEnabledLandBiome(vanillaParameters(), FiniteBiomeSource::idOf, settings, BiomeParameters.LINEAR_BIOMES)) {
+		if (BiomeParameters.hasEnabledLandBiome(regionParameters(), FiniteBiomeSource::idOf, settings, noSubstitutes())) {
 			return settings;
 		}
 		Finisterra.LOGGER.warn("No land biome is enabled; the world uses all biomes");
@@ -208,15 +269,18 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	private Set<String> linearBiomes() {
 		Set<String> linear = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
-		vanillaParameters().values().stream()
+		entries(regionParameters())
 				.map(entry -> entry.getSecond())
 				.filter(biome -> biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER))
 				.forEach(biome -> linear.add(idOf(biome)));
 		return linear;
 	}
 
+	/** Placeholders included, which never become targets. */
 	private Set<String> withoutCells() {
-		return BiomeParameters.withoutCells(islandParameters.get(), FiniteBiomeSource::idOf, linearBiomes());
+		Set<String> without = BiomeParameters.withoutCells(islandParameters.get(), FiniteBiomeSource::idOf, linearBiomes());
+		without.addAll(placeholders);
+		return without;
 	}
 
 	/** For the settings screen; caves have no entry at the surface, oceans are tagged as such. */
@@ -225,7 +289,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Map<String, BiomeKind> kinds = new HashMap<>();
 		Set<String> atSurface = new HashSet<>();
 		Map<String, List<Climate.ParameterPoint>> climates = new HashMap<>();
-		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : vanillaParameters().values()) {
+		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : entries(regionParameters()).toList()) {
 			String biome = idOf(entry.getSecond());
 			climates.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
 			if (BiomeParameters.isAtSurface(entry.getFirst())) {
@@ -235,22 +299,32 @@ public final class FiniteBiomeSource extends BiomeSource {
 			kinds.put(biome, kind);
 		}
 		kinds.replaceAll((biome, kind) -> atSurface.contains(biome) ? kind : BiomeKind.CAVE);
+		placeholders.forEach(kinds::remove);
 		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), climates);
 	}
 
 	private List<CaveTarget> caveTargets() {
-		return BiomeParameters.caveTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get());
+		return BiomeParameters.caveTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get(), placeholders);
 	}
 
 	/** The same lookup as in the world, before the land biomes are handed to a single biome. */
 	private String biomeAt(int region, float[] climate, float depth) {
-		return idOf(find(enabledParameters.get(), climate, depth));
+		return idOf(find(enabledParameters.get(), region, climate, depth));
 	}
 
-	private static Holder<Biome> find(Climate.ParameterList<Holder<Biome>> parameters, float[] climate, float depth) {
-		return parameters.findValue(Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
+	private Holder<Biome> find(List<Climate.ParameterList<Holder<Biome>>> regions, int region, float[] climate, float depth) {
+		return find(regions, region, Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
 				climate[ClimateParameter.HUMIDITY.ordinal()], climate[ClimateParameter.CONTINENTALNESS.ordinal()],
 				climate[ClimateParameter.EROSION.ordinal()], depth, climate[ClimateParameter.WEIRDNESS.ordinal()]));
+	}
+
+	/** Where a mod's region holds a placeholder, vanilla's region decides at the same climate, as with TerraBlender. */
+	private Holder<Biome> find(List<Climate.ParameterList<Holder<Biome>>> regions, int region, Climate.TargetPoint target) {
+		Holder<Biome> biome = regions.get(region).findValue(target);
+		if (region != TargetBox.VANILLA_REGION && biome.unwrapKey().filter(placeholderKeys::contains).isPresent()) {
+			return regions.get(TargetBox.VANILLA_REGION).findValue(target);
+		}
+		return biome;
 	}
 
 	/** Whether the structure may only generate above a low foundation, see {@link MansionFoundation}. */
@@ -277,7 +351,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return worldParameters.get().values().stream().map(entry -> entry.getSecond()).distinct();
+		return entries(worldParameters.get()).map(entry -> entry.getSecond()).filter(biome -> !placeholders.contains(idOf(biome))).distinct();
 	}
 
 	//? if >=26.1 {
@@ -322,7 +396,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	 */
 	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
-			return worldParameters.get().findValue(point);
+			return find(worldParameters.get(), TargetBox.VANILLA_REGION, point);
 		}
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
@@ -336,10 +410,14 @@ public final class FiniteBiomeSource extends BiomeSource {
 		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
 		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], blockX, blockZ);
 		float depth = Climate.unquantizeCoord(point.depth());
+		int region = layout.region(cell);
 		CaveSpots.Spot spot = layout.caveSpots().spotAt(blockX, blockZ);
-		if (spot != null) {
-			depth = CaveSpots.apply(spot, climate, depth, QuartPos.toBlock(quartY));
+		int blockY = QuartPos.toBlock(quartY);
+		// A cave spot keeps the region of its biome, which can differ from the land above.
+		if (spot != null && CaveSpots.appliesAt(spot, depth, blockY)) {
+			depth = CaveSpots.apply(spot, climate, depth, blockY);
+			region = spot.box().region();
 		}
-		return find(worldParameters.get(), climate, depth);
+		return find(worldParameters.get(), region, climate, depth);
 	}
 }

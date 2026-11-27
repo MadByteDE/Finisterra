@@ -2,6 +2,7 @@ package de.madbyte.finisterra;
 
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
@@ -36,6 +37,16 @@ public final class Finisterra {
 		ChunkGenerator generator = server.overworld().getChunkSource().getGenerator();
 		FiniteBiomeSource.settingsOf(generator).ifPresent(settings -> {
 			LOGGER.info("Finite world active: {}", settings);
+			FiniteBiomeSource source = (FiniteBiomeSource) generator.getBiomeSource();
+			ServerConfig.completeBiomeRules(source.biomeIds());
+			if (!source.biomeRegionIds().isEmpty()) {
+				LOGGER.info("Biome regions of mods: {}", source.biomeRegionIds());
+			}
+			if (!source.missingBiomeRegions().isEmpty()) {
+				LOGGER.warn("This world was created with biome regions whose mods are missing now: {}. Its biome layout has changed, so new "
+						+ "chunks will not match the existing ones. Install the mods again to continue the world as it was.",
+						source.missingBiomeRegions());
+			}
 			warnIfTerrainIsReplaced(generator);
 			WorldWrap.onServerStarted(server, settings);
 			if (WorldWrap.state(server).map(WrapState::enabled).orElse(false)) {
@@ -44,11 +55,14 @@ public final class Finisterra {
 		});
 	}
 
-	/** Tells those who decide on the world about required biomes that found no fitting terrain on the island. */
+	/** Tells those who decide on the world about missing biome mods and required biomes without fitting terrain. */
 	public static void onPlayerJoin(ServerPlayer player, MinecraftServer server) {
 		if (!(server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource source)
 				|| !ChatMessages.decidesOnTheWorld(player, server)) {
 			return;
+		}
+		if (!source.missingBiomeRegions().isEmpty()) {
+			ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.biome_regions.missing", String.join(", ", source.missingBiomeRegions())));
 		}
 		source.layouts().current().ifPresent(layout -> {
 			List<String> missing = layout.unfittingGuarantees().stream()

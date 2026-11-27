@@ -25,6 +25,8 @@ public final class ServerConfig {
 	/** Left out of a written file with an automatic cell size, so that it follows the island size until an admin sets it. */
 	private static final String CELL_SIZE = "biome_cell_size_chunks";
 	private static final String BIOMES = "biomes";
+	/** Set when {@link #load} wrote the defaults, until {@link #completeBiomeRules} adds the biomes known only later. */
+	private static volatile boolean writtenThisRun;
 	/** What {@link #load} corrected in the file, for {@code /finisterra info}. */
 	private static volatile List<String> corrections = List.of();
 
@@ -41,6 +43,7 @@ public final class ServerConfig {
 		if (Files.notExists(path)) {
 			FiniteWorldSettings defaults = FiniteWorldSettings.DEFAULT.withExplicitRules(biomes);
 			write(path, defaults);
+			writtenThisRun = true;
 			return defaults;
 		}
 		try {
@@ -74,6 +77,17 @@ public final class ServerConfig {
 		} catch (IOException e) {
 			Finisterra.LOGGER.error("Could not write {}", path, e);
 			return false;
+		}
+	}
+
+	/**
+	 * Rewrites a file that {@link #load} created in this run with the biomes of the started world: TerraBlender loads its data
+	 * driven regions only when the server starts, after the file was written.
+	 */
+	public static void completeBiomeRules(Collection<String> biomes) {
+		if (writtenThisRun) {
+			writtenThisRun = false;
+			write(path(), FiniteWorldSettings.DEFAULT.withExplicitRules(biomes));
 		}
 	}
 
