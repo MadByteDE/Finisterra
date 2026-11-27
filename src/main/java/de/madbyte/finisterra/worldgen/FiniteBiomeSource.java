@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -117,6 +118,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Supplier<Map<String, Holder<Biome>>> handover;
 	/** What the world uses: the enabled parameters after the {@link #handover}. The layout keeps the former. */
 	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> worldParameters;
+	/** The world's lists for the biomes an island leaves out, by those biomes; one entry per world in practice. */
+	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersWithout = new ConcurrentHashMap<>();
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
@@ -138,9 +141,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 				biomeSettings.get(), noSubstitutes()));
 		this.singleBiome = Suppliers.memoize(this::resolveSingleBiome);
 		this.handover = Suppliers.memoize(() -> singleBiome.get().map(this::singleBiomeHandover).orElse(Map.of()));
-		this.worldParameters = Suppliers.memoize(() -> handover.get().isEmpty()
-				? enabledParameters.get()
-				: BiomeParameters.withBiomesHandedTo(enabledParameters.get(), FiniteBiomeSource::idOf, handover.get()));
+		this.worldParameters = Suppliers.memoize(() -> withSingleBiome(enabledParameters.get()));
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES));
@@ -270,6 +271,19 @@ public final class FiniteBiomeSource extends BiomeSource {
 		}
 		Finisterra.LOGGER.warn("No land biome is enabled; the world uses all biomes");
 		return settings.withAllBiomesEnabled();
+	}
+
+	private List<Climate.ParameterList<Holder<Biome>>> withSingleBiome(List<Climate.ParameterList<Holder<Biome>>> lists) {
+		return handover.get().isEmpty() ? lists : BiomeParameters.withBiomesHandedTo(lists, FiniteBiomeSource::idOf, handover.get());
+	}
+
+	/** The world's lists for a layout: the biomes it leaves out hand their climate to others, like disabled ones. */
+	private List<Climate.ParameterList<Holder<Biome>>> worldParameters(@Nullable BiomeLayout layout) {
+		if (layout == null || layout.leftOutBiomes().isEmpty()) {
+			return worldParameters.get();
+		}
+		return worldParametersWithout.computeIfAbsent(layout.leftOutBiomes(), leftOut -> withSingleBiome(BiomeParameters.withoutDisabledBiomes(
+				islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get().withBiomesDisabled(leftOut), noSubstitutes())));
 	}
 
 	/** Read when the layout is created, when the biome tags are bound. */
@@ -434,7 +448,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	 */
 	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
-			return find(worldParameters.get(), TargetBox.VANILLA_REGION, point);
+			return find(worldParameters(null), TargetBox.VANILLA_REGION, point);
 		}
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
@@ -456,6 +470,6 @@ public final class FiniteBiomeSource extends BiomeSource {
 			depth = CaveSpots.apply(spot, climate, depth, blockY);
 			region = spot.box().region();
 		}
-		return find(worldParameters.get(), region, climate, depth);
+		return find(worldParameters(layout), region, climate, depth);
 	}
 }

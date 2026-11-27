@@ -142,7 +142,7 @@
 	"finisterra.screen.frequency.common": "Häufig",
 	"finisterra.screen.frequency.very_common": "Sehr häufig",
 	"finisterra.screen.without_cells": "Flüsse, Strände, Ozeane und die Pilzinsel bekommen keine eigenen Zellen, sie entstehen von selbst. Abschalten lassen sie sich trotzdem.",
-	"finisterra.screen.tier.description": "Pflicht-Biome kommen immer vor, Standard-Biome, wenn Platz ist, Zufalls-Biome nur zufällig. Höhlenbiome mit Pflicht oder Standard werden ergänzt, wo Vanilla zu wenig davon erzeugt.",
+	"finisterra.screen.tier.description": "Pflicht-Biome kommen immer vor, Standard-Biome, wenn Platz ist (bei wenig Platz eine Auswahl nach Gewicht), Zufalls-Biome nur zufällig. Höhlenbiome mit Pflicht oder Standard werden ergänzt, wo Vanilla zu wenig davon erzeugt.",
 	"finisterra.screen.weight.description": "Das Gewicht bestimmt den Anteil eines Bioms an der Insel im Vergleich zu den anderen aktiven Biomen. Das Wort daneben sagt, wie oft das Biom auf einer Insel dieser Größe vorkommt; bei Biomen ohne Garantie ist es ihre Chance, überhaupt vorzukommen.",
 	"commands.finisterra.info.single_biome": "ein Biom: %s",
 	"commands.finisterra.info.single_biome.ignored": "Das Einzelbiom %s ist kein Landbiom mit eigenen Zellen, die Insel behält daher alle Biome",

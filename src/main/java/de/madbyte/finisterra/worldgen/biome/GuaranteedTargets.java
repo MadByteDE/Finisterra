@@ -1,45 +1,42 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 import de.madbyte.finisterra.config.BiomeTier;
-import de.madbyte.finisterra.config.DefaultBiomeRules;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/** Which targets get a cell for sure. */
+/** Which targets get a cell for sure, and so which standard biomes the island shows at all. */
 final class GuaranteedTargets {
-	/** Island cells per guaranteed biome, so that biomes also repeat and form larger areas. */
-	private static final double CELLS_PER_GUARANTEED_BIOME = 1.5;
+	/** Island cells per biome, so that small islands show fewer but larger biomes instead of one cell of each. */
+	private static final double CELLS_PER_BIOME = 2.0;
 
 	private GuaranteedTargets() {
 	}
 
 	/**
-	 * All required targets, then standard ones in priority order while the island keeps {@link #CELLS_PER_GUARANTEED_BIOME}
-	 * cells per guaranteed biome. Standard targets without a default priority (mod biomes) share the remaining slots by a
-	 * weighted draw, so each world shows a different selection.
+	 * All required targets, then standard ones by a weighted draw while the island keeps {@link #CELLS_PER_BIOME} cells per
+	 * biome, so each world shows a different selection. Standard targets left out of the draw stay off the island.
 	 *
 	 * @param targets ordered by tier and priority
 	 */
 	static List<BiomeTarget> choose(List<BiomeTarget> targets, int islandCells, Random random) {
-		int slots = (int) (islandCells / CELLS_PER_GUARANTEED_BIOME);
+		int slots = (int) (islandCells / CELLS_PER_BIOME);
 		List<BiomeTarget> guaranteed = new ArrayList<>();
-		List<BiomeTarget> unprioritized = new ArrayList<>();
+		List<BiomeTarget> standard = new ArrayList<>();
 		for (BiomeTarget target : targets) {
-			if (target.tier() == BiomeTier.STANDARD && !DefaultBiomeRules.hasPriority(target.biome())) {
-				unprioritized.add(target);
-			} else if (target.tier() == BiomeTier.REQUIRED ? guaranteed.size() < islandCells
-					: target.tier() == BiomeTier.STANDARD && guaranteed.size() < slots) {
+			if (target.tier() == BiomeTier.REQUIRED && guaranteed.size() < islandCells) {
 				guaranteed.add(target);
+			} else if (target.tier() == BiomeTier.STANDARD) {
+				standard.add(target);
 			}
 		}
 		int room = Math.max(0, slots - guaranteed.size());
-		if (unprioritized.size() <= room) {
-			guaranteed.addAll(unprioritized);
+		if (standard.size() <= room) {
+			guaranteed.addAll(standard);
 		} else if (room > 0) {
-			guaranteed.addAll(weightedDraw(unprioritized, room, random));
+			guaranteed.addAll(weightedDraw(standard, room, random));
 		}
 		return guaranteed;
 	}

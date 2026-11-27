@@ -166,6 +166,13 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return withBiomeRules(enabled);
 	}
 
+	/** With the given biomes disabled, other rules kept. */
+	public FiniteWorldSettings withBiomesDisabled(Collection<String> biomes) {
+		Map<String, BiomeRule> rules = new LinkedHashMap<>(biomeRules);
+		biomes.forEach(biome -> rules.put(biome, ruleFor(biome).withEnabled(false)));
+		return withBiomeRules(rules);
+	}
+
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
 				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, guaranteeStructures, unguaranteedStructures, singleBiome, rules);

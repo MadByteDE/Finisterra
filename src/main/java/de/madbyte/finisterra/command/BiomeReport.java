@@ -48,7 +48,13 @@ final class BiomeReport {
 		Map<String, Integer> counts = new HashMap<>();
 		layout.get().cellCounts().forEach((biome, count) -> counts.merge(biomeSource.get().biomeInWorld(biome), count, Integer::sum));
 		Map<String, Double> shares = new HashMap<>();
-		layout.get().estimatedSurfaceShares().forEach((biome, share) -> shares.merge(biomeSource.get().biomeInWorld(biome), share, Double::sum));
+		// The layout estimates with every biome; the ones it leaves out hand their climate to others in the world.
+		Set<String> leftOut = layout.get().leftOutBiomes();
+		layout.get().estimatedSurfaceShares().forEach((biome, share) -> {
+			if (!leftOut.contains(biome)) {
+				shares.merge(biomeSource.get().biomeInWorld(biome), share, Double::sum);
+			}
+		});
 		Map<String, ModBiomeClimate> modClimates = biomeSource.get().modBiomeClimates();
 		// Biomes without cells of their own count as well, e.g. plains in the lowlands of mountain cells.
 		Set<String> biomes = new HashSet<>(counts.keySet());

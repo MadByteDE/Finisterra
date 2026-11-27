@@ -18,8 +18,8 @@ public final class DefaultBiomeRules {
 			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves", "warm_ocean");
 
 	/**
-	 * In priority order: when the island lacks room, the last ones are left out first. Swamps need lowland, and raising the
-	 * erosion to it builds spikes around them, so they are not required.
+	 * Drawn by weight for the room the island has, together with mod biomes. Swamps need lowland, and raising the erosion
+	 * to it builds spikes around them, so they are not required.
 	 */
 	private static final List<String> STANDARD = List.of(
 			"frozen_ocean", "snowy_slopes", "flower_forest", "meadow", "birch_forest", "bamboo_jungle", "swamp", "mangrove_swamp",
@@ -92,12 +92,7 @@ public final class DefaultBiomeRules {
 		return new BiomeRule(true, TIERS.getOrDefault(biome, BiomeTier.STANDARD), weight);
 	}
 
-	/** Whether the biome has a place in the default priority order; mod biomes have none. */
-	public static boolean hasPriority(String biome) {
-		return PRIORITIES.containsKey(biome);
-	}
-
-	/** Lower comes first when choosing which biomes of a tier get a guaranteed cell. */
+	/** Lower comes first when the island lacks room for every required biome. */
 	public static int priority(String biome) {
 		return PRIORITIES.getOrDefault(biome, Integer.MAX_VALUE);
 	}

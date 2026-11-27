@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -117,7 +119,7 @@ public final class BiomeLayout {
 
 	/** How well the placement went, for logs and commands. */
 	private record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
-			Map<String, Double> surfaceShares) {
+			Map<String, Double> surfaceShares, Set<String> leftOut) {
 	}
 
 	private static final class LookupCache {
@@ -210,7 +212,11 @@ public final class BiomeLayout {
 		ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
 		TerrainModel terrain = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
 		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, valleys, shape, lookup, config.climateLayout(), random);
-		BiomePlacer.Assignment assignment = placer.assign(guaranteed, targets, random);
+		// Standard biomes left out of the draw get no cell; random ones still have their chance.
+		List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
+		Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
+				.map(BiomeTarget::biome).collect(Collectors.toUnmodifiableSet());
+		BiomePlacer.Assignment assignment = placer.assign(guaranteed, onIsland, random);
 
 		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assignment.cells()[i] != null).toArray();
 		CellGrid placedGrid = grid.withFeatures(IntStream.of(placed).map(islandCells::get).toArray(),
@@ -218,7 +224,7 @@ public final class BiomeLayout {
 				IntStream.of(placed).mapToDouble(i -> assignment.cells()[i].featureOffsetZ()).toArray());
 		Statistics statistics = new Statistics(guaranteed.size(), (int) Math.max(0, requiredCount - islandCells.size()),
 				assignment.temperatureConflicts(), assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(),
-				assignment.surfaceShares());
+				assignment.surfaceShares(), leftOut);
 		TerrainShaping shaping = new TerrainShaping(window, normalization, depressions, valleys);
 		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, config.bottomCaveSpot(), seed);
@@ -451,6 +457,11 @@ public final class BiomeLayout {
 	/** Guaranteed biomes without a cell, because no free cell fit their terrain closely enough. */
 	public List<String> unfittingGuarantees() {
 		return statistics.unfittingGuarantees();
+	}
+
+	/** Standard biomes the island leaves out for room; the world hands their climate to other biomes like disabled ones. */
+	public Set<String> leftOutBiomes() {
+		return statistics.leftOut();
 	}
 
 	/** Estimated share of the island's surface per biome, biomes without cells of their own included. */
