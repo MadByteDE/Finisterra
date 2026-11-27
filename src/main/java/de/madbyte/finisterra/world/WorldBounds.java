@@ -22,6 +22,11 @@ public record WorldBounds(int sizeBlocks) {
 		return containsCoordinate(x) && containsCoordinate(z);
 	}
 
+	/** Distance to the nearest world edge; negative outside the world. */
+	public double distanceToEdge(double x, double z) {
+		return Math.min(halfSize() - Math.abs(x), halfSize() - Math.abs(z));
+	}
+
 	/** Maps a coordinate onto the opposite side of the world when it lies outside, keeping its offset to the edge. */
 	public double wrap(double coordinate) {
 		return coordinate - sizeBlocks * Math.floor((coordinate + halfSize()) / sizeBlocks);

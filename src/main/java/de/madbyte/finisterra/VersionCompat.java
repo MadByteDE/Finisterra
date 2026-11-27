@@ -7,12 +7,17 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
 
@@ -63,6 +68,27 @@ public final class VersionCompat {
 		return new CaveAquiferExclusion(exclusion, layouts, terrain);
 		//?} else {
 		/*return exclusion;
+		*///?}
+	}
+
+	public static ParticleOptions dust(int fromColor, int toColor, float scale) {
+		//? if >=26.1 {
+		return new DustColorTransitionOptions(fromColor, toColor, scale);
+		//?} else {
+		/*return new DustColorTransitionOptions(Vec3.fromRGB24(fromColor).toVector3f(), Vec3.fromRGB24(toColor).toVector3f(), scale);
+		*///?}
+	}
+
+	/**
+	 * Sends still particles to one player, spread around the position by the given deviations. Without {@code farAway},
+	 * the server and the client only show them within 32 blocks.
+	 */
+	public static void sendParticles(ServerLevel level, ServerPlayer player, ParticleOptions particle, boolean farAway, Vec3 position, int count,
+			Vec3 spread) {
+		//? if >=26.1 {
+		level.sendParticles(player, particle, farAway, false, position.x, position.y, position.z, count, spread.x, spread.y, spread.z, 0.0);
+		//?} else {
+		/*level.sendParticles(player, particle, farAway, position.x, position.y, position.z, count, spread.x, spread.y, spread.z, 0.0);
 		*///?}
 	}
 

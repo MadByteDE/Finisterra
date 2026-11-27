@@ -62,6 +62,9 @@ public final class WorldWrap {
 			if (level.getGameTime() % BorderChunkPreloader.INTERVAL_TICKS == 0) {
 				BorderChunkPreloader.preloadAroundPlayers(level, bounds);
 			}
+			if (level.getGameTime() % SeamCurtain.INTERVAL_TICKS == 0) {
+				SeamCurtain.showToPlayersNearby(level, bounds);
+			}
 		});
 	}
 }

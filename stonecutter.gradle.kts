@@ -23,6 +23,9 @@ stonecutter parameters {
 		string(current.parsed >= "26.1") {
 			// Also covers DensityFunctions.
 			replace("net.minecraft.world.level.levelgen.DensityFunction", "net.minecraft.world.level.levelgen.densityfunction.DensityFunction")
+			// The surface system became the material system.
+			replace("import net.minecraft.world.level.levelgen.SurfaceSystem;", "import net.minecraft.world.level.levelgen.material.MaterialSystem;")
+			replace("@Mixin(SurfaceSystem.class)", "@Mixin(MaterialSystem.class)")
 		}
 	}
 }
