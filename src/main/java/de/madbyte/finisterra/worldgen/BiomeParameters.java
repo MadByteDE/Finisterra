@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import net.minecraft.world.level.biome.Climate;
@@ -41,6 +42,14 @@ final class BiomeParameters {
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
 	private static final float BOTTOM_DEPTH = 1.0F;
+	private static final String VANILLA_NAMESPACE = "minecraft:";
+	/** Vanilla's erosion bands 0 and 1, where its mountain biomes lie. */
+	private static final float MOUNTAIN_EROSION_MAX = -0.375F;
+	/** Vanilla's erosion band 5, with windswept and shattered terrain; mods list mountain biomes there too, gentle on the island. */
+	private static final float SHATTERED_EROSION_MIN = 0.45F;
+	private static final float SHATTERED_EROSION_MAX = 0.55F;
+	/** Share of the surface entries outside band 5 that must lie in the mountains for a mountain biome. */
+	private static final double MOUNTAIN_SHARE = 0.75;
 	/** Vanilla's full range, which a shift of the continentalness leaves as it is. */
 	private static final long FULL_MIN = Climate.quantizeCoord(-1.0F);
 	private static final long FULL_MAX = Climate.quantizeCoord(1.0F);
@@ -106,9 +115,11 @@ final class BiomeParameters {
 			Set<String> withoutCells) {
 		Map<String, Map<Integer, List<ClimateBox>>> boxes = new LinkedHashMap<>();
 		for (int region = 0; region < regions.size(); region++) {
+			Set<String> mountainBiomes = mountainBiomes(regions.get(region), idOf);
 			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
 				String biome = idOf.apply(entry.getSecond());
-				if (isAtSurface(entry.getFirst()) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled()) {
+				boolean outsideItsMountains = mountainBiomes.contains(biome) && !isInMountains(boxOf(entry.getFirst()));
+				if (isAtSurface(entry.getFirst()) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled() && !outsideItsMountains) {
 					boxes.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(boxOf(entry.getFirst()));
 				}
 			}
@@ -218,32 +229,44 @@ final class BiomeParameters {
 	/**
 	 * The parameter lists with the climate of every disabled biome handed to the closest enabled surface biome of the same
 	 * region, instead of gaps that the lookup would fill with whatever lies nearest; a region without enabled surface
-	 * biomes of its own hands it to those of all regions. A disabled cave biome keeps its depth.
+	 * biomes of its own hands it to those of all regions. A disabled cave biome keeps its depth. Mountain biomes hand over
+	 * their surface entries outside the mountains the same way, see {@link #mountainBiomes}.
 	 *
 	 * @param noSubstitutes biomes that never take over (linear biomes, placeholders of biome mods)
 	 */
 	static <T> List<Climate.ParameterList<T>> withoutDisabledBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			FiniteWorldSettings settings, Set<String> noSubstitutes) {
-		List<List<Pair<ClimateBox, T>>> substitutes = regions.stream().map(parameters -> parameters.values().stream()
-				.filter(entry -> settings.ruleFor(idOf.apply(entry.getSecond())).enabled() && isAtSurface(entry.getFirst())
-						&& !noSubstitutes.contains(idOf.apply(entry.getSecond())))
-				.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
-				.toList()).toList();
+		List<Predicate<Pair<Climate.ParameterPoint, T>>> handedOver = regions.stream().map(parameters -> {
+			Set<String> mountainBiomes = mountainBiomes(parameters, idOf);
+			return (Predicate<Pair<Climate.ParameterPoint, T>>) entry -> {
+				String biome = idOf.apply(entry.getSecond());
+				return !settings.ruleFor(biome).enabled()
+						|| mountainBiomes.contains(biome) && isAtSurface(entry.getFirst()) && !isInMountains(boxOf(entry.getFirst()));
+			};
+		}).toList();
+		List<List<Pair<ClimateBox, T>>> substitutes = new ArrayList<>();
+		for (int region = 0; region < regions.size(); region++) {
+			Predicate<Pair<Climate.ParameterPoint, T>> handed = handedOver.get(region);
+			substitutes.add(regions.get(region).values().stream()
+					.filter(entry -> !handed.test(entry) && isAtSurface(entry.getFirst()) && !noSubstitutes.contains(idOf.apply(entry.getSecond())))
+					.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
+					.toList());
+		}
 		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
 		List<Climate.ParameterList<T>> result = new ArrayList<>();
 		for (int region = 0; region < regions.size(); region++) {
 			List<Pair<ClimateBox, T>> own = substitutes.get(region);
-			result.add(withoutDisabledBiomes(regions.get(region), idOf, settings, own.isEmpty() ? anySubstitutes : own));
+			result.add(withoutHandedOver(regions.get(region), handedOver.get(region), own.isEmpty() ? anySubstitutes : own));
 		}
 		return result;
 	}
 
-	private static <T> Climate.ParameterList<T> withoutDisabledBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf,
-			FiniteWorldSettings settings, List<Pair<ClimateBox, T>> substitutes) {
+	private static <T> Climate.ParameterList<T> withoutHandedOver(Climate.ParameterList<T> parameters,
+			Predicate<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>();
 		List<Pair<Climate.ParameterPoint, T>> disabled = new ArrayList<>();
 		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
-			(settings.ruleFor(idOf.apply(entry.getSecond())).enabled() ? result : disabled).add(entry);
+			(handedOver.test(entry) ? disabled : result).add(entry);
 		}
 		if (disabled.isEmpty()) {
 			return parameters;
@@ -252,6 +275,37 @@ final class BiomeParameters {
 			disabled.forEach(entry -> result.add(Pair.of(entry.getFirst(), closest(substitutes, boxOf(entry.getFirst())))));
 		}
 		return new Climate.ParameterList<>(result);
+	}
+
+	/**
+	 * Mod biomes on land with at least three quarters of their surface entries outside erosion band 5 in the mountains. Mods
+	 * also list such biomes on gentler land, mostly in band 5, which is gentle on the island; there they would stand on flat
+	 * land. Vanilla's biomes stay as vanilla and the mods' regions place them: mod regions list the badlands almost only in
+	 * the mountains, which would keep them off gentler land there.
+	 */
+	private static <T> Set<String> mountainBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf) {
+		Map<String, List<ClimateBox>> surface = new HashMap<>();
+		parameters.values().stream()
+				.filter(entry -> isAtSurface(entry.getFirst()) && !idOf.apply(entry.getSecond()).startsWith(VANILLA_NAMESPACE))
+				.forEach(entry -> surface.computeIfAbsent(idOf.apply(entry.getSecond()), key -> new ArrayList<>()).add(boxOf(entry.getFirst())));
+		Set<String> mountainBiomes = new HashSet<>();
+		surface.forEach((biome, boxes) -> {
+			List<ClimateBox> outsideBand = boxes.stream().filter(box -> !isShattered(box)).toList();
+			long inMountains = outsideBand.stream().filter(BiomeParameters::isInMountains).count();
+			boolean onLand = boxes.stream().anyMatch(box -> box.continentalness().max() > COAST_CONTINENTALNESS);
+			if (onLand && !outsideBand.isEmpty() && inMountains >= MOUNTAIN_SHARE * outsideBand.size()) {
+				mountainBiomes.add(biome);
+			}
+		});
+		return mountainBiomes;
+	}
+
+	private static boolean isInMountains(ClimateBox box) {
+		return box.erosion().max() <= MOUNTAIN_EROSION_MAX;
+	}
+
+	private static boolean isShattered(ClimateBox box) {
+		return box.erosion().min() >= SHATTERED_EROSION_MIN && box.erosion().max() <= SHATTERED_EROSION_MAX;
 	}
 
 	private static <T> Stream<Pair<Climate.ParameterPoint, T>> entries(List<Climate.ParameterList<T>> regions) {
