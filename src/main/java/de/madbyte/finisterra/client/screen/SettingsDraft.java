@@ -25,6 +25,8 @@ final class SettingsDraft {
 	InlandWater inlandWater;
 	boolean wrapping;
 	boolean coastalSpawn;
+	/** Empty for off. */
+	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
 	/** Not in the screen; kept as they came. */
@@ -46,6 +48,7 @@ final class SettingsDraft {
 		inlandWater = settings.inlandWater();
 		wrapping = settings.wrapping();
 		coastalSpawn = settings.coastalSpawn();
+		singleBiome = settings.singleBiome();
 		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
 		biomes.forEach(biome -> biomeRules.put(biome, settings.ruleFor(biome)));
@@ -60,6 +63,7 @@ final class SettingsDraft {
 	/** The guarantee as a whole stays on; the screen switches the structure sets one by one. */
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, true, List.copyOf(unguaranteedStructures), biomeRules);
+				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, true, List.copyOf(unguaranteedStructures), singleBiome,
+				biomeRules);
 	}
 }

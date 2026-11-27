@@ -3,11 +3,13 @@ package de.madbyte.finisterra.command;
 import de.madbyte.finisterra.ServerTexts;
 import de.madbyte.finisterra.config.BiomeClimateGroup;
 import de.madbyte.finisterra.platform.Platform;
+import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,16 +38,20 @@ final class BiomeReport {
 	}
 
 	static int send(CommandSourceStack source) {
-		Optional<BiomeLayout> layout = FinisterraCommand.finiteBiomeSource(source).flatMap(finite -> finite.layouts().current());
+		Optional<FiniteBiomeSource> biomeSource = FinisterraCommand.finiteBiomeSource(source);
+		Optional<BiomeLayout> layout = biomeSource.flatMap(finite -> finite.layouts().current());
 		if (layout.isEmpty()) {
 			return FinisterraCommand.notFinite(source);
 		}
-		Map<String, Integer> counts = layout.get().cellCounts();
-		Map<String, Double> shares = layout.get().estimatedSurfaceShares();
-		FinisterraCommand.sendSuccess(source, ServerTexts.translatable(KEY + "header", counts.size()), false);
+		// On a single-biome island, the land biomes of the layout all count for the single biome.
+		Map<String, Integer> counts = new HashMap<>();
+		layout.get().cellCounts().forEach((biome, count) -> counts.merge(biomeSource.get().biomeInWorld(biome), count, Integer::sum));
+		Map<String, Double> shares = new HashMap<>();
+		layout.get().estimatedSurfaceShares().forEach((biome, share) -> shares.merge(biomeSource.get().biomeInWorld(biome), share, Double::sum));
 		// Biomes without cells of their own count as well, e.g. plains in the lowlands of mountain cells.
 		Set<String> biomes = new HashSet<>(counts.keySet());
 		biomes.addAll(shares.keySet());
+		FinisterraCommand.sendSuccess(source, ServerTexts.translatable(KEY + "header", biomes.size()), false);
 		Map<BiomeClimateGroup, List<String>> groups = biomes.stream()
 				.sorted(Comparator.comparingDouble((String biome) -> shares.getOrDefault(biome, 0.0)).reversed()
 						.thenComparing(Comparator.comparingInt((String biome) -> counts.getOrDefault(biome, 0)).reversed())
@@ -53,7 +59,7 @@ final class BiomeReport {
 				.collect(Collectors.groupingBy(BiomeClimateGroup::of, () -> new EnumMap<>(BiomeClimateGroup.class), Collectors.toList()));
 		groups.forEach((group, members) -> FinisterraCommand.sendLine(source, groupLine(group, members, counts, shares)));
 		FinisterraCommand.sendLine(source, ChatLines.hint(ServerTexts.translatable(KEY + "hint")));
-		return counts.size();
+		return biomes.size();
 	}
 
 	private static Component groupLine(BiomeClimateGroup group, List<String> members, Map<String, Integer> counts, Map<String, Double> shares) {

@@ -143,5 +143,10 @@
 	"finisterra.screen.frequency.very_common": "Very common",
 	"finisterra.screen.without_cells": "Rivers, beaches, oceans and mushroom fields get no cells of their own; they form by themselves. They can still be turned off.",
 	"finisterra.screen.tier.description": "Required biomes always appear, standard ones if there is room, random ones only by chance. Cave biomes that are required or standard are added where vanilla forms too little of them.",
-	"finisterra.screen.weight.description": "The weight sets a biome's share of the island compared to the other enabled biomes. The word next to it says how often the biome will appear on an island of this size; for biomes without a guarantee it is their chance to appear at all."
+	"finisterra.screen.weight.description": "The weight sets a biome's share of the island compared to the other enabled biomes. The word next to it says how often the biome will appear on an island of this size; for biomes without a guarantee it is their chance to appear at all.",
+	"commands.finisterra.info.single_biome": "single biome: %s",
+	"commands.finisterra.info.single_biome.ignored": "Single biome %s is no land biome with cells of its own, so the island keeps all its biomes",
+	"finisterra.screen.single_biome": "Single-biome island",
+	"finisterra.screen.single_biome.description": "Makes all land of the island one biome. Rivers, beaches, oceans, mushroom fields and caves stay as they are. Overrides the biome list below; structures of the other biomes cannot appear.",
+	"finisterra.screen.single_biome.off": "Off"
 }

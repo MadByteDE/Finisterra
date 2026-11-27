@@ -74,6 +74,24 @@ final class BiomeParameters {
 		return without;
 	}
 
+	/** Biomes that cells can be assigned to: with a surface entry, and not among the biomes without cells. */
+	static <T> Set<String> cellBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf, Set<String> withoutCells) {
+		Set<String> biomes = new HashSet<>();
+		parameters.values().stream().filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> biomes.add(idOf.apply(entry.getSecond())));
+		biomes.removeAll(withoutCells);
+		return biomes;
+	}
+
+	/** The parameter list with the entries of the given biomes handed to other biomes, for single-biome islands. */
+	static <T> Climate.ParameterList<T> withBiomesHandedTo(Climate.ParameterList<T> parameters, Function<T, String> idOf, Map<String, T> handover) {
+		return new Climate.ParameterList<>(parameters.values().stream()
+				.map(entry -> {
+					T target = handover.get(idOf.apply(entry.getSecond()));
+					return target != null ? Pair.of(entry.getFirst(), target) : entry;
+				})
+				.toList());
+	}
+
 	/**
 	 * Targets of the enabled surface biomes with cells, ordered by tier and priority. Their boxes are merged where possible
 	 * and sorted by terrain variety.

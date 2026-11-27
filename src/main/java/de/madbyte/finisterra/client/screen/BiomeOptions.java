@@ -18,6 +18,7 @@ import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
+import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
@@ -110,7 +111,9 @@ final class BiomeOptions {
 					}
 				})
 				.build();
-		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.biomes")).option(profileOption);
+		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.biomes"))
+				.option(singleBiomeOption())
+				.option(profileOption);
 		table.groups().forEach((namespace, kinds) -> {
 			OptionGroup.Builder group = group(namespace);
 			Label summary = Label.of(Component.empty(), OptionDescription.of(Component.translatable(KEY + "group.summary.description")));
@@ -124,6 +127,26 @@ final class BiomeOptions {
 			category.group(group.build());
 		});
 		return category.build();
+	}
+
+	/** "Off", then the land biomes with cells by name; a biome from the config that is none of them stays selectable. */
+	private Option<String> singleBiomeOption() {
+		List<String> values = new ArrayList<>();
+		values.add("");
+		catalog.biomes().stream()
+				.filter(catalog::hasCells)
+				.sorted(Comparator.comparing(biome -> biomeName(biome).getString().toLowerCase(Locale.ROOT)))
+				.forEach(values::add);
+		if (!values.contains(drafts.saved.singleBiome)) {
+			values.add(drafts.saved.singleBiome);
+		}
+		return Option.<String>createBuilder()
+				.name(Component.translatable(KEY + "single_biome"))
+				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.description")))
+				.binding(drafts.defaults.singleBiome, () -> drafts.saved.singleBiome, value -> drafts.target.singleBiome = value)
+				.controller(option -> CyclingListControllerBuilder.create(option).values(values)
+						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
+				.build();
 	}
 
 	/** Tier and weight per biome, in the same groups. */

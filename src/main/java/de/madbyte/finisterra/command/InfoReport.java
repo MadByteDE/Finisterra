@@ -40,7 +40,8 @@ final class InfoReport {
 		FiniteWorldSettings settings = biomeSource.get().settings();
 		List<Component> warnings = new ArrayList<>();
 		FinisterraCommand.sendSuccess(source, island(source, settings), false);
-		biomeSource.get().layouts().current().ifPresent(layout -> FinisterraCommand.sendLine(source, biomes(layout, settings, warnings)));
+		biomeSource.get().layouts().current()
+				.ifPresent(layout -> FinisterraCommand.sendLine(source, biomes(layout, biomeSource.get(), warnings)));
 		FinisterraCommand.sendLine(source, structures(source, settings, warnings));
 		Set<ClimateParameter> unreplaced = unreplacedClimate(source.getServer().overworld().getChunkSource().getGenerator());
 		if (!unreplaced.isEmpty()) {
@@ -74,7 +75,8 @@ final class InfoReport {
 				"/finisterra wrapping " + (state.enabled() ? "off" : "on"));
 	}
 
-	private static Component biomes(BiomeLayout layout, FiniteWorldSettings settings, List<Component> warnings) {
+	private static Component biomes(BiomeLayout layout, FiniteBiomeSource biomeSource, List<Component> warnings) {
+		FiniteWorldSettings settings = biomeSource.settings();
 		if (layout.unplacedCount() > 0) {
 			warnings.add(warning("unplaced", layout.unplacedCount()));
 		}
@@ -87,7 +89,13 @@ final class InfoReport {
 		Component biomes = ChatLines.suggesting(ChatLines.withDetails(
 				ServerTexts.translatable(KEY + "biomes", layout.guaranteedCount(), layout.cellCounts().size()),
 				ServerTexts.translatable(KEY + "biomes.details", layout.cellSizeBlocks())), "/finisterra biomes");
-		return ChatLines.line(ServerTexts.translatable(KEY + "label.biomes"), ChatFormatting.AQUA, List.of(biomes));
+		List<Component> values = new ArrayList<>(List.of(biomes));
+		if (biomeSource.singleBiome().isPresent()) {
+			values.add(ServerTexts.translatable(KEY + "single_biome", ServerTexts.biomeName(settings.singleBiome())));
+		} else if (biomeSource.singleBiomeIgnored()) {
+			warnings.add(warning("single_biome.ignored", settings.singleBiome()));
+		}
+		return ChatLines.line(ServerTexts.translatable(KEY + "label.biomes"), ChatFormatting.AQUA, values);
 	}
 
 	/** The guaranteed sets and their added starts; sets that cannot or did not get a start go to the warnings. */

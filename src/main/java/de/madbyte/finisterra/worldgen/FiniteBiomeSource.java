@@ -64,6 +64,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 			MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("parameters").forGetter(source -> source.parameters)
 	).apply(instance, instance.stable(FiniteBiomeSource::new)));
 
+	/** Plain and frozen or snowy variant, for single-biome islands. */
+	private static final List<String> RIVERS = List.of("minecraft:river", "minecraft:frozen_river");
+	private static final List<String> BEACHES = List.of("minecraft:beach", "minecraft:snowy_beach");
+	/** Vanilla lets it snow below this base temperature. */
+	private static final float SNOW_BELOW = 0.15F;
+
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
 	// Lazy: the parameter list may not be bound yet while the world preset is decoded.
@@ -72,6 +78,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/** Vanilla's parameter list with the cave biomes shifted against the land bias. */
 	private final Supplier<Climate.ParameterList<Holder<Biome>>> islandParameters;
 	private final Supplier<Climate.ParameterList<Holder<Biome>>> enabledParameters;
+	/** The single biome of the settings, if it is a land biome with cells. */
+	private final Supplier<Optional<Holder<Biome>>> singleBiome;
+	/** What the biomes of the layout become on a single-biome island, see {@link #singleBiomeHandover}; empty without one. */
+	private final Supplier<Map<String, Holder<Biome>>> handover;
+	/** What the world uses: the enabled parameters after the {@link #handover}. The layout keeps the former. */
+	private final Supplier<Climate.ParameterList<Holder<Biome>>> worldParameters;
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
@@ -86,6 +98,11 @@ public final class FiniteBiomeSource extends BiomeSource {
 				FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT));
 		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(islandParameters.get(), FiniteBiomeSource::idOf,
 				biomeSettings.get(), BiomeParameters.LINEAR_BIOMES));
+		this.singleBiome = Suppliers.memoize(this::resolveSingleBiome);
+		this.handover = Suppliers.memoize(() -> singleBiome.get().map(this::singleBiomeHandover).orElse(Map.of()));
+		this.worldParameters = Suppliers.memoize(() -> handover.get().isEmpty()
+				? enabledParameters.get()
+				: BiomeParameters.withBiomesHandedTo(enabledParameters.get(), FiniteBiomeSource::idOf, handover.get()));
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES));
@@ -116,6 +133,58 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/** All biomes of the parameter list, disabled ones included. */
 	public List<String> biomeIds() {
 		return vanillaParameters().values().stream().map(entry -> idOf(entry.getSecond())).distinct().toList();
+	}
+
+	public Optional<Holder<Biome>> singleBiome() {
+		return singleBiome.get();
+	}
+
+	/** Whether the settings name a single biome that is no land biome with cells, so that the island keeps its biomes. */
+	public boolean singleBiomeIgnored() {
+		return !settings.singleBiome().isEmpty() && singleBiome.get().isEmpty();
+	}
+
+	/** The biome a biome of the layout becomes in the world: the single biome for land biomes with cells. */
+	public String biomeInWorld(String layoutBiome) {
+		Holder<Biome> biome = handover.get().get(layoutBiome);
+		return biome != null ? idOf(biome) : layoutBiome;
+	}
+
+	/**
+	 * Every land biome with cells goes to the single biome; vanilla's rivers and beaches all become the frozen or snowy one
+	 * if it snows in the single biome, otherwise the plain one, if that is enabled. Oceans keep their temperatures.
+	 */
+	private Map<String, Holder<Biome>> singleBiomeHandover(Holder<Biome> single) {
+		Map<String, Holder<Biome>> handedOver = new HashMap<>();
+		cellBiomes().forEach(biome -> handedOver.put(biome, single));
+		boolean snowy = single.value().getBaseTemperature() < SNOW_BELOW;
+		for (List<String> pair : List.of(RIVERS, BEACHES)) {
+			String target = pair.get(snowy ? 1 : 0);
+			if (biomeSettings.get().ruleFor(target).enabled()) {
+				holderOf(target).ifPresent(holder -> pair.forEach(biome -> handedOver.put(biome, holder)));
+			}
+		}
+		return handedOver;
+	}
+
+	private Optional<Holder<Biome>> holderOf(String id) {
+		return vanillaParameters().values().stream().map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
+	}
+
+	private Optional<Holder<Biome>> resolveSingleBiome() {
+		String id = settings.singleBiome();
+		if (id.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Holder<Biome>> biome = cellBiomes().contains(id) ? holderOf(id) : Optional.empty();
+		if (biome.isEmpty()) {
+			Finisterra.LOGGER.warn("Single biome {} is no land biome with cells of its own; the island keeps all its biomes", id);
+		}
+		return biome;
+	}
+
+	private Set<String> cellBiomes() {
+		return BiomeParameters.cellBiomes(islandParameters.get(), FiniteBiomeSource::idOf, withoutCells());
 	}
 
 	/** Whether no land biome is enabled, so that the world uses every biome. */
@@ -173,13 +242,13 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return BiomeParameters.caveTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get());
 	}
 
-	/** The same lookup as in the world. */
+	/** The same lookup as in the world, before the land biomes are handed to a single biome. */
 	private String biomeAt(int region, float[] climate, float depth) {
-		return idOf(find(climate, depth));
+		return idOf(find(enabledParameters.get(), climate, depth));
 	}
 
-	private Holder<Biome> find(float[] climate, float depth) {
-		return enabledParameters.get().findValue(Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
+	private static Holder<Biome> find(Climate.ParameterList<Holder<Biome>> parameters, float[] climate, float depth) {
+		return parameters.findValue(Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
 				climate[ClimateParameter.HUMIDITY.ordinal()], climate[ClimateParameter.CONTINENTALNESS.ordinal()],
 				climate[ClimateParameter.EROSION.ordinal()], depth, climate[ClimateParameter.WEIRDNESS.ordinal()]));
 	}
@@ -208,7 +277,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return enabledParameters.get().values().stream().map(entry -> entry.getSecond()).distinct();
+		return worldParameters.get().values().stream().map(entry -> entry.getSecond()).distinct();
 	}
 
 	//? if >=26.1 {
@@ -253,7 +322,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	 */
 	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
-			return enabledParameters.get().findValue(point);
+			return worldParameters.get().findValue(point);
 		}
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
@@ -271,6 +340,6 @@ public final class FiniteBiomeSource extends BiomeSource {
 		if (spot != null) {
 			depth = CaveSpots.apply(spot, climate, depth, QuartPos.toBlock(quartY));
 		}
-		return find(climate, depth);
+		return find(worldParameters.get(), climate, depth);
 	}
 }
