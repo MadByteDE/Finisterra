@@ -2,7 +2,7 @@
 
 ## Settings
 
-`FiniteWorldSettings` is stored in the overworld's biome source (`FiniteBiomeSource.CODEC`, field `settings`) and fixed when the world is created. Codec rules (`SettingsCodecs`): missing fields take the default, every field is always written, and every biome gets an explicit rule (`withExplicitRules`) so saved worlds never depend on default rules.
+`FiniteWorldSettings` is stored in the overworld's biome source (`FiniteBiomeSource.CODEC`, field `settings`) and fixed when the world is created. Codec rules (`SettingsCodecs`): missing fields take the default, every field is always written, and every biome gets an explicit rule (`withExplicitRules`) so saved worlds never depend on default rules. A record codec takes at most 16 fields, so `CODEC` combines two map codecs (`IslandFields`: size, margin, outline, cell size; `WorldFields`: the rest); both write into the same flat JSON object, so the split is invisible in saved worlds and `config/finisterra.json`. New fields go into either group (or a third), never as a nested object.
 
 ## Settings screen (`client`, needs YACL)
 

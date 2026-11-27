@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.config;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Collection;
@@ -44,39 +45,71 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, AUTOMATIC, ClimateLayout.RANDOM,
 			Mountains.NORMAL, InlandWater.NORMAL, true, true, true, List.of(), "", Map.of());
 
+	/** Two groups of fields, since a record codec takes at most 16; both write into the same flat object. */
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS), "island_size_chunks", DEFAULT.islandChunks)
-					.forGetter(FiniteWorldSettings::islandChunks),
-			SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_OCEAN_MARGIN_CHUNKS, MAX_OCEAN_MARGIN_CHUNKS), "ocean_margin_chunks",
-					DEFAULT.oceanMarginChunks).forGetter(FiniteWorldSettings::oceanMarginChunks),
-			SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_ISLAND_ROUNDNESS), "island_roundness", DEFAULT.islandRoundness)
-					.forGetter(FiniteWorldSettings::islandRoundness),
-			SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_OUTLINE_DEFORMATION), "outline_deformation", DEFAULT.outlineDeformation)
-					.forGetter(FiniteWorldSettings::outlineDeformation),
-			SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_HEADLAND_REACH), "headland_reach", DEFAULT.headlandReach)
-					.forGetter(FiniteWorldSettings::headlandReach),
-			// The codec still reads smaller sizes, which are raised.
-			SettingsCodecs.fieldWithDefault(Codec.intRange(1, MAX_BIOME_CELL_CHUNKS), "biome_cell_size_chunks", AUTOMATIC)
-					.forGetter(FiniteWorldSettings::biomeCellChunks),
-			SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
-					.forGetter(FiniteWorldSettings::climateLayout),
-			SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
-					.forGetter(FiniteWorldSettings::mountains),
-			SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
-					.forGetter(FiniteWorldSettings::inlandWater),
-			SettingsCodecs.fieldWithDefault(Codec.BOOL, "wrapping", DEFAULT.wrapping)
-					.forGetter(FiniteWorldSettings::wrapping),
-			SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
-					.forGetter(FiniteWorldSettings::coastalSpawn),
-			SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
-					.forGetter(FiniteWorldSettings::guaranteeStructures),
-			SettingsCodecs.fieldWithDefault(Codec.STRING.listOf(), "unguaranteed_structures", DEFAULT.unguaranteedStructures)
-					.forGetter(FiniteWorldSettings::unguaranteedStructures),
-			SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
-					.forGetter(FiniteWorldSettings::singleBiome),
-			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
-					.forGetter(FiniteWorldSettings::biomeRules)
-	).apply(instance, FiniteWorldSettings::new));
+			IslandFields.CODEC.forGetter(IslandFields::of),
+			WorldFields.CODEC.forGetter(WorldFields::of)
+	).apply(instance, FiniteWorldSettings::of));
+
+	private static FiniteWorldSettings of(IslandFields island, WorldFields world) {
+		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
+				island.headlandReach, island.biomeCellChunks, world.climateLayout, world.mountains, world.inlandWater, world.wrapping,
+				world.coastalSpawn, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome, world.biomeRules);
+	}
+
+	private record IslandFields(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
+			int biomeCellChunks) {
+		static final MapCodec<IslandFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS), "island_size_chunks", DEFAULT.islandChunks)
+						.forGetter(IslandFields::islandChunks),
+				SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_OCEAN_MARGIN_CHUNKS, MAX_OCEAN_MARGIN_CHUNKS), "ocean_margin_chunks",
+						DEFAULT.oceanMarginChunks).forGetter(IslandFields::oceanMarginChunks),
+				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_ISLAND_ROUNDNESS), "island_roundness", DEFAULT.islandRoundness)
+						.forGetter(IslandFields::islandRoundness),
+				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_OUTLINE_DEFORMATION), "outline_deformation", DEFAULT.outlineDeformation)
+						.forGetter(IslandFields::outlineDeformation),
+				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_HEADLAND_REACH), "headland_reach", DEFAULT.headlandReach)
+						.forGetter(IslandFields::headlandReach),
+				// The codec still reads smaller sizes, which are raised.
+				SettingsCodecs.fieldWithDefault(Codec.intRange(1, MAX_BIOME_CELL_CHUNKS), "biome_cell_size_chunks", AUTOMATIC)
+						.forGetter(IslandFields::biomeCellChunks)
+		).apply(instance, IslandFields::new));
+
+		static IslandFields of(FiniteWorldSettings settings) {
+			return new IslandFields(settings.islandChunks, settings.oceanMarginChunks, settings.islandRoundness, settings.outlineDeformation,
+					settings.headlandReach, settings.biomeCellChunks);
+		}
+	}
+
+	private record WorldFields(ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, boolean wrapping,
+			boolean coastalSpawn, boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome,
+			Map<String, BiomeRule> biomeRules) {
+		static final MapCodec<WorldFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
+						.forGetter(WorldFields::climateLayout),
+				SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
+						.forGetter(WorldFields::mountains),
+				SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
+						.forGetter(WorldFields::inlandWater),
+				SettingsCodecs.fieldWithDefault(Codec.BOOL, "wrapping", DEFAULT.wrapping)
+						.forGetter(WorldFields::wrapping),
+				SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
+						.forGetter(WorldFields::coastalSpawn),
+				SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
+						.forGetter(WorldFields::guaranteeStructures),
+				SettingsCodecs.fieldWithDefault(Codec.STRING.listOf(), "unguaranteed_structures", DEFAULT.unguaranteedStructures)
+						.forGetter(WorldFields::unguaranteedStructures),
+				SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
+						.forGetter(WorldFields::singleBiome),
+				SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
+						.forGetter(WorldFields::biomeRules)
+		).apply(instance, WorldFields::new));
+
+		static WorldFields of(FiniteWorldSettings settings) {
+			return new WorldFields(settings.climateLayout, settings.mountains, settings.inlandWater, settings.wrapping, settings.coastalSpawn,
+					settings.guaranteeStructures, settings.unguaranteedStructures, settings.singleBiome, settings.biomeRules);
+		}
+	}
 
 	public FiniteWorldSettings {
 		if (biomeCellChunks == AUTOMATIC) {
