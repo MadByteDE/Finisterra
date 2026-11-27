@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -51,7 +52,10 @@ public final class FiniteNoiseSettings {
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
-				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain));
+				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain),
+				// CaveRoof is off until the user has checked it in game at the end of the rebuild; turned on by
+				// finalDensity -> CaveRoof.apply(finalDensity, router.depth()).
+				UnaryOperator.identity());
 	}
 
 	private static DensityFunction withLandBias(DensityFunction continentalness) {

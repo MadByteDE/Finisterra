@@ -27,6 +27,16 @@
 
 ## Caves and canyons
 
+Vanilla's caves reach up close to the surface under flat land, and its entrances open as wide pits where the terrain lies above the aquifer; on the island the land lies higher than in vanilla, so they stay dry and open.
+
+- **Currently off** (2026-11-26): the cave roof and the entrance rules below are built but not applied (`FiniteNoiseSettings` passes the final density unchanged). In game the user could not judge them without context (a spot where a pit was closed showed a step and overhanging blocks); they are checked again at the end of the rebuild and turned on if they help. The canyons are on.
+- **Cave roof** (`density/CaveRoof`): runs on vanilla's final density before the climate references are replaced (that resolves the reference to `sloped_cheese`), through `VersionCompat.withRewrittenFunctions`. Vanilla's cave choice (`range_choice` on `sloped_cheese` below 1.5625) and the top slide in its cave branch get `min(sloped_cheese, roof)`; the roof grows with the blocks below the base surface (128 · `depth`): no cheese caves in the top 12 blocks, then the full top slide over another 24. Without such a choice (a foreign router) a warning in the log. Measured in the legacy project without mods: cave air 17–32 blocks below the surface 5.7 → 4.5 %, above that unchanged; the effect is larger on terrain that lifts the surface far above vanilla's density.
+- **Entrances** (`caves/entrances` = `min(big, spaghetti)`, replaced by one cached function for both branches):
+  - big entrances +0.25 down to 6 blocks below the base surface, fading out by 18: a shaft at the top, the cave below, instead of an open pit of up to 80 × 40 blocks;
+  - all entrances closed from 16 to 24 blocks above the base surface (+1), where only overhangs and jagged peaks are solid;
+  - spaghetti entrances +0 at y 63 to +0.1 at y 180, so slots through mountains get rarer with height.
+  - The last two came from worlds with another terrain mod; measured without mods (island 64, seed 12345, whole world): pits (`openings.py`) 20.3 → 18.5 per 10,000 land columns, in rugged terrain (relief over 40) 29.2 → 24.7; deep holes (ground 20 or more blocks below the median of the 33 × 33 around) unchanged at about 6. Kept: a small gain where they act, at no known cost.
+- **Version differences:** `VersionCompat.rewriteRangeChoices` and `minArguments`; on 1.21.1 `range_choice` and `min` are package-private and read through `RangeChoiceAccessor` and `TwoArgumentAccessor`. Registry references are kept as they are (`keepRegistryReference`), but the inline holders that 1.21.1 wraps data functions in are followed; stopping at those missed the cave choice on 1.21.1.
 - **Deeper canyons** (`SubsurfaceCanyons`): canyon starts above y 45 are mirrored below it, otherwise the aquifer floods them into long water channels in flat land near sea level. 26.x wraps `WorldCarver.carve` in `NoiseBasedChunkGeneratorMixin.generateCarvers`, 1.21.1 `ConfiguredWorldCarver.carve` in `legacy/mixin/CanyonCarverMixin`. Applies to canyons of other mods as well.
 
 ## Open questions (decided later with vanilla and test mods)

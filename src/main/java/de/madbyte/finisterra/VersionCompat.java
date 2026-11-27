@@ -1,5 +1,6 @@
 package de.madbyte.finisterra;
 
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -12,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 
 //? if >=26.1 {
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import net.minecraft.core.Holder;
@@ -20,13 +20,42 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
+import net.minecraft.world.level.levelgen.densityfunction.op.BinaryFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 //?} else {
 /*import de.madbyte.finisterra.legacy.ReferenceVisitor;
+import de.madbyte.finisterra.legacy.mixin.RangeChoiceAccessor;
+import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 *///?}
 
 /** Small API differences between the Minecraft versions, so that the code using them needs no version blocks. */
 public final class VersionCompat {
+	//? if <26.1 {
+	/*private static final ResourceLocation MIN = ResourceLocation.withDefaultNamespace("min");
+	*///?}
+
+	/** Vanilla's {@code range_choice}: {@code whenInRange} where the input lies in [min, max), otherwise {@code whenOutOfRange}. */
+	public record RangeChoice(DensityFunction input, float minInclusive, float maxExclusive, DensityFunction whenInRange,
+			DensityFunction whenOutOfRange) {
+		public DensityFunction create() {
+			return DensityFunctions.rangeChoice(input, minInclusive, maxExclusive, whenInRange, whenOutOfRange);
+		}
+	}
+
 	private VersionCompat() {
+	}
+
+	/** Shares one value per position among all users of the function. */
+	public static DensityFunction cache(DensityFunction function) {
+		//? if >=26.1 {
+		return DensityFunctions.cache(function);
+		//?} else {
+		/*return DensityFunctions.cacheOnce(function);
+		*///?}
 	}
 
 	/** Shares one value per column among all users of the function. */
@@ -59,12 +88,83 @@ public final class VersionCompat {
 	}
 
 	/**
+	 * For {@link #rewriteReferences}: keeps a registry reference as it is, but follows the inline holders that 1.21.1 wraps
+	 * functions defined in data in.
+	 */
+	public static @Nullable DensityFunction keepRegistryReference(DensityFunctions.HolderHolder reference) {
+		return reference.function().unwrapKey().isPresent() ? reference : null;
+	}
+
+	/**
+	 * Replaces range choices in a function. Registry references stay as they are, and a replacement is not rewritten
+	 * further, so matches must not nest.
+	 */
+	public static DensityFunction rewriteRangeChoices(DensityFunction function, Function<RangeChoice, @Nullable DensityFunction> replacement) {
+		//? if >=26.1 {
+		DfRewriteRule rule = new DfRewriteRule() {
+			@Override
+			public DensityFunction rewrite(DensityFunction child) {
+				if (child instanceof DensityFunctions.HolderHolder reference && keepRegistryReference(reference) != null) {
+					return child;
+				}
+				DensityFunction replaced = child instanceof RangeChoiceFunction(DensityFunction input, float min, float max, DensityFunction in,
+						DensityFunction out) ? replacement.apply(new RangeChoice(input, min, max, in, out)) : null;
+				return replaced != null ? replaced : child.rewriteChildren(this);
+			}
+		};
+		return rule.rewrite(function);
+		//?} else {
+		/*return function.mapAll(new ReferenceVisitor() {
+			@Override
+			public @Nullable DensityFunction replace(DensityFunctions.HolderHolder reference) {
+				return keepRegistryReference(reference);
+			}
+
+			@Override
+			public DensityFunction apply(DensityFunction child) {
+				if (!(child instanceof RangeChoiceAccessor choice)) {
+					return child;
+				}
+				DensityFunction replaced = replacement.apply(new RangeChoice(choice.finisterra$input(), (float) choice.finisterra$minInclusive(),
+						(float) choice.finisterra$maxExclusive(), choice.finisterra$whenInRange(), choice.finisterra$whenOutOfRange()));
+				return replaced != null ? replaced : child;
+			}
+		});
+		*///?}
+	}
+
+	/** The two arguments of a {@code min}, looking through caches and inline holders; null for any other function. */
+	public static @Nullable List<DensityFunction> minArguments(DensityFunction function) {
+		DensityFunction unwrapped = withoutWrappers(function);
+		//? if >=26.1 {
+		return unwrapped instanceof BinaryFunction(BinaryFunction.Type type, DensityFunction left, DensityFunction right) && type == BinaryFunction.Type.MIN
+				? List.of(left, right) : null;
+		//?} else {
+		/*return unwrapped instanceof TwoArgumentAccessor min && MIN.equals(BuiltInRegistries.DENSITY_FUNCTION_TYPE.getKey(unwrapped.codec().codec()))
+				? List.of(min.finisterra$argument1(), min.finisterra$argument2()) : null;
+		*///?}
+	}
+
+	private static DensityFunction withoutWrappers(DensityFunction function) {
+		if (function instanceof DensityFunctions.HolderHolder reference && reference.function().unwrapKey().isEmpty()) {
+			return withoutWrappers(reference.function().value());
+		}
+		//? if >=26.1 {
+		return function instanceof CacheFunction(DensityFunction input) ? withoutWrappers(input) : function;
+		//?} else {
+		/*return function instanceof DensityFunctions.MarkerOrMarked marker ? withoutWrappers(marker.wrapped()) : function;
+		*///?}
+	}
+
+	/**
 	 * The settings with every density function rewritten, in the router and wherever else the settings name one; the
 	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers.
+	 *
+	 * @param finalDensity applied to the final density before the rewrite, for passes that need vanilla's references
 	 */
 	@SuppressWarnings("deprecation")
 	public static NoiseGeneratorSettings withRewrittenFunctions(NoiseGeneratorSettings settings, UnaryOperator<DensityFunction> rewrite,
-			UnaryOperator<DensityFunction> temperature, UnaryOperator<DensityFunction> vegetation) {
+			UnaryOperator<DensityFunction> temperature, UnaryOperator<DensityFunction> vegetation, UnaryOperator<DensityFunction> finalDensity) {
 		NoiseRouter router = settings.noiseRouter();
 		//? if >=26.1 {
 		NoiseRouter rewritten = new NoiseRouter(
@@ -75,7 +175,7 @@ public final class VersionCompat {
 				rewrite.apply(router.depth()),
 				rewrite.apply(router.ridges()),
 				rewrite.apply(router.chunkSurfaceLevel()),
-				rewrite.apply(router.finalDensity()));
+				rewrite.apply(finalDensity.apply(router.finalDensity())));
 		return new NoiseGeneratorSettings(
 				settings.noiseSettings(),
 				settings.defaultBlock(),
@@ -102,7 +202,7 @@ public final class VersionCompat {
 				rewrite.apply(router.depth()),
 				rewrite.apply(router.ridges()),
 				rewrite.apply(router.initialDensityWithoutJaggedness()),
-				rewrite.apply(router.finalDensity()),
+				rewrite.apply(finalDensity.apply(router.finalDensity())),
 				rewrite.apply(router.veinToggle()),
 				rewrite.apply(router.veinRidged()),
 				rewrite.apply(router.veinGap()));

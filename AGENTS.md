@@ -7,7 +7,7 @@ Internal development reference for the mod. It applies to everyone working on th
 | Task | File |
 |---|---|
 | Modules, Stonecutter, packages, jars, dev runs | `docs/agents/build-release.md` |
-| Router rewrite, island shape, coast, canyons | `docs/agents/island-shape.md` |
+| Router rewrite, island shape, coast, cave roof, canyons | `docs/agents/island-shape.md` |
 | Biome cells, targets, placement, climate | `docs/agents/biome-layout.md` |
 
 ## Context

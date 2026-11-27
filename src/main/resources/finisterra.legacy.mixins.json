@@ -6,7 +6,9 @@
 		"CanyonCarverMixin",
 		"HolderHolderMixin",
 		"RandomStateMixin",
-		"SplineCoordinateMixin"
+		"RangeChoiceAccessor",
+		"SplineCoordinateMixin",
+		"TwoArgumentAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

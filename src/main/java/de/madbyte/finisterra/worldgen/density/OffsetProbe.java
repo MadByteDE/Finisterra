@@ -63,7 +63,7 @@ public final class OffsetProbe {
 	private static @Nullable DensityFunction find(DensityFunction function, Set<ResourceKey<DensityFunction>> keys) {
 		DensityFunction[] found = new DensityFunction[1];
 		VersionCompat.rewriteReferences(function, reference -> {
-			if (found[0] == null && reference.function().unwrapKey().filter(keys::contains).isPresent()) {
+			if (found[0] == null && DensityKeys.isOneOf(reference, keys)) {
 				found[0] = reference;
 			}
 			return found[0] != null ? reference : null;
