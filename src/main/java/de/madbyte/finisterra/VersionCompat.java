@@ -11,10 +11,15 @@ import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.phys.Vec3;
@@ -27,11 +32,10 @@ import de.madbyte.finisterra.worldgen.density.CaveAquiferExclusion;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.op.BinaryFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
@@ -59,7 +63,30 @@ public final class VersionCompat {
 		}
 	}
 
+	/** The biome a source chooses at a quart position. */
+	@FunctionalInterface
+	public interface BiomeAt {
+		Holder<Biome> at(int quartX, int quartY, int quartZ);
+	}
+
 	private VersionCompat() {
+	}
+
+	/** A climate sampler of the world that caches its density functions, for many lookups outside of chunk generation. */
+	public static Climate.Sampler cachingClimateSampler(RandomState state) {
+		//? if >=26.1 {
+		return state.createClimateSampler(SamplerContext.builder().enableCaches().build());
+		//?} else {
+		/*return state.sampler();
+		*///?}
+	}
+
+	public static BiomeAt biomes(BiomeSource source, Climate.Sampler sampler) {
+		//? if >=26.1 {
+		return source.createResolver(sampler)::getNoiseBiome;
+		//?} else {
+		/*return (quartX, quartY, quartZ) -> source.getNoiseBiome(quartX, quartY, quartZ, sampler);
+		*///?}
 	}
 
 	/** The aquifer exclusion with spots of bottom cave biomes kept dry; 1.21.1 decides the exclusion inside its aquifer. */

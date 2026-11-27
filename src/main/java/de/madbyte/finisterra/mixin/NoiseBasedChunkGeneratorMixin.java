@@ -11,10 +11,13 @@ import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
 import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;
 //? if >=26.1 {
+import de.madbyte.finisterra.worldgen.CoastalOrigin;
 import de.madbyte.finisterra.worldgen.SubsurfaceCanyons;
 //?}
 
 import java.util.function.Supplier;
+//? if >=26.1
+import java.util.Optional;
 
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.CarverOutput;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
@@ -36,6 +40,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//? if >=26.1
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Hands the finite noise settings to terrain generation; {@code generatorSettings()} and the codec keep the stored ones. */
@@ -86,6 +92,30 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 			ChunkPos sourcePos, CarverOutput output, Operation<Boolean> original) {
 		WorldCarver used = finisterra$finiteSettings != null && carver instanceof CanyonWorldCarver canyon ? SubsurfaceCanyons.limit(canyon) : carver;
 		return original.call(used, context, random, chunkPos, sourcePos, output);
+	}
+
+	@Unique
+	private @Nullable RandomState finisterra$coastalOriginState;
+
+	@Unique
+	private @Nullable Optional<ChunkPos> finisterra$coastalOrigin;
+
+	/**
+	 * Moves the spawn to a beach (see {@link CoastalOrigin}) before vanilla's own spawn search runs; without a beach, or
+	 * switched off in the settings, vanilla's result stays, near the middle of the island. Vanilla asks twice when the world
+	 * is created (spawn and structure state), so the coastal spot is kept per random state. 1.21.1 has
+	 * {@code MinecraftServerMixin}.
+	 */
+	@Inject(method = "getOrigin", at = @At("HEAD"), cancellable = true)
+	private void finisterra$spawnAtTheCoast(RandomState randomState, CallbackInfoReturnable<ChunkPos> cir) {
+		if (finisterra$finiteSettings == null) {
+			return;
+		}
+		if (finisterra$coastalOriginState != randomState || finisterra$coastalOrigin == null) {
+			finisterra$coastalOrigin = CoastalOrigin.find((NoiseBasedChunkGenerator) (Object) this, randomState, randomState.seed());
+			finisterra$coastalOriginState = randomState;
+		}
+		finisterra$coastalOrigin.ifPresent(cir::setReturnValue);
 	}
 	//?}
 }

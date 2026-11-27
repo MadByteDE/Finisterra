@@ -9,7 +9,7 @@ import de.madbyte.finisterra.world.WorldBounds;
  */
 public final class SeamFilter {
 	/** Largest vanilla structure reach (jigsaw structures, 128 blocks). */
-	private static final int SEAM_CLEARANCE_BLOCKS = 128;
+	public static final int SEAM_CLEARANCE_BLOCKS = 128;
 	/** Frozen ocean icebergs shrink over this distance before the ocean margin, instead of ending in a cut. */
 	private static final int ICEBERG_FADE_BLOCKS = 48;
 

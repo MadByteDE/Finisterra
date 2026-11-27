@@ -38,6 +38,11 @@ public final class WorldWrap {
 		});
 	}
 
+	/** The wrap state of a finite world, empty for other worlds. */
+	public static Optional<WrapState> state(MinecraftServer server) {
+		return Platform.INSTANCE.wrapState(server.overworld());
+	}
+
 	/** Bounds of a level that currently wraps. */
 	private static Optional<WorldBounds> wrappingBounds(ServerLevel level) {
 		if (!Platform.INSTANCE.wrapState(level).map(WrapState::enabled).orElse(false)) {

@@ -17,14 +17,14 @@ class FiniteWorldSettingsTest {
 		FiniteWorldSettings expected = FiniteWorldSettings.DEFAULT;
 		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), expected.outlineDeformation(),
 				expected.headlandReach(), FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(), expected.mountains(),
-				expected.inlandWater(), expected.wrapping(), expected.biomeRules()), settings);
+				expected.inlandWater(), expected.wrapping(), expected.coastalSpawn(), expected.biomeRules()), settings);
 	}
 
 	@Test
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertEquals(11, json.size());
+		assertEquals(12, json.size());
 		assertEquals(7, json.get("biome_cell_size_chunks").getAsInt());
 	}
 

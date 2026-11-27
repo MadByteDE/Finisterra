@@ -4,8 +4,10 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [
 		"ChunkGeneratorMixin",
+		"ChunkGeneratorStructureStateMixin",
 		"ChunkMapMixin",
 		"MaterialSystemMixin",
+		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"ServerGamePacketListenerImplMixin",
 		"StructureCheckMixin"

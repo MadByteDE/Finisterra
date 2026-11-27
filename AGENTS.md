@@ -9,7 +9,7 @@ Internal development reference for the mod. It applies to everyone working on th
 | Modules, Stonecutter, packages, jars, dev runs | `docs/agents/build-release.md` |
 | Router rewrite, island shape, coast, mushroom islets, cave roof, canyons | `docs/agents/island-shape.md` |
 | Biome cells, targets, placement, climate, cave spots | `docs/agents/biome-layout.md` |
-| Wrap, world border, seam | `docs/agents/wrap.md` |
+| Wrap, world border, seam, strongholds, portals, spawn | `docs/agents/wrap.md` |
 
 ## Context
 

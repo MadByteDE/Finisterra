@@ -5,6 +5,7 @@
 	"mixins": [
 		"CanyonCarverMixin",
 		"HolderHolderMixin",
+		"MinecraftServerMixin",
 		"RandomStateMixin",
 		"RangeChoiceAccessor",
 		"SplineCoordinateMixin",
