@@ -68,11 +68,13 @@ public final class FiniteNoiseSettings {
 		inland.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, Role.INLAND, layouts, terrain));
 		inland.replace(Set.of(DensityKeys.RIDGES), rule::rewrite);
 		DensityFunction rise = climate(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.RISE, layouts, terrain);
-		RiseBlend blend = original -> VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F,
-				DensityFunctions.lerp(rise, shore.rewrite(body(original)), inland.rewrite(body(original))), rule.rewrite(body(original))));
-		rule.replace(DensityKeys.OFFSET, blend::of);
-		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(PeakFactorFloor.apply(blend.of(original), rule.rewrite(router.erosion())),
-				rule.rewrite(continents)));
+		RiseBlend blend = (original, atShore) -> VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F,
+				DensityFunctions.lerp(rise, atShore.apply(shore.rewrite(body(original))), inland.rewrite(body(original))), rule.rewrite(body(original))));
+		rule.replace(DensityKeys.OFFSET, original -> blend.of(original, UnaryOperator.identity()));
+		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
+		DensityFunction shoreContinents = shore.rewrite(continents);
+		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(PeakFactorFloor.apply(
+				blend.of(original, factor -> CoastalFactorFloor.apply(factor, shoreContinents)), rule.rewrite(router.erosion())), rule.rewrite(continents)));
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
@@ -157,7 +159,7 @@ public final class FiniteNoiseSettings {
 	 */
 	@FunctionalInterface
 	private interface RiseBlend {
-		DensityFunction of(DensityFunctions.HolderHolder original);
+		DensityFunction of(DensityFunctions.HolderHolder original, UnaryOperator<DensityFunction> atShore);
 	}
 
 	@FunctionalInterface
