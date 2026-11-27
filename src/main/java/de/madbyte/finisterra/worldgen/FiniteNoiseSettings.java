@@ -5,6 +5,7 @@ import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
+import de.madbyte.finisterra.worldgen.density.CaveRoof;
 import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
@@ -79,9 +80,7 @@ public final class FiniteNoiseSettings {
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
 				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain),
-				// CaveRoof is off until the user has checked it in game at the end of the rebuild; turned on by
-				// finalDensity -> CaveRoof.apply(finalDensity, router.depth()).
-				UnaryOperator.identity(),
+				finalDensity -> CaveRoof.apply(finalDensity, router.depth()),
 				exclusion -> VersionCompat.withDryCaveSpots(exclusion, layouts, terrain));
 	}
 
