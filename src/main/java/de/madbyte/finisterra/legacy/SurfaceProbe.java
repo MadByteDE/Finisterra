@@ -49,7 +49,8 @@ public final class SurfaceProbe {
 	private static DensityFunction densityOf(RandomState state) {
 		Probe probe = PROBES.get();
 		if (probe == null || probe.state() != state) {
-			probe = new Probe(state, state.router().finalDensity().mapAll(SurfaceProbe::memoized));
+			DensityFunction density = state.router().finalDensity();
+			probe = new Probe(state, isPlain(density) ? density.mapAll(SurfaceProbe::memoized) : density);
 			PROBES.set(probe);
 		}
 		return probe.density();
@@ -66,6 +67,12 @@ public final class SurfaceProbe {
 			}
 		}
 		return function;
+	}
+
+	/** Optimizing mods compile the router into functions that expect their own caches when mapped; those are fast anyway. */
+	private static boolean isPlain(DensityFunction density) {
+		String name = density.getClass().getName();
+		return name.startsWith("net.minecraft.") || name.startsWith("de.madbyte.finisterra.");
 	}
 
 	private static Object typeOf(DensityFunction marker) {
