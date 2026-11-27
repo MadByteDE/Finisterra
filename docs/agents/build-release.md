@@ -12,6 +12,7 @@
 - 26.x classes whose API 1.21.1 lacks are listed in `modernOnly` in both build files and left out of the 1.21.1 builds (so far `CaveAquiferExclusion`, `ColumnSampler` and `WindowSampler` in `worldgen/density`).
 - Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
 - Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` (`-dirty` with uncommitted changes, no commit id before the first commit). The license texts and the additional terms ship in every jar with the suffix `_finisterra`.
+- Tests run in the Fabric projects (JUnit, plain Minecraft classes). `worldgen/WorldStabilityTest` pins a fingerprint per Minecraft version of the island shape, coastal profile, biome layout (placements, shares, cave spots, climate on a grid), stronghold, spawn candidates and structure planner, for two seeds and two settings, built from vanilla's biome list on a synthetic terrain (vanilla's own terrain is not covered). Until 1.0.0 the values are re-recorded with every intended worldgen change (the failure message shows the new ones); from 1.0.0 on a change there means existing worlds change, so it goes behind `worldgen_version`.
 - Dev runs: `./gradlew :26.3-fabric:runServer` (folder `run/`), `:26.3-neoforge:runServer` (`run/neoforge`), 1.21.1 in `run/1.21.1/<loader>`. Client: `runClient`.
 
 ## Packages
