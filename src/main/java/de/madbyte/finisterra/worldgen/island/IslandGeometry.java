@@ -1,7 +1,6 @@
 package de.madbyte.finisterra.worldgen.island;
 
 import de.madbyte.finisterra.config.FiniteWorldSettings;
-import de.madbyte.finisterra.worldgen.Interpolation;
 
 import java.util.Random;
 
@@ -12,33 +11,27 @@ import java.util.Random;
  * @param halfSize           half the width of the world in blocks
  * @param roundness          0 a square, 1 a circle
  * @param outlineScale       share of the radius by which the outline deformation pulls the outline in at most
- * @param naturalness        0 for regular coasts of small islands, 1 for natural coasts of large ones
  * @param bayDepthBlocks     how far bays reach inland at most
  * @param headlandReachShare how far the strongest headlands reach past the outline, as a share of the bay depth
  * @param indentationScale   share of the radius by which indentations dent the outline at most
  * @param mushroomIslets     how many mushroom islets lie in the margin, see {@link MushroomIslets}
  */
-public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double naturalness, double bayDepthBlocks,
+public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double bayDepthBlocks,
 		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets) {
-	/** Mean land half-widths between which coasts turn from regular to natural (islands of 40 and 168 chunks). */
-	private static final double REGULAR_LAND_HALF_WIDTH = 320.0;
-	private static final double NATURAL_LAND_HALF_WIDTH = 1344.0;
-	/** Bays reach this share of the land half-width inland, so small islands get small bays and lose little land. */
-	private static final double BAY_DEPTH_SHARE = 0.15;
+	/** Bays reach up to this share of the land half-width inland, deep enough for inlets and headlands between them. */
+	private static final double BAY_DEPTH_SHARE = 0.3;
 	private static final double MIN_BAY_DEPTH_BLOCKS = 24.0;
-	private static final double MAX_BAY_DEPTH_BLOCKS = 96.0;
-	private static final double NATURAL_EXTRA_BAY_DEPTH_BLOCKS = 300.0;
+	private static final double MAX_BAY_DEPTH_BLOCKS = 492.0;
 	private static final double BAY_WAVELENGTH_SHARE = 0.4;
 	private static final double MIN_BAY_WAVELENGTH_BLOCKS = 96.0;
-	private static final double MAX_BAY_WAVELENGTH_BLOCKS = 384.0;
-	private static final double NATURAL_EXTRA_WAVELENGTH_BLOCKS = 1000.0;
+	private static final double MAX_BAY_WAVELENGTH_BLOCKS = 1384.0;
 	/** Width of the rise from the shoreline to the terrain's continentalness, as a share of the land half-width. */
 	private static final double LAND_RISE_SHARE = 0.15;
 	private static final double MIN_LAND_RISE_BLOCKS = 32.0;
 	private static final double MAX_LAND_RISE_BLOCKS = 96.0;
-	private static final double MIN_HEADLAND_REACH = 1.0;
-	private static final double MAX_HEADLAND_REACH = 2.5;
-	/** Share of the land half-width by which indentations dent the outline at most on fully natural islands. */
+	/** Reach of the strongest headlands past the outline at {@code headland_reach} 100 %, as a share of the bay depth. */
+	private static final double HEADLAND_REACH = 2.5;
+	/** Share of the land half-width by which indentations dent the outline at most. */
 	private static final double INDENTATION_DEPTH_SHARE = 0.2;
 	/** One mushroom islet per started island size of this many chunks. */
 	private static final int CHUNKS_PER_MUSHROOM_ISLET = 128;
@@ -50,16 +43,13 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		// The world grows by the deformation; its mean outline lies at the island size.
 		double outlineScale = 2.0 * settings.outlineDeformation() / (100.0 + settings.outlineDeformation());
 		double landHalfWidth = (halfSize - marginBlocks) * (1.0 - outlineScale / 2.0);
-		double naturalness = Interpolation.smoothstep((landHalfWidth - REGULAR_LAND_HALF_WIDTH) / (NATURAL_LAND_HALF_WIDTH - REGULAR_LAND_HALF_WIDTH));
-		double bayDepth = Math.clamp(Math.round(BAY_DEPTH_SHARE * landHalfWidth), MIN_BAY_DEPTH_BLOCKS,
-				MAX_BAY_DEPTH_BLOCKS + Math.round(naturalness * NATURAL_EXTRA_BAY_DEPTH_BLOCKS));
+		double bayDepth = Math.clamp(Math.round(BAY_DEPTH_SHARE * landHalfWidth), MIN_BAY_DEPTH_BLOCKS, MAX_BAY_DEPTH_BLOCKS);
 		double landRise = Math.clamp(LAND_RISE_SHARE * landHalfWidth, MIN_LAND_RISE_BLOCKS, MAX_LAND_RISE_BLOCKS);
-		double headlandReach = settings.headlandReach() / 100.0 * Interpolation.lerp(naturalness, MIN_HEADLAND_REACH, MAX_HEADLAND_REACH);
-		double indentationScale = naturalness * INDENTATION_DEPTH_SHARE * landHalfWidth / halfSize;
-		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS,
-				MAX_BAY_WAVELENGTH_BLOCKS + naturalness * NATURAL_EXTRA_WAVELENGTH_BLOCKS);
+		double headlandReach = settings.headlandReach() / 100.0 * HEADLAND_REACH;
+		double indentationScale = INDENTATION_DEPTH_SHARE * landHalfWidth / halfSize;
+		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS, MAX_BAY_WAVELENGTH_BLOCKS);
 		int islets = settings.ruleFor(MUSHROOM_FIELDS).enabled() ? Math.ceilDiv(settings.islandChunks(), CHUNKS_PER_MUSHROOM_ISLET) : 0;
-		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, naturalness, bayDepth, landRise,
+		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, bayDepth, landRise,
 				headlandReach, indentationScale, wavelength, islets);
 	}
 

@@ -109,7 +109,7 @@ public final class IslandShape {
 			return (distanceIntoLand - bayDepth) / COAST_BLOCKS;
 		}
 		double headland = (BAY_THRESHOLD - noise) / BAY_THRESHOLD;
-		double refill = geometry.naturalness() * MAX_REFILL * Math.min(1.0, headland / FULL_REFILL_HEADLAND)
+		double refill = MAX_REFILL * Math.min(1.0, headland / FULL_REFILL_HEADLAND)
 				* Math.max(0.0, baseDistance - distanceIntoLand);
 		double band = COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
 		double headroom = Math.max(0.0, regularDistance - distanceIntoLand - refill);
