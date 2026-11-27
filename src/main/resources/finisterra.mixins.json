@@ -1,11 +1,13 @@
 {
 	"required": true,
 	"package": "de.madbyte.finisterra.mixin",
+	"plugin": "de.madbyte.finisterra.compat.OptionalMixins",
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [
 		"ChunkGeneratorMixin",
 		"ChunkGeneratorStructureStateMixin",
 		"ChunkMapMixin",
+		"ChunksmithWorldEnterMixin",
 		"MaterialSystemMixin",
 		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",

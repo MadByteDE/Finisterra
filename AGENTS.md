@@ -12,6 +12,7 @@ Internal development reference for the mod. It applies to everyone working on th
 | Wrap, world border, seam, strongholds, portals, spawn | `docs/agents/wrap.md` |
 | Structure guarantee, woodland mansions | `docs/agents/structures.md` |
 | Settings codec, server config, corrections, commands, chat notices | `docs/agents/configuration.md` |
+| Other mods: TerraBlender, Lithostitched, Chunksmith, optional mixins | `docs/agents/mod-compat.md` |
 
 ## Context
 

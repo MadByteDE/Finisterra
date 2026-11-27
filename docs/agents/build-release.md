@@ -30,7 +30,8 @@ All under `de.madbyte.finisterra`:
 | `worldgen.structure` | structure guarantee and woodland mansion foundations (see `structures.md`) |
 | `world` | world bounds, world border, nether portal exits (see `wrap.md`) |
 | `wrap` | wrapping, seam curtain, chunk preloading (see `wrap.md`) |
-| `platform` | what the common code needs from the loader (the wrap state) |
+| `platform` | what the common code needs from the loader (wrap state, mod names, config folder) |
+| `compat` | support for other mods, `OptionalMixins` (see `mod-compat.md`) |
 | `mixin` | mixins for all versions (`finisterra.mixins.json`) |
 | `legacy`, `legacy.mixin` | 1.21.1 only (`finisterra.legacy.mixins.json`, left out of the 26.x jars) |
 | `client`, `client.mixin`, `client.screen` | settings screen with YACL, preset editor, world creation mixins (`finisterra.client.mixins.json`, see `configuration.md`) |
