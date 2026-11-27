@@ -26,7 +26,7 @@ class BiomeLayoutTest {
 	@Test
 	void everyRequiredBiomeWithFittingTerrainGetsACell() {
 		List<BiomeTarget> targets = gridTargets();
-		BiomeLayout layout = BiomeLayout.create(ISLAND, CONFIG, targets, TERRAIN, BiomeLayoutTest::nearestTarget, 1);
+		BiomeLayout layout = BiomeLayout.create(ISLAND, CONFIG, targets, List.of(), TERRAIN, BiomeLayoutTest::nearestTarget, 1);
 
 		targets.stream().filter(target -> target.tier() == BiomeTier.REQUIRED)
 				.forEach(target -> assertTrue(layout.cellCounts().containsKey(target.biome()), target.biome() + " has no cell"));
@@ -36,8 +36,8 @@ class BiomeLayoutTest {
 	@Test
 	void theSameSeedGivesTheSameLayout() {
 		List<BiomeTarget> targets = gridTargets();
-		BiomeLayout first = BiomeLayout.create(ISLAND, CONFIG, targets, TERRAIN, BiomeLayoutTest::nearestTarget, 5);
-		BiomeLayout second = BiomeLayout.create(ISLAND, CONFIG, targets, TERRAIN, BiomeLayoutTest::nearestTarget, 5);
+		BiomeLayout first = BiomeLayout.create(ISLAND, CONFIG, targets, List.of(), TERRAIN, BiomeLayoutTest::nearestTarget, 5);
+		BiomeLayout second = BiomeLayout.create(ISLAND, CONFIG, targets, List.of(), TERRAIN, BiomeLayoutTest::nearestTarget, 5);
 
 		assertEquals(first.placements(), second.placements());
 	}
@@ -45,7 +45,7 @@ class BiomeLayoutTest {
 	/** The open ocean at the seam has the neutral climate of deep ocean. */
 	@Test
 	void theSeamIsNeutral() {
-		BiomeLayout layout = BiomeLayout.create(ISLAND, CONFIG, gridTargets(), TERRAIN, BiomeLayoutTest::nearestTarget, 1);
+		BiomeLayout layout = BiomeLayout.create(ISLAND, CONFIG, gridTargets(), List.of(), TERRAIN, BiomeLayoutTest::nearestTarget, 1);
 		double edge = ISLAND.geometry().halfSize() - 1.0;
 
 		assertEquals(0.0F, layout.climate(ClimateParameter.TEMPERATURE, 0.7F, layout.locate(edge, 100.0)), 1.0E-6F);
@@ -66,7 +66,7 @@ class BiomeLayoutTest {
 		return targets;
 	}
 
-	private static String nearestTarget(int region, float[] climate) {
+	private static String nearestTarget(int region, float[] climate, float depth) {
 		return "test:biome_" + band(climate[ClimateParameter.TEMPERATURE.ordinal()]) + "_" + band(climate[ClimateParameter.EROSION.ordinal()]);
 	}
 

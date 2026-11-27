@@ -1,5 +1,8 @@
 package de.madbyte.finisterra;
 
+import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
+import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
+
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -12,6 +15,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import org.jspecify.annotations.Nullable;
 
 //? if >=26.1 {
+import de.madbyte.finisterra.worldgen.density.CaveAquiferExclusion;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -47,6 +52,15 @@ public final class VersionCompat {
 	}
 
 	private VersionCompat() {
+	}
+
+	/** The aquifer exclusion with spots of bottom cave biomes kept dry; 1.21.1 decides the exclusion inside its aquifer. */
+	public static DensityFunction withDryCaveSpots(DensityFunction exclusion, LayoutProvider layouts, VanillaTerrain terrain) {
+		//? if >=26.1 {
+		return new CaveAquiferExclusion(exclusion, layouts, terrain);
+		//?} else {
+		/*return exclusion;
+		*///?}
 	}
 
 	/** Shares one value per position among all users of the function. */
@@ -160,11 +174,13 @@ public final class VersionCompat {
 	 * The settings with every density function rewritten, in the router and wherever else the settings name one; the
 	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers.
 	 *
-	 * @param finalDensity applied to the final density before the rewrite, for passes that need vanilla's references
+	 * @param finalDensity       applied to the final density before the rewrite, for passes that need vanilla's references
+	 * @param aquiferExclusion   applied to the aquifer exclusion after the rewrite; 26.x only, 1.21.1 decides it inside its aquifer
 	 */
 	@SuppressWarnings("deprecation")
 	public static NoiseGeneratorSettings withRewrittenFunctions(NoiseGeneratorSettings settings, UnaryOperator<DensityFunction> rewrite,
-			UnaryOperator<DensityFunction> temperature, UnaryOperator<DensityFunction> vegetation, UnaryOperator<DensityFunction> finalDensity) {
+			UnaryOperator<DensityFunction> temperature, UnaryOperator<DensityFunction> vegetation, UnaryOperator<DensityFunction> finalDensity,
+			UnaryOperator<DensityFunction> aquiferExclusion) {
 		NoiseRouter router = settings.noiseRouter();
 		//? if >=26.1 {
 		NoiseRouter rewritten = new NoiseRouter(
@@ -185,7 +201,7 @@ public final class VersionCompat {
 				rewrite(settings.spawnTarget(), rewrite),
 				settings.seaLevel(),
 				settings.disableMobGeneration(),
-				settings.aquifers().map(aquifers -> rewrite(aquifers, rewrite)),
+				settings.aquifers().map(aquifers -> rewrite(aquifers, rewrite, aquiferExclusion)),
 				settings.useLegacyRandomSource(),
 				settings.debugFunctions());
 		//?} else {
@@ -222,13 +238,13 @@ public final class VersionCompat {
 	}
 
 	//? if >=26.1 {
-	private static Aquifer.Config rewrite(Aquifer.Config aquifers, UnaryOperator<DensityFunction> rewrite) {
+	private static Aquifer.Config rewrite(Aquifer.Config aquifers, UnaryOperator<DensityFunction> rewrite, UnaryOperator<DensityFunction> exclusion) {
 		return new Aquifer.Config(
 				rewrite.apply(aquifers.barrierNoise()),
 				rewrite.apply(aquifers.fluidLevelFloodednessNoise()),
 				rewrite.apply(aquifers.fluidLevelSpreadNoise()),
 				rewrite.apply(aquifers.lavaNoise()),
-				rewrite.apply(aquifers.exclusion()),
+				exclusion.apply(rewrite.apply(aquifers.exclusion())),
 				rewrite.apply(aquifers.surfaceLevel()));
 	}
 

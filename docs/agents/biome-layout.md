@@ -25,6 +25,13 @@ Pure logic in the package `worldgen.biome` (biome ids as strings); `BiomeParamet
 - **Biome source:** chooses biomes with the terrain's climate, plus the core shift in steps (full where the terrain is shifted at least halfway, `biomeShiftCorrection`; otherwise rings of other biomes form around cores) and ocean biomes off the coast. Disabled biomes hand their climate to the most similar enabled surface biome (terrain weighted 100-fold, only among biomes sharing part of the temperature range if any). If no land biome is enabled, the world uses every biome (log warning).
 - Every biome gets an explicit rule when the settings are saved (`withExplicitRules`).
 
+## Cave biomes
+
+- **Continentalness shift** (`BiomeParameters.withCaveContinentalnessShift`, `FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT` 0.25): the land bias lifts the continentalness of the whole island, and dripstone caves (vanilla 0.8 and up) filled the cave layer. Cave ranges move up by 0.25, full ranges (lush caves, deep dark) stay; surface ranges ending at vanilla's top reach up by the same amount, so caves do not come up in valleys. The shifted list is the basis of lookup and targets. Less than the bias, because vanilla's shares below land only count land, while the island maps vanilla's whole range onto land. Chosen 2026-11-27 without mods (island 64, layout estimate at depth 0.5, seeds 12345/3/7): dripstone 14.9/23.9/17.7 % of the land with 0.25, 9.4/17.7/4.9 % with 0.35 (vanilla below land at y 16: 23 %, 1.5–37 per seed; legacy measurements). Seed 7, whole world, y 16: dripstone 34 → 9 %, lush caves 5 → 12 % (vanilla 8 %).
+- **Cave spots** (`CaveSpots`): caves get no cells; vanilla places them by the island's climate, mostly over large areas. After the layout the natural cover is estimated on a land grid (≥ 16 blocks): the biome lookup at depth 0.5 with the climate the biome source uses, for bottom biomes depth 1.1 where continentalness ≥ 0.3 (vanilla's depth grows with the surface height). Required and standard caves below max(one spot, 1.5 % of the land) get spots (radius 64, ±30 % irregular, at most 4 per biome, centers at least halfway into the inland, smallest shift of C/E/W into a box whose result the lookup confirms (vanilla's cave boxes overlap: lush caves take any humid climate), ≥ 2 radii apart). Log: natural shares and spots per cave biome.
+- **In a spot** below the surface (depth ≥ 0.2) the biome source shifts C/E/W by the spot's shift at its center and clamps temperature and humidity into its box, for choosing biomes only; terrain and surface stay. **Bottom spots** (deep dark): from the world floor up to y −16 the depth is at least 1.1 (vanilla's deep dark needs a surface of about y 77 above it; without the cap it also formed higher up wherever the natural depth came close), and the aquifers stay dry there as in vanilla's deep dark (`CaveAquiferExclusion` on the aquifer's `exclusion`, which only sets the fluid level; 26.x only, 1.21.1 decides it inside its aquifer).
+- Measured 2026-11-27 (island 64): sulfur caves need coast continentalness with high erosion and weirdness below −0.85, rare on an island; seed 7 had none naturally, its spot gives 1.6 % of the land from y 16 down (vanilla 2.9 %). Seed 12345 has no natural deep dark in the estimate; in its spot deep dark covers 81 % below y −16 (around it 5 %), without water or lava (around it 0.33 % of the blocks).
+
 ## Measurements (2026-11-26, seed 12345 unless noted)
 
 - Probe on 26.3 and 1.21.1 identical (e.g. C 0.6, E −0.8, W 0.6: 173 blocks above the sea; W 0, a river valley: −12).
@@ -32,7 +39,3 @@ Pure logic in the package `worldgen.biome` (biome ids as strings); `BiomeParamet
 - `cold_heights`, island 96: highest third of the cells 18 cold and 3 warm biomes, lowest third 4 and 14.
 - Layout time: island 64 about 0.35 s, 96 about 0.43 s, 512 1.6 s.
 - Inland water, island 64, whole world, without → with depressions and narrowing (`inland_water.py`, maps `tools/measure/maps/m4a-*.png`, local): inland water 13.4 → 11.4 % of the island, of it wider than 48 blocks 8.8 → 1.7 %, wider than 80 blocks 2.3 → 0 %, largest wide water 382 → 184 blocks across, river width median 11 → 14 blocks. The inland sea in the east became land; small lakes and coastal bays stay.
-
-## Not yet built
-
-Cave spots follow in a later milestone.

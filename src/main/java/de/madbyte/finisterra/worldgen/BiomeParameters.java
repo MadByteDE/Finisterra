@@ -6,6 +6,7 @@ import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.DefaultBiomeRules;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
+import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateBox;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.ClimateRange;
@@ -33,6 +34,11 @@ final class BiomeParameters {
 	private static final float COAST_CONTINENTALNESS = -0.11F;
 	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
+	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
+	private static final float BOTTOM_DEPTH = 1.0F;
+	/** Vanilla's full range, which a shift of the continentalness leaves as it is. */
+	private static final long FULL_MIN = Climate.quantizeCoord(-1.0F);
+	private static final long FULL_MAX = Climate.quantizeCoord(1.0F);
 
 	private BiomeParameters() {
 	}
@@ -112,6 +118,57 @@ final class BiomeParameters {
 			}
 		}
 		return result;
+	}
+
+	/** Targets of the enabled biomes without a surface entry (caves), ordered by tier and priority. */
+	static <T> List<CaveTarget> caveTargets(Climate.ParameterList<T> parameters, Function<T, String> idOf, FiniteWorldSettings settings) {
+		Set<String> surface = new HashSet<>();
+		Map<String, List<Climate.ParameterPoint>> points = new LinkedHashMap<>();
+		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
+			String biome = idOf.apply(entry.getSecond());
+			if (isAtSurface(entry.getFirst())) {
+				surface.add(biome);
+			}
+			points.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
+		}
+		List<CaveTarget> targets = new ArrayList<>();
+		points.forEach((biome, own) -> {
+			BiomeRule rule = settings.ruleFor(biome);
+			if (surface.contains(biome) || !rule.enabled()) {
+				return;
+			}
+			boolean bottom = own.stream().allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
+			List<TargetBox> boxes = merged(own.stream().map(BiomeParameters::boxOf).toList()).stream()
+					.map(box -> new TargetBox(TargetBox.VANILLA_REGION, box))
+					.toList();
+			targets.add(new CaveTarget(biome, boxes, rule.tier(), bottom));
+		});
+		targets.sort(Comparator.comparing(CaveTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
+		return targets;
+	}
+
+	/**
+	 * The parameter list with the continentalness range of every cave biome raised by {@code shift}, against the land bias;
+	 * full ranges stay. Surface ranges ending at vanilla's top reach up by the same shift, so caves do not come up in valleys.
+	 */
+	static <T> Climate.ParameterList<T> withCaveContinentalnessShift(Climate.ParameterList<T> parameters, Function<T, String> idOf, float shift) {
+		Set<String> surface = new HashSet<>();
+		parameters.values().stream().filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> surface.add(idOf.apply(entry.getSecond())));
+		long offset = Climate.quantizeCoord(shift);
+		List<Pair<Climate.ParameterPoint, T>> shifted = new ArrayList<>();
+		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
+			Climate.ParameterPoint point = entry.getFirst();
+			Climate.Parameter range = point.continentalness();
+			Climate.Parameter moved;
+			if (surface.contains(idOf.apply(entry.getSecond()))) {
+				moved = range.max() >= FULL_MAX ? new Climate.Parameter(range.min(), range.max() + offset) : range;
+			} else {
+				moved = range.min() <= FULL_MIN && range.max() >= FULL_MAX ? range : new Climate.Parameter(range.min() + offset, range.max() + offset);
+			}
+			shifted.add(Pair.of(new Climate.ParameterPoint(point.temperature(), point.humidity(), moved, point.erosion(), point.depth(),
+					point.weirdness(), point.offset()), entry.getSecond()));
+		}
+		return new Climate.ParameterList<>(shifted);
 	}
 
 	/** Whether an enabled biome forms land: a surface entry inland of the coast, other than the excluded biomes. */

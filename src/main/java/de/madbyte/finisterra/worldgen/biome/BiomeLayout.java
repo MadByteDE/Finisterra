@@ -106,6 +106,8 @@ public final class BiomeLayout {
 	private final TileableNoise fineBorderWarpX;
 	private final TileableNoise fineBorderWarpZ;
 	private final Statistics statistics;
+	/** Set once in {@link #create}: placing the spots reads the finished layout. */
+	private CaveSpots caveSpots = CaveSpots.NONE;
 	/**
 	 * The last lookups per thread, so the climate parameters of a column and its biome share one cell search; holds no
 	 * reference back to the layout.
@@ -184,11 +186,12 @@ public final class BiomeLayout {
 
 	/**
 	 * @param targets ordered by tier and priority, surface biomes only
+	 * @param caves   cave biomes, which get spots where vanilla forms too little of them (see {@link CaveSpots})
 	 * @param vanilla the vanilla terrain of the world (continentalness with the land bias), so targets go where they fit
 	 * @param lookup  the world's biome lookup, so the weights apply to the surface the biomes really cover
 	 */
-	public static BiomeLayout create(IslandShape shape, Config config, List<BiomeTarget> targets, TerrainModel vanilla, BiomeLookup lookup,
-			long seed) {
+	public static BiomeLayout create(IslandShape shape, Config config, List<BiomeTarget> targets, List<CaveTarget> caves, TerrainModel vanilla,
+			BiomeLookup lookup, long seed) {
 		Random random = new Random(seed);
 		long requiredCount = targets.stream().filter(target -> target.tier() == BiomeTier.REQUIRED).count();
 		int worldSize = 2 * shape.geometry().halfSize();
@@ -216,7 +219,9 @@ public final class BiomeLayout {
 				assignment.temperatureConflicts(), assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(),
 				assignment.surfaceShares());
 		TerrainShaping shaping = new TerrainShaping(window, normalization, depressions, valleys);
-		return new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
+		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
+		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, seed);
+		return layout;
 	}
 
 	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
@@ -408,6 +413,10 @@ public final class BiomeLayout {
 			return TargetBox.VANILLA_REGION;
 		}
 		return regions[cell.climateCell()];
+	}
+
+	public CaveSpots caveSpots() {
+		return caveSpots;
 	}
 
 	public IslandShape shape() {

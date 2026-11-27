@@ -9,6 +9,8 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
+import de.madbyte.finisterra.worldgen.biome.CaveSpots;
+import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
@@ -58,6 +60,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	// Lazy: the parameter list may not be bound yet while the world preset is decoded.
 	/** The settings the biomes follow, see {@link #withLandBiome}. */
 	private final Supplier<FiniteWorldSettings> biomeSettings;
+	/** Vanilla's parameter list with the cave biomes shifted against the land bias. */
+	private final Supplier<Climate.ParameterList<Holder<Biome>>> islandParameters;
 	private final Supplier<Climate.ParameterList<Holder<Biome>>> enabledParameters;
 	private final LayoutProvider layouts;
 
@@ -65,11 +69,13 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.settings = settings;
 		this.parameters = parameters;
 		this.biomeSettings = Suppliers.memoize(this::withLandBiome);
-		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(vanillaParameters(), FiniteBiomeSource::idOf,
+		this.islandParameters = Suppliers.memoize(() -> BiomeParameters.withCaveContinentalnessShift(vanillaParameters(), FiniteBiomeSource::idOf,
+				FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT));
+		this.enabledParameters = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(islandParameters.get(), FiniteBiomeSource::idOf,
 				biomeSettings.get(), BiomeParameters.LINEAR_BIOMES));
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater());
-		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::surfaceBiomeAt);
+		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, this::biomeAt);
 	}
 
 	public static Optional<FiniteWorldSettings> settingsOf(ChunkGenerator generator) {
@@ -105,20 +111,27 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/** Read when the layout is created, when the biome tags are bound. */
 	private List<BiomeTarget> cellTargets() {
 		Set<String> linear = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
-		vanillaParameters().values().stream()
+		islandParameters.get().values().stream()
 				.map(entry -> entry.getSecond())
 				.filter(biome -> biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER))
 				.forEach(biome -> linear.add(idOf(biome)));
-		Set<String> withoutCells = BiomeParameters.withoutCells(vanillaParameters(), FiniteBiomeSource::idOf, linear);
-		return BiomeParameters.cellTargets(vanillaParameters(), FiniteBiomeSource::idOf, biomeSettings.get(), withoutCells);
+		Set<String> withoutCells = BiomeParameters.withoutCells(islandParameters.get(), FiniteBiomeSource::idOf, linear);
+		return BiomeParameters.cellTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get(), withoutCells);
 	}
 
-	/** The same lookup as in the world, at the surface. */
-	private String surfaceBiomeAt(int region, float[] climate) {
-		Climate.TargetPoint target = Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()], climate[ClimateParameter.HUMIDITY.ordinal()],
-				climate[ClimateParameter.CONTINENTALNESS.ordinal()], climate[ClimateParameter.EROSION.ordinal()], 0.0F,
-				climate[ClimateParameter.WEIRDNESS.ordinal()]);
-		return idOf(enabledParameters.get().findValue(target));
+	private List<CaveTarget> caveTargets() {
+		return BiomeParameters.caveTargets(islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get());
+	}
+
+	/** The same lookup as in the world. */
+	private String biomeAt(int region, float[] climate, float depth) {
+		return idOf(find(climate, depth));
+	}
+
+	private Holder<Biome> find(float[] climate, float depth) {
+		return enabledParameters.get().findValue(Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
+				climate[ClimateParameter.HUMIDITY.ordinal()], climate[ClimateParameter.CONTINENTALNESS.ordinal()],
+				climate[ClimateParameter.EROSION.ordinal()], depth, climate[ClimateParameter.WEIRDNESS.ordinal()]));
 	}
 
 	private static String idOf(Holder<Biome> biome) {
@@ -139,7 +152,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	@Override
 	public BiomeResolver createResolver(Climate.Sampler sampler) {
 		BiomeLayout layout = layouts.current().orElse(null);
-		return (quartX, quartY, quartZ) -> biomeAt(layout, quartX, quartZ, sampler.sample(quartX, quartY, quartZ));
+		return (quartX, quartY, quartZ) -> biomeAt(layout, quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
 	}
 
 	/** Samples the climate of the whole chunk as one volume, like vanilla's multi-noise source. */
@@ -155,7 +168,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 			int i = volume.indexUnchecked(quartX - minQuartX, quartY - minQuartY, quartZ - minQuartZ);
 			Climate.TargetPoint point = Climate.target(values[0].get(i), values[1].get(i), values[2].get(i), values[3].get(i),
 					values[4].get(i), values[5].get(i));
-			return biomeAt(layout, quartX, quartZ, point);
+			return biomeAt(layout, quartX, quartY, quartZ, point);
 		};
 	}
 
@@ -167,28 +180,34 @@ public final class FiniteBiomeSource extends BiomeSource {
 	//?} else {
 	/*@Override
 	public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
-		return biomeAt(layouts.current().orElse(null), quartX, quartZ, sampler.sample(quartX, quartY, quartZ));
+		return biomeAt(layouts.current().orElse(null), quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
 	}
 	*///?}
 
 	/**
 	 * The biome for the terrain's climate as biomes are chosen with it: the terrain shift of cell cores in steps
-	 * ({@link BiomeLayout#biomeShiftCorrection}) and ocean biomes off the coast.
+	 * ({@link BiomeLayout#biomeShiftCorrection}), ocean biomes off the coast and the cave spots below the surface.
 	 */
-	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartZ, Climate.TargetPoint point) {
+	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
 			return enabledParameters.get().findValue(point);
 		}
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
 		BiomeLayout.CellLookup cell = layout.locate(blockX, blockZ);
-		float continentalness = Climate.unquantizeCoord(point.continentalness())
-				+ layout.biomeShiftCorrection(ClimateParameter.CONTINENTALNESS, cell);
-		float erosion = Climate.unquantizeCoord(point.erosion()) + layout.biomeShiftCorrection(ClimateParameter.EROSION, cell);
-		float weirdness = Climate.unquantizeCoord(point.weirdness()) + layout.biomeShiftCorrection(ClimateParameter.WEIRDNESS, cell);
-		float biomeContinentalness = layout.shape().biomeContinentalness(continentalness, blockX, blockZ);
-		Climate.TargetPoint biomePoint = new Climate.TargetPoint(point.temperature(), point.humidity(), Climate.quantizeCoord(biomeContinentalness),
-				Climate.quantizeCoord(erosion), point.depth(), Climate.quantizeCoord(weirdness));
-		return enabledParameters.get().findValue(biomePoint);
+		float[] climate = new float[ClimateParameter.COUNT];
+		long[] quantized = {point.temperature(), point.humidity(), point.continentalness(), point.erosion(), point.weirdness()};
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			float correction = parameter.shapesTerrain() ? layout.biomeShiftCorrection(parameter, cell) : 0.0F;
+			climate[parameter.ordinal()] = Climate.unquantizeCoord(quantized[parameter.ordinal()]) + correction;
+		}
+		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
+		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], blockX, blockZ);
+		float depth = Climate.unquantizeCoord(point.depth());
+		CaveSpots.Spot spot = layout.caveSpots().spotAt(blockX, blockZ);
+		if (spot != null) {
+			depth = CaveSpots.apply(spot, climate, depth, QuartPos.toBlock(quartY));
+		}
+		return find(climate, depth);
 	}
 }

@@ -18,6 +18,7 @@ public final class LayoutProvider {
 	private final IslandGeometry geometry;
 	private final BiomeLayout.Config config;
 	private final Supplier<List<BiomeTarget>> targets;
+	private final Supplier<List<CaveTarget>> caves;
 	private final BiomeLookup lookup;
 	private volatile @Nullable Seeded current;
 
@@ -26,12 +27,15 @@ public final class LayoutProvider {
 
 	/**
 	 * @param targets the cell targets, read once the biomes are bound
-	 * @param lookup  the world's surface biome lookup
+	 * @param caves   the cave targets, read likewise
+	 * @param lookup  the world's biome lookup
 	 */
-	public LayoutProvider(IslandGeometry geometry, BiomeLayout.Config config, Supplier<List<BiomeTarget>> targets, BiomeLookup lookup) {
+	public LayoutProvider(IslandGeometry geometry, BiomeLayout.Config config, Supplier<List<BiomeTarget>> targets, Supplier<List<CaveTarget>> caves,
+			BiomeLookup lookup) {
 		this.geometry = geometry;
 		this.config = config;
 		this.targets = targets;
+		this.caves = caves;
 		this.lookup = lookup;
 	}
 
@@ -58,7 +62,7 @@ public final class LayoutProvider {
 	private BiomeLayout create(long seed, long coastSeed, TerrainModel terrain) {
 		long start = System.nanoTime();
 		List<BiomeTarget> cellTargets = targets.get();
-		BiomeLayout layout = BiomeLayout.create(geometry.withCoastSeed(coastSeed), config, cellTargets, terrain, lookup, seed);
+		BiomeLayout layout = BiomeLayout.create(geometry.withCoastSeed(coastSeed), config, cellTargets, caves.get(), terrain, lookup, seed);
 		double meanShift = layout.placements().stream().mapToDouble(BiomeLayout.Placement::terrainShift).average().orElse(0.0);
 		Finisterra.LOGGER.info("Biome layout: {} of {} cell biomes guaranteed, cell size {} blocks, mean terrain shift {}, terrain read at {} {}, {} ms",
 				layout.guaranteedCount(), cellTargets.size(), layout.cellSizeBlocks(), String.format(Locale.ROOT, "%.3f", meanShift),
@@ -70,9 +74,21 @@ public final class LayoutProvider {
 			Finisterra.LOGGER.info("Biome layout: guaranteed biomes without a cell, their terrain is too rare on the island: {}",
 					layout.unfittingGuarantees());
 		}
+		logCaveSpots(layout.caveSpots());
 		if (layout.unplacedCount() > 0) {
 			Finisterra.LOGGER.warn("The island is too small for every required biome: {} have no cell", layout.unplacedCount());
 		}
 		return layout;
+	}
+
+	private static void logCaveSpots(CaveSpots caves) {
+		caves.naturalShares().forEach((cave, share) -> {
+			List<String> spots = caves.spots().stream()
+					.filter(spot -> spot.target().biome().equals(cave))
+					.map(spot -> Math.round(spot.x()) + " " + Math.round(spot.z()))
+					.toList();
+			Finisterra.LOGGER.info("Cave biome {}: {} % of the land naturally, spots at {}", cave, String.format(Locale.ROOT, "%.1f", 100.0 * share),
+					spots.isEmpty() ? "none" : spots);
+		});
 	}
 }

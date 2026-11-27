@@ -41,8 +41,7 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 	//? if >=26.1 {
 	@Override
 	public DensitySampler compileSampler(CompileContext context) {
-		BiomeLayout layout = layouts.layoutFor(context.createRandom(LAYOUT_RANDOM).nextLong(), context.createRandom(COAST_RANDOM).nextLong(),
-				() -> terrain.compile(context));
+		BiomeLayout layout = layout(layouts, terrain, context);
 		return new ColumnSampler(WindowSampler.of(input.compileSampler(context), layout.window()), new ClimateTransform(parameter, layout));
 	}
 
@@ -50,6 +49,12 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 	public DensityFunction rewriteChildren(DfRewriteRule rule) {
 		DensityFunction rewritten = rule.rewrite(input);
 		return rewritten == input ? this : new ClimateFunction(rewritten, parameter, layouts, terrain);
+	}
+
+	/** The layout of the world being compiled, the same for every function compiled with its seeds. */
+	static BiomeLayout layout(LayoutProvider layouts, VanillaTerrain terrain, CompileContext context) {
+		return layouts.layoutFor(context.createRandom(LAYOUT_RANDOM).nextLong(), context.createRandom(COAST_RANDOM).nextLong(),
+				() -> terrain.compile(context));
 	}
 
 	@Override

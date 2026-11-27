@@ -1,0 +1,230 @@
+package de.madbyte.finisterra.worldgen.biome;
+
+import de.madbyte.finisterra.config.BiomeTier;
+import de.madbyte.finisterra.worldgen.island.IslandShape;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Guaranteed cave biomes that vanilla would not form enough of under the island. Vanilla places cave biomes by the
+ * island's climate, mostly in large areas; only where a guaranteed one covers too little of the land, spots under the
+ * land get its climate below the surface, for choosing biomes only. Details: docs/agents/biome-layout.md.
+ */
+public final class CaveSpots {
+	public static final CaveSpots NONE = new CaveSpots(List.of(), Map.of());
+	/** Vanilla's cave biomes begin at this depth; the surface lies around 0. */
+	public static final float CAVE_DEPTH = 0.2F;
+	/** Vanilla's depth of the bottom biomes (deep dark). */
+	public static final float BOTTOM_DEPTH = 1.1F;
+	/** Spots of bottom biomes reach up to this height: higher, they formed wherever the natural depth nearly reached vanilla's. */
+	private static final int BOTTOM_TOP_Y = -16;
+	/** Radius of a spot in blocks, so that it has room for the biome's features and mobs. */
+	private static final double SPOT_RADIUS = 64.0;
+	/** Share of the land a guaranteed cave biome covers at least; below it, spots make up the difference (one at least). */
+	private static final double MIN_LAND_SHARE = 0.015;
+	private static final int MAX_SPOTS_PER_BIOME = 4;
+	/** Depth at which the natural cover is estimated, amid vanilla's cave biomes. */
+	private static final float ESTIMATE_DEPTH = 0.5F;
+	/** Vanilla reaches the bottom biomes only below high ground, which continentalness from here on stands for in the estimate. */
+	private static final float HIGHLAND_CONTINENTALNESS = 0.3F;
+	/** Candidate centers lie this far inland at least (see {@link IslandShape#inlandShare}), so little of a spot is flooded. */
+	private static final double MIN_INLAND_SHARE = 0.5;
+	/** The outline varies by up to this share of the radius, so spots are no circles. */
+	private static final double IRREGULARITY = 0.3;
+	private static final int[] HARMONICS = {2, 3, 4};
+	private static final double MAX_REACH = SPOT_RADIUS * (1.0 + IRREGULARITY);
+	private static final long SEED_SALT = 0x2545F4914F6CDD1DL;
+
+	/** A spot with the climate box it takes the cave into and the shift of the terrain-shaping parameters (by ordinal) at its center. */
+	public record Spot(CaveTarget target, TargetBox box, double x, double z, float[] shift, double[] phases) {
+		boolean contains(double px, double pz) {
+			double dx = px - x;
+			double dz = pz - z;
+			if (Math.abs(dx) > MAX_REACH || Math.abs(dz) > MAX_REACH) {
+				return false;
+			}
+			double angle = Math.atan2(dz, dx);
+			double sum = 0.0;
+			double total = 0.0;
+			for (int i = 0; i < HARMONICS.length; i++) {
+				sum += Math.cos(HARMONICS[i] * angle + phases[i]) / HARMONICS[i];
+				total += 1.0 / HARMONICS[i];
+			}
+			return Math.hypot(dx, dz) <= SPOT_RADIUS * (1.0 + IRREGULARITY * sum / total);
+		}
+	}
+
+	private record Sample(double x, double z, int region, float[] climate, boolean inland) {
+	}
+
+	private final List<Spot> spots;
+	private final Map<String, Double> naturalShares;
+
+	private CaveSpots(List<Spot> spots, Map<String, Double> naturalShares) {
+		this.spots = List.copyOf(spots);
+		this.naturalShares = Map.copyOf(naturalShares);
+	}
+
+	/**
+	 * @param caves   cave targets; those of the random tier never get spots
+	 * @param terrain the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
+	 */
+	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, long seed) {
+		List<CaveTarget> guaranteed = caves.stream().filter(cave -> cave.tier() != BiomeTier.RANDOM).toList();
+		if (guaranteed.isEmpty()) {
+			return NONE;
+		}
+		IslandShape shape = layout.shape();
+		double halfSize = shape.geometry().halfSize();
+		double spacing = Math.max(16.0, 2.0 * halfSize / 256.0);
+		List<Sample> samples = new ArrayList<>();
+		Map<String, Integer> natural = new LinkedHashMap<>();
+		for (double x = -halfSize + spacing / 2.0; x < halfSize; x += spacing) {
+			for (double z = -halfSize + spacing / 2.0; z < halfSize; z += spacing) {
+				if (shape.shoreSeaShare(x, z) > 0.0) {
+					continue;
+				}
+				BiomeLayout.CellLookup cell = layout.locate(x, z);
+				Sample sample = new Sample(x, z, layout.region(cell), climateAt(layout, cell, terrain, x, z),
+						shape.inlandShare(x, z) >= MIN_INLAND_SHARE);
+				samples.add(sample);
+				natural.merge(lookup.biomeAt(sample.region(), sample.climate(), ESTIMATE_DEPTH), 1, Integer::sum);
+				if (sample.climate()[ClimateParameter.CONTINENTALNESS.ordinal()] >= HIGHLAND_CONTINENTALNESS) {
+					String bottom = lookup.biomeAt(sample.region(), sample.climate(), BOTTOM_DEPTH);
+					if (guaranteed.stream().anyMatch(cave -> cave.bottom() && cave.biome().equals(bottom))) {
+						natural.merge(bottom, 1, Integer::sum);
+					}
+				}
+			}
+		}
+		if (samples.isEmpty()) {
+			return NONE;
+		}
+		Random random = new Random(seed ^ SEED_SALT);
+		double spotSamples = Math.PI * SPOT_RADIUS * SPOT_RADIUS / (spacing * spacing);
+		double wantedSamples = Math.max(spotSamples, MIN_LAND_SHARE * samples.size());
+		List<Spot> spots = new ArrayList<>();
+		Map<String, Double> naturalShares = new LinkedHashMap<>();
+		for (CaveTarget cave : guaranteed) {
+			int found = natural.getOrDefault(cave.biome(), 0);
+			naturalShares.put(cave.biome(), (double) found / samples.size());
+			int missing = (int) Math.min(MAX_SPOTS_PER_BIOME, Math.ceil((wantedSamples - found) / spotSamples));
+			for (int i = 0; i < missing; i++) {
+				double[] phases = random.doubles(HARMONICS.length, 0.0, 2.0 * Math.PI).toArray();
+				Spot spot = bestSpot(cave, samples, spots, lookup, phases);
+				if (spot == null) {
+					break;
+				}
+				spots.add(spot);
+			}
+		}
+		return new CaveSpots(spots, naturalShares);
+	}
+
+	/** The climate the biome source chooses biomes with at a position, before caves. */
+	private static float[] climateAt(BiomeLayout layout, BiomeLayout.CellLookup cell, TerrainSampler terrain, double x, double z) {
+		float[] climate = new float[ClimateParameter.COUNT];
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			float value = layout.climate(parameter, terrain.sample(parameter, x, z), cell);
+			climate[parameter.ordinal()] = value + layout.biomeShiftCorrection(parameter, cell);
+		}
+		IslandShape shape = layout.shape();
+		double position = shape.coastPosition(x, z);
+		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
+		int erosion = ClimateParameter.EROSION.ordinal();
+		climate[continentalness] = shape.continentalness(climate[continentalness], position);
+		climate[erosion] = shape.erosion(climate[erosion], position);
+		return climate;
+	}
+
+	/**
+	 * The inland sample whose climate needs the least shift into one of the cave's boxes and then gives the cave, at least
+	 * two radii from all spots so far; without inland samples any land sample. Vanilla's cave boxes overlap (lush caves
+	 * take any humid climate), so the lookup checks the result.
+	 */
+	private static Spot bestSpot(CaveTarget cave, List<Sample> samples, List<Spot> spots, BiomeLookup lookup, double[] phases) {
+		boolean anyInland = samples.stream().anyMatch(Sample::inland);
+		float depth = cave.bottom() ? BOTTOM_DEPTH : ESTIMATE_DEPTH;
+		Spot best = null;
+		double bestCost = Double.MAX_VALUE;
+		for (Sample sample : samples) {
+			if (anyInland && !sample.inland()
+					|| spots.stream().anyMatch(spot -> Math.hypot(spot.x() - sample.x(), spot.z() - sample.z()) < 2.0 * SPOT_RADIUS)) {
+				continue;
+			}
+			for (TargetBox box : cave.boxes()) {
+				float[] shift = new float[ClimateParameter.COUNT];
+				float[] shifted = sample.climate().clone();
+				double cost = 0.0;
+				for (ClimateParameter parameter : ClimateParameter.values()) {
+					int index = parameter.ordinal();
+					ClimateRange range = box.climate().get(parameter);
+					if (parameter.shapesTerrain()) {
+						shift[index] = range.shiftInto(shifted[index]);
+						shifted[index] += shift[index];
+						cost += Math.abs(shift[index]);
+					} else {
+						shifted[index] = range.clamp(shifted[index]);
+					}
+				}
+				if (cost < bestCost && cave.biome().equals(lookup.biomeAt(box.region(), shifted, depth))) {
+					bestCost = cost;
+					best = new Spot(cave, box, sample.x(), sample.z(), shift, phases);
+				}
+			}
+		}
+		return best;
+	}
+
+	/** The spot at a position, or null. */
+	public Spot spotAt(double x, double z) {
+		for (Spot spot : spots) {
+			if (spot.contains(x, z)) {
+				return spot;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The climate for choosing biomes at a block below the surface, by {@link ClimateParameter} ordinal, changed in place:
+	 * terrain-shaping parameters shifted, temperature and humidity clamped into the spot's box. Bottom spots reach up to
+	 * {@link #BOTTOM_TOP_Y} only. Returns the depth to choose with: bottom spots lift it to {@link #BOTTOM_DEPTH}, so
+	 * their biome also forms under low land.
+	 */
+	public static float apply(Spot spot, float[] climate, float depth, int blockY) {
+		boolean bottom = spot.target().bottom();
+		if (bottom && blockY > BOTTOM_TOP_Y) {
+			return depth;
+		}
+		float spotDepth = bottom ? Math.max(depth, BOTTOM_DEPTH) : depth;
+		if (spotDepth < CAVE_DEPTH) {
+			return depth;
+		}
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			int index = parameter.ordinal();
+			climate[index] = parameter.shapesTerrain()
+					? climate[index] + spot.shift()[index]
+					: spot.box().climate().get(parameter).clamp(climate[index]);
+		}
+		return spotDepth;
+	}
+
+	/** Whether a block lies in the bottom biome of a spot, where aquifers stay dry as in vanilla's deep dark. */
+	public static boolean isDryBottom(Spot spot, int blockY) {
+		return spot.target().bottom() && blockY <= BOTTOM_TOP_Y;
+	}
+
+	public List<Spot> spots() {
+		return spots;
+	}
+
+	/** Estimated share of the land per guaranteed cave biome as vanilla forms it, before spots. */
+	public Map<String, Double> naturalShares() {
+		return naturalShares;
+	}
+}

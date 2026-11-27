@@ -7,7 +7,7 @@ val java = if (sc.current.parsed >= "26.1") 25 else 21
 // Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
 val legacy = sc.current.parsed < "26.1"
 // 26.x classes whose API 1.21.1 lacks; their 1.21.1 counterparts live in the legacy package.
-val modernOnly = listOf("ColumnSampler", "WindowSampler").map { "de/madbyte/finisterra/worldgen/density/$it.java" }
+val modernOnly = listOf("CaveAquiferExclusion", "ColumnSampler", "WindowSampler").map { "de/madbyte/finisterra/worldgen/density/$it.java" }
 
 version = "${sc.properties["mod.version"]}"
 base.archivesName = "finisterra-neoforge-$minecraft"
