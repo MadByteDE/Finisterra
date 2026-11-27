@@ -19,9 +19,9 @@ import java.util.Random;
 public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double bayDepthBlocks,
 		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets) {
 	/** Bays reach up to this share of the land half-width inland, deep enough for inlets and headlands between them. */
-	private static final double BAY_DEPTH_SHARE = 0.3;
+	private static final double BAY_DEPTH_SHARE = 0.15;
 	private static final double MIN_BAY_DEPTH_BLOCKS = 24.0;
-	private static final double MAX_BAY_DEPTH_BLOCKS = 492.0;
+	private static final double MAX_BAY_DEPTH_BLOCKS = 246.0;
 	private static final double BAY_WAVELENGTH_SHARE = 0.4;
 	private static final double MIN_BAY_WAVELENGTH_BLOCKS = 96.0;
 	private static final double MAX_BAY_WAVELENGTH_BLOCKS = 1384.0;
