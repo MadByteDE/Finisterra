@@ -3,6 +3,7 @@ package de.madbyte.finisterra.compat.terrablender;
 import com.mojang.datafixers.util.Pair;
 
 import de.madbyte.finisterra.Finisterra;
+import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
 
 import java.util.ArrayList;
@@ -40,9 +41,8 @@ public final class TerraBlenderAdapter {
 	}
 
 	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes) {
-		// addBiomes asks for the registry; neither TerraBlender's data driven regions nor the known mods use it.
-		@SuppressWarnings("unchecked")
-		Registry<Biome> registry = biomes instanceof Registry<?> biomeRegistry ? (Registry<Biome>) biomeRegistry : null;
+		// Some regions check their biomes against the registry, as TerraBlender passes the server's.
+		Registry<Biome> registry = VersionCompat.biomeRegistry(biomes);
 		List<BiomeRegion> regions = new ArrayList<>();
 		for (Region region : Regions.get(RegionType.OVERWORLD)) {
 			if (region.getName().equals(VANILLA_REGION) || region.getWeight() <= 0) {

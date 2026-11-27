@@ -11,6 +11,8 @@ import java.util.function.UnaryOperator;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustColorTransitionOptions;
@@ -59,6 +61,7 @@ import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 //?} else {
 /*import de.madbyte.finisterra.compat.BiomeMods;
+import de.madbyte.finisterra.legacy.LookupBiomeRegistry;
 import de.madbyte.finisterra.legacy.ReferenceVisitor;
 import de.madbyte.finisterra.legacy.SurfaceProbe;
 import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
@@ -167,6 +170,15 @@ public final class VersionCompat {
 		return state.createClimateSampler(SamplerContext.builder().enableCaches().build());
 		//?} else {
 		/*return state.sampler();
+		*///?}
+	}
+
+	/** The biome registry behind a lookup, for mod APIs that ask for it; on 1.21.1 a view of the lookup, which is no registry there. */
+	public static @Nullable Registry<Biome> biomeRegistry(HolderGetter<Biome> biomes) {
+		//? if >=26.1 {
+		return biomes instanceof Registry<Biome> registry ? registry : null;
+		//?} else {
+		/*return new LookupBiomeRegistry(biomes);
 		*///?}
 	}
 
