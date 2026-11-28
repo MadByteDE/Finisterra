@@ -4,17 +4,18 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 /**
- * Keeps the terrain factor on gentle peaks from getting so small that the 3D noise tears them into pillars and overhangs:
- * between erosion 0.05 and 0.4 vanilla drops the factor to 1.56 where peaks and valleys exceed 0.7, which the island's
- * normalized weirdness reaches over larger areas. The factor becomes {@code max(factor, floor)}, the floor
- * {@link #MIN_FACTOR} across that band, faded in from {@link #NONE_BELOW} and out by {@link #NONE_ABOVE}. Terrain only.
+ * Keeps the terrain factor from getting so small that the 3D noise tears the land into pillars, overhangs and cut-off
+ * hills: between erosion 0.05 and 0.4 vanilla drops the factor to 1.56 where peaks and valleys exceed 0.7, which the
+ * island's normalized weirdness reaches over larger areas, and between 0.45 and 0.55 it stays low as well, where steps of
+ * the 3D noise cut hills off as walls. The factor becomes {@code max(factor, floor)}, the floor {@link #MIN_FACTOR} across
+ * that band, faded in from {@link #NONE_BELOW} and out by {@link #NONE_ABOVE}. Terrain only.
  */
 public final class PeakFactorFloor {
 	private static final float MIN_FACTOR = 4.5F;
 	private static final float NONE_BELOW = 0.03F;
 	private static final float FULL_FROM = 0.05F;
-	private static final float FULL_TO = 0.4F;
-	private static final float NONE_ABOVE = 0.45F;
+	private static final float FULL_TO = 0.55F;
+	private static final float NONE_ABOVE = 0.6F;
 
 	private PeakFactorFloor() {
 	}
