@@ -12,6 +12,13 @@
 		"minecraft:desert_pyramids",
 		"minecraft:jungle_temples",
 		"minecraft:swamp_huts",
-		"minecraft:igloos"
+		"minecraft:igloos",
+		"minecraft:trail_ruins",
+		"minecraft:ruined_portals",
+		"minecraft:ocean_ruins",
+		{
+			"id": "minecraft:abandoned_camp",
+			"required": false
+		}
 	]
 }

@@ -22,6 +22,7 @@ import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
 import java.util.List;
@@ -30,7 +31,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -163,7 +163,7 @@ public final class SettingsScreen {
 		OptionGroup.Builder group = OptionGroup.createBuilder().name(Component.translatable(KEY + "section.guaranteed_structures"));
 		for (String set : guaranteedStructures) {
 			group.option(Option.<Boolean>createBuilder()
-					.name(Component.translatableWithFallback("finisterra.structure_set." + Identifier.parse(set).toLanguageKey(), set))
+					.name(Component.literal(set))
 					.description(OptionDescription.of(Component.translatable(KEY + "guaranteed_structure.description")))
 					.binding(true, () -> !drafts.saved.unguaranteedStructures.contains(set), value -> {
 						if (value) {
@@ -172,7 +172,7 @@ public final class SettingsScreen {
 							drafts.target.unguaranteedStructures.add(set);
 						}
 					})
-					.controller(option -> BooleanControllerBuilder.create(option).onOffFormatter())
+					.controller(TickBoxControllerBuilder::create)
 					.build());
 		}
 		return ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.structures")).group(group.build()).build();
