@@ -42,6 +42,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	public static final int MAX_BIOME_CELL_CHUNKS = 16;
 	/** Island size up to which the automatic cell size stays at {@link #MIN_BIOME_CELL_CHUNKS}. */
 	private static final int SMALLEST_CELLS_UP_TO = 64;
+	/** Island size at which the automatic cell size reaches 8 chunks. */
+	private static final int EIGHT_CHUNK_CELLS_AT = 128;
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, AUTOMATIC, ClimateLayout.RANDOM,
@@ -127,11 +129,11 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return guaranteeStructures && !unguaranteedStructures.contains(structureSet);
 	}
 
-	/** Small islands need small cells to fit their biomes: 4 chunks up to 64, 8 at 104, 10 at 512, linear in between. */
+	/** Small islands need small cells to fit their biomes: 4 chunks up to 64, 8 at 128, 10 at 512, linear in between. */
 	public static int automaticBiomeCellChunks(int islandChunks) {
-		double cells = islandChunks <= 104
-				? 4.0 + 4.0 * Math.max(0, islandChunks - SMALLEST_CELLS_UP_TO) / (104 - SMALLEST_CELLS_UP_TO)
-				: 8.0 + 2.0 * (islandChunks - 104) / (MAX_ISLAND_CHUNKS - 104);
+		double cells = islandChunks <= EIGHT_CHUNK_CELLS_AT
+				? 4.0 + 4.0 * Math.max(0, islandChunks - SMALLEST_CELLS_UP_TO) / (EIGHT_CHUNK_CELLS_AT - SMALLEST_CELLS_UP_TO)
+				: 8.0 + 2.0 * (islandChunks - EIGHT_CHUNK_CELLS_AT) / (MAX_ISLAND_CHUNKS - EIGHT_CHUNK_CELLS_AT);
 		return (int) Math.round(cells);
 	}
 

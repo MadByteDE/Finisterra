@@ -26,7 +26,7 @@ class FiniteWorldSettingsTest {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
 		assertEquals(15, json.size());
-		assertEquals(7, json.get("biome_cell_size_chunks").getAsInt());
+		assertEquals(6, json.get("biome_cell_size_chunks").getAsInt());
 	}
 
 	@Test

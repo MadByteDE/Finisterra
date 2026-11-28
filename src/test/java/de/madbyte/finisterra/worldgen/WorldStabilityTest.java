@@ -43,11 +43,11 @@ class WorldStabilityTest {
 	/** One set per Minecraft version, as 1.21.1 lacks newer biomes. */
 	//? if >=26.1 {
 	private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", 7370890214271721316L, "default -5784341478279296692", -6805388777377269534L,
+			"default 12345", 2011152825204658198L, "default -5784341478279296692", 3402659922567010353L,
 			"small 12345", 747196538582386002L, "small -5784341478279296692", -651495540878915890L);
 	//?} else {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", 5613889378025366214L, "default -5784341478279296692", -3591998100817607158L,
+			"default 12345", 3789326956635061985L, "default -5784341478279296692", 4709020425841523655L,
 			"small 12345", -2887158420975354662L, "small -5784341478279296692", -6158595739135367579L);
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
