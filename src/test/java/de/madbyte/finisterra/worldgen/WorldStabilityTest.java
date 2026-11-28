@@ -3,6 +3,7 @@ package de.madbyte.finisterra.worldgen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.madbyte.finisterra.VersionCompat;
+import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
@@ -52,7 +53,7 @@ class WorldStabilityTest {
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, true, true, true, List.of(), "", Map.of());
+			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, true, List.of(), "", Map.of());
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL);
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */
@@ -79,7 +80,7 @@ class WorldStabilityTest {
 				BiomeParameters.LINEAR_BIOMES);
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(seed ^ 0x5DEECE66DL);
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
-				settings.inlandWater(), true);
+				settings.inlandWater(), settings.biomeVariety(), true);
 		BiomeLayout layout = BiomeLayout.create(shape, config, BiomeParameters.cellTargets(island, ID_OF, settings, withoutCells),
 				BiomeParameters.caveTargets(island, ID_OF, settings, Set.of()), TERRAIN,
 				(region, climate, depth) -> ID_OF.apply(enabled.get(region).findValue(target(climate, depth))), seed);

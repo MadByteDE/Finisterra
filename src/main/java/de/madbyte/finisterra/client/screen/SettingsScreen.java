@@ -5,6 +5,7 @@ import static de.madbyte.finisterra.client.screen.ScreenOptions.enumOption;
 import static de.madbyte.finisterra.client.screen.ScreenOptions.option;
 
 import de.madbyte.finisterra.config.BiomeCatalog;
+import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
@@ -102,6 +103,8 @@ public final class SettingsScreen {
 						option -> IntegerSliderControllerBuilder.create(option).range(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS).step(ROUNDNESS_STEP)
 								.formatValue(value -> Component.translatable(KEY + "percent", value))))
 				.option(cellSize)
+				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> saved.biomeVariety,
+						value -> drafts.target.biomeVariety = value))
 				.option(enumOption("climate_layout", ClimateLayout.class, defaults.climateLayout, () -> saved.climateLayout,
 						value -> drafts.target.climateLayout = value))
 				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,

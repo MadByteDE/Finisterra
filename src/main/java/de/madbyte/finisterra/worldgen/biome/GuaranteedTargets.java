@@ -9,20 +9,18 @@ import java.util.Random;
 
 /** Which targets get a cell for sure, and so which standard biomes the island shows at all. */
 final class GuaranteedTargets {
-	/** Island cells per biome, so that small islands show fewer but larger biomes instead of one cell of each. */
-	private static final double CELLS_PER_BIOME = 2.0;
-
 	private GuaranteedTargets() {
 	}
 
 	/**
-	 * All required targets, then standard ones by a weighted draw while the island keeps {@link #CELLS_PER_BIOME} cells per
-	 * biome, so each world shows a different selection. Standard targets left out of the draw stay off the island.
+	 * All required targets, then standard ones by a weighted draw while the island keeps that many cells per biome, so small
+	 * islands show fewer but larger biomes and each world a different selection. Standard targets left out of the draw stay
+	 * off the island.
 	 *
 	 * @param targets ordered by tier and priority
 	 */
-	static List<BiomeTarget> choose(List<BiomeTarget> targets, int islandCells, Random random) {
-		int slots = (int) (islandCells / CELLS_PER_BIOME);
+	static List<BiomeTarget> choose(List<BiomeTarget> targets, int islandCells, double cellsPerBiome, Random random) {
+		int slots = (int) (islandCells / cellsPerBiome);
 		List<BiomeTarget> guaranteed = new ArrayList<>();
 		List<BiomeTarget> standard = new ArrayList<>();
 		for (BiomeTarget target : targets) {

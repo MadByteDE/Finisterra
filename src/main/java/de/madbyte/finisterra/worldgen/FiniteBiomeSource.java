@@ -144,7 +144,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.worldParameters = Suppliers.memoize(() -> withSingleBiome(enabledParameters.get()));
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
-				settings.inlandWater(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES));
+				settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES));
 		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, this::biomeAt);
 	}
 

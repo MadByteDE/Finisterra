@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.client.screen;
 
 import de.madbyte.finisterra.config.BiomeRule;
+import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
@@ -23,6 +24,7 @@ final class SettingsDraft {
 	ClimateLayout climateLayout;
 	Mountains mountains;
 	InlandWater inlandWater;
+	BiomeVariety biomeVariety;
 	boolean wrapping;
 	boolean coastalSpawn;
 	/** Empty for off. */
@@ -46,6 +48,7 @@ final class SettingsDraft {
 		climateLayout = settings.climateLayout();
 		mountains = settings.mountains();
 		inlandWater = settings.inlandWater();
+		biomeVariety = settings.biomeVariety();
 		wrapping = settings.wrapping();
 		coastalSpawn = settings.coastalSpawn();
 		singleBiome = settings.singleBiome();
@@ -63,7 +66,7 @@ final class SettingsDraft {
 	/** The guarantee as a whole stays on; the screen switches the structure sets one by one. */
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, inlandWater, wrapping, coastalSpawn, true, List.copyOf(unguaranteedStructures), singleBiome,
+				climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, true, List.copyOf(unguaranteedStructures), singleBiome,
 				biomeRules);
 	}
 }

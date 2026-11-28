@@ -4,6 +4,7 @@ import static de.madbyte.finisterra.worldgen.Interpolation.lerp;
 import static de.madbyte.finisterra.worldgen.Interpolation.smoothstep;
 
 import de.madbyte.finisterra.config.BiomeTier;
+import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -28,7 +29,8 @@ import java.util.stream.IntStream;
 public final class BiomeLayout {
 	/** What the settings decide about the layout. */
 	/** @param bottomCaveSpot whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots}) */
-	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, boolean bottomCaveSpot) {
+	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
+			boolean bottomCaveSpot) {
 	}
 
 	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
@@ -201,8 +203,8 @@ public final class BiomeLayout {
 		int cellsPerAxis = cellsPerAxis(shape, worldSize, config.cellSizeBlocks(), requiredCount);
 		CellGrid grid = CellGrid.random(cellsPerAxis, (double) worldSize / cellsPerAxis, random);
 		List<Integer> islandCells = islandCells(grid, shape);
-		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), new Random(seed ^ GUARANTEE_SALT));
-
+		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), config.biomeVariety().cellsPerBiome(),
+				new Random(seed ^ GUARANTEE_SALT));
 		double landHalfWidth = shape.sureLandHalfWidth();
 		TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
 		TerrainSampler windowed = window.applyTo(vanilla.climate());
