@@ -1,5 +1,5 @@
 # Versions per Minecraft version and loader; tables by loader first, then version.
-mod.version = "0.1.0"
+mod.version = "3.0.0"
 deps.fabric_loader = "0.20.1"
 deps.junit = "6.1.3"
 loomx.loom_version = "1.19-SNAPSHOT"

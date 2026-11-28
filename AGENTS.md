@@ -73,7 +73,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Release
 
-- Development starts at 0.1.0; the first public release is planned as 3.0.0 (it follows the discontinued line 1.x–2.0.0, whose changes are not listed). Until then (0.x), worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
+- The first public release is 3.0.0 (it follows the discontinued line 1.x–2.0.0, whose changes are not listed); development started at 0.1.0, and the version is already set to 3.0.0. Until 3.0.0 is released, worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
 - Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z`.
 - License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The author attribution reads the same in the README, the "About" tab and `ADDITIONAL-TERMS.md`; when changing it, update all three.
 

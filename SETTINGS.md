@@ -1,0 +1,80 @@
+# Finisterra settings
+
+All settings except wrapping are fixed when the world is created and stored with it. In singleplayer, set them with **Customize** in the "Create World" screen (needs [YACL](https://modrinth.com/mod/yacl)); on a dedicated server, in `config/finisterra.json`.
+
+## Settings screen
+
+- **World:** island size and shape, ocean margin, biome size and variety, climate, inland water and mountains; wrapping and the spawn on a beach.
+- **Biomes:** a single-biome island, biome profiles such as *Frost island* or *Wasteland*, and a switch for every biome, grouped by mod.
+- **Biome weighting:** tier and weight of each biome.
+- **Structures:** which structures the guarantee covers.
+
+The ocean margin of a new world starts at your render distance (at least 12 chunks), so wrapping stays invisible. **Save as config** writes the settings to `config/finisterra.json` for a dedicated server; an existing file is kept as `finisterra.json.bak`.
+
+## Dedicated server
+
+1. In `server.properties`, set:
+
+   ```properties
+   level-type=finisterra\:finite_island
+   ```
+
+2. Start the server once. It creates `config/finisterra.json` with the defaults and an entry for every biome.
+3. Edit the file, then delete the world folder. The file is only read when a new world is created.
+
+The file keeps its values when the mod is updated; delete it to get new defaults. Missing settings take the defaults, so a short file is enough. Numbers outside their range are set to the nearest allowed value, and other invalid entries fall back to their default; the server log and `/finisterra info` list every correction.
+
+Example:
+
+```json
+{
+  "island_size_chunks": 64,
+  "climate_layout": "north_south",
+  "mountains": "more",
+  "biomes": {
+    "minecraft:mushroom_fields": { "enabled": false },
+    "minecraft:cherry_grove": { "tier": "required", "weight": 30 }
+  }
+}
+```
+
+Biome profiles only exist in the settings screen; on a server, use `enabled` per biome.
+
+## All settings
+
+| Setting | Default | Range | Description |
+|---|---|---|---|
+| `island_size_chunks` | 96 | 48–512 | Width and length of the island, without the ocean margin. |
+| `ocean_margin_chunks` | 16 | 2–64 | Open ocean between the island and the edge; at least the render distance keeps wrapping invisible. |
+| `island_roundness` | 75 | 0–100 | 0 is a square, 100 a circle (about a fifth less land). |
+| `outline_deformation` | 25 | 0–50 | How far bays and headlands deform the shape, in percent of the island's half-width. |
+| `headland_reach` | 100 | 0–200 | How far headlands reach out past the outline, in percent; some break off as small islands. |
+| `biome_cell_size_chunks` | automatic | 4–16 | Every cell gets one biome; smaller cells mean more, but smaller, biomes. Leave it out for automatic (4 up to 64 chunks, 6 at 96, 8 at 128, up to 10 at 512). |
+| `biome_variety` | `normal` | `fewer`, `normal`, `more` | How many biomes the island shows. `fewer` gives each biome more room and leaves more standard biomes out; required biomes always stay. |
+| `climate_layout` | `random` | `random`, `north_south`, `west_east`, `cold_center`, `warm_center`, `cold_heights`, `warm_heights` | Where the island is cold and where warm; `cold_heights` makes high ground cold and lowlands warm, `warm_heights` the reverse. |
+| `inland_water` | `normal` | `less`, `normal`, `more` | How much of the island lakes and rivers take. |
+| `mountains` | `normal` | `fewest`, `fewer`, `normal`, `more`, `most` | How much of the island is mountains and how high they rise. With `more` or `most`, lowland biomes such as swamps (and with them witch huts) may be missing; with `fewest`, hill biomes such as cherry groves, especially on small islands. |
+| `wrapping` | true | | Initial wrapping state; switch it later with `/finisterra wrapping`. |
+| `coastal_spawn` | true | | Players start on a beach; `false` leaves the spawn to vanilla and other mods. |
+| `guarantee_structures` | true | | Makes sure the important structures appear at least once, if one of their biomes is enabled. |
+| `unguaranteed_structures` | `[]` | list | Structure sets left out of the guarantee, e.g. `minecraft:woodland_mansions`. |
+| `single_biome` | `""` | biome id | Makes all land one biome, e.g. `minecraft:cherry_grove`. Rivers, beaches, oceans, mushroom fields and caves stay as they are; structures of the other biomes cannot appear. |
+| `biomes` | | | Per biome: `enabled`, `tier` (`required`, `standard`, `random`), `weight` (1–100, share relative to the other biomes). |
+
+## Biomes
+
+- **Tiers:** *Required* biomes always get a place, on the best-suited terrain the island has. *Standard* biomes are drawn by weight for the room the island has, *Random* ones only by a chance of their weight. Neither is forced onto terrain that does not suit it.
+- **Rivers, beaches and deep oceans** form on their own; they can only be disabled.
+- **Weights** set a biome's share relative to the others; mountain biomes and variants such as flower forests may stay below their share.
+- **Mod biomes** default to weight 10 and *Standard*. Biomes O' Plenty has defaults by how common its biomes are in normal worlds; the rarest (e.g. Origin Valley) are *Random* with weight 1.
+- A **disabled biome** is replaced by the enabled biome with the most similar climate.
+- **Small islands** have room for fewer biomes: the required ones first, then as many standard biomes as fit.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `/finisterra info` | Island, wrapping, guarantees, biome mods and warnings (missing biomes, structures or mods, replaced terrain, config corrections). |
+| `/finisterra biomes` | Estimated share of the island per biome; click a biome to locate it. |
+| `/finisterra wrapping [on\|off]` | Shows or (operators) switches wrapping. |
+| `/finisterra devmode on\|off` | Gives operators an elytra, rockets, night vision and dolphin's grace for exploring, or takes them away. |

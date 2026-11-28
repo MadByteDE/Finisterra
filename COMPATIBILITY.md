@@ -1,0 +1,56 @@
+# Finisterra compatibility
+
+Finisterra keeps the vanilla terrain generator and only reshapes its climate into an island, so most mods work as usual. This page lists what was checked and what to look out for. Not listed means not checked; reports are welcome on the [issue tracker](https://github.com/MadByteDE/Finisterra/issues).
+
+## Mods
+
+| Mod | Status |
+|---|---|
+| **Biome mods** using TerraBlender (e.g. Biomes O' Plenty, Nyctophobia, Oh The Biomes We've Gone on 1.21.1) | Supported. The biome weights replace TerraBlender's region weights. |
+| **Biome mods** using Biolith (e.g. Terrestria, Promenade) | Supported. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Biolith's shares. Biolith's sub-biomes do not appear. |
+| **Terralith** and other projects of Stardust Labs | Not supported. The license of Stardust Labs does not allow their works to be used in AI-assisted projects such as this one ([license](https://github.com/Stardust-Labs-MC/Terralith)), so Finisterra is neither tested nor tuned with them. |
+| **Lithostitched** | Works, but biome mods that add their biomes through it (e.g. Regions Unexplored) do not appear on the island. |
+| **Biome Replacer** | Incompatible: no effect on the island. Use the biome tab instead. |
+| **Tectonic** and other mods that replace the overworld terrain | Not supported; `/finisterra info` warns about them. |
+| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. To keep Distant Horizons from generating ocean far beyond the edge, set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the ocean margin (see `/finisterra info`; 92 for the default world with a 16-chunk margin) and back to 0 for normal worlds. For Voxy, pre-generate the world, then run `/voxy import world`. |
+| **Turbo for Distant Horizons** | Incompatible: its distant terrain lacks the island. Set `enabled = false` or exclude `minecraft:overworld` in `config/dhturbo-common.toml`. |
+| **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing). |
+| **C2ME** | Works. |
+| **Map and minimap mods** | Work, but do not wrap. |
+| **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). |
+| **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
+| **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |
+| **Nature's Compass** and similar | Work, but do not know about wrapping: the distance shown may be the long way round. |
+| **Chunk pre-generators** (e.g. Chunky, Chunksmith) | Use a square with a radius of half the world size (see below). In a new singleplayer world, Chunksmith pre-generates only the world and 8 chunks beyond its edge. |
+| **Random teleport** plugins | Use a radius within the island. |
+
+A world keeps the biome mods it was created with: mods installed later do not change it. If a mod it was created with is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones.
+
+## Pre-generating the world
+
+The world is a square centred on 0/0; `/finisterra info` shows its size in chunks. With Chunky:
+
+```
+/chunky center 0 0
+/chunky shape square
+/chunky radius <half the world size in blocks>
+/chunky start
+```
+
+Do not use `/chunky worldborder`: on 26.3 with wrapping on, Finisterra keeps a safety border well beyond the world, and Chunky would pre-generate several times the area, almost all of it ocean.
+
+## For mod and data pack authors
+
+- **Guaranteed structures:** Finisterra guarantees only vanilla structures. To make sure a structure set from a mod appears at least once on the island, add it to the tag `data/finisterra/tags/worldgen/structure_set/guaranteed.json`, either in the mod itself or in a data pack (players can put one into the world's `datapacks` folder before the world generates). Use `"required": false`, so the tag still loads without the mod:
+
+  ```json
+  {
+    "values": [
+      { "id": "examplemod:example_village", "required": false }
+    ]
+  }
+  ```
+
+  Players can still leave a set out of the guarantee in the settings. Sets with a large spacing, such as ocean monuments, can also go into `#finisterra:limited_by_world_size` (at most one per 64 chunks of world size).
+- **Entities that must not wrap:** entities that a mod positions itself every tick (e.g. contraptions) belong in the entity type tag `#finisterra:no_wrap`.
+- **Biomes:** Finisterra places the biomes of vanilla's parameter list, of TerraBlender regions and of Biolith (placements and replacements of vanilla biomes). Biomes added any other way do not appear.
