@@ -104,7 +104,7 @@
 	"finisterra.screen.inland_water.normal": "Normal",
 	"finisterra.screen.inland_water.more": "More",
 	"finisterra.screen.mountains": "Mountains",
-	"finisterra.screen.mountains.description": "How much of the island is mountains and how much flat land. Fewer gives more plains and lowlands, more gives more, larger and higher mountain ranges, also on small islands. With more mountains, lowland biomes such as swamps (and with them witch huts) may be missing.",
+	"finisterra.screen.mountains.description": "How much of the island is mountains and how much flat land. Fewer gives more plains and lowlands, more gives more, larger and higher mountain ranges, also on small islands. With more mountains, lowland biomes such as swamps (and with them witch huts) may be missing; with the fewest, hill biomes such as cherry groves, especially on small islands.",
 	"finisterra.screen.mountains.fewest": "Far fewer",
 	"finisterra.screen.mountains.fewer": "Fewer",
 	"finisterra.screen.mountains.normal": "Normal",

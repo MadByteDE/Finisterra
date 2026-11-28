@@ -104,7 +104,7 @@
 	"finisterra.screen.inland_water.normal": "Normal",
 	"finisterra.screen.inland_water.more": "Mehr",
 	"finisterra.screen.mountains": "Berge",
-	"finisterra.screen.mountains.description": "Wie viel der Insel Gebirge und wie viel Flachland ist. Weniger gibt mehr Ebenen und Tiefland, mehr gibt mehr, größere und höhere Gebirge, auch auf kleinen Inseln. Bei mehr Bergen fehlen Tiefland-Biome wie Sümpfe (und damit Hexenhütten) unter Umständen.",
+	"finisterra.screen.mountains.description": "Wie viel der Insel Gebirge und wie viel Flachland ist. Weniger gibt mehr Ebenen und Tiefland, mehr gibt mehr, größere und höhere Gebirge, auch auf kleinen Inseln. Bei mehr Bergen fehlen Tiefland-Biome wie Sümpfe (und damit Hexenhütten) unter Umständen, bei den wenigsten Bergen Hügel-Biome wie Kirschhaine, vor allem auf kleinen Inseln.",
 	"finisterra.screen.mountains.fewest": "Viel weniger",
 	"finisterra.screen.mountains.fewer": "Weniger",
 	"finisterra.screen.mountains.normal": "Normal",
