@@ -18,10 +18,12 @@ import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
+import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
+import dev.isxander.yacl3.gui.YACLScreen;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -66,6 +69,9 @@ final class BiomeOptions {
 	private final BiomeTableModel table;
 	private final IntSupplier islandChunks;
 	private final IntSupplier cellChunks;
+	/** The single-biome option and its values, for the list that picks one. */
+	private Option<String> singleBiome;
+	private List<String> singleBiomeValues = List.of();
 	private final Map<String, Option<Boolean>> enabledOptions = new HashMap<>();
 	private final Map<String, Option<BiomeTier>> tierOptions = new HashMap<>();
 	private final Map<String, Option<Integer>> weightOptions = new HashMap<>();
@@ -113,6 +119,7 @@ final class BiomeOptions {
 				.build();
 		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.biomes"))
 				.option(singleBiomeOption())
+				.option(singleBiomePicker())
 				.option(profileOption);
 		table.groups().forEach((namespace, kinds) -> {
 			OptionGroup.Builder group = group(namespace);
@@ -131,22 +138,55 @@ final class BiomeOptions {
 
 	/** "Off", then the land biomes with cells by name; a biome from the config that is none of them stays selectable. */
 	private Option<String> singleBiomeOption() {
-		List<String> values = new ArrayList<>();
-		values.add("");
+		singleBiomeValues = new ArrayList<>();
+		singleBiomeValues.add("");
 		catalog.biomes().stream()
 				.filter(catalog::hasCells)
 				.sorted(Comparator.comparing(biome -> biomeName(biome).getString().toLowerCase(Locale.ROOT)))
-				.forEach(values::add);
-		if (!values.contains(drafts.saved.singleBiome)) {
-			values.add(drafts.saved.singleBiome);
+				.forEach(singleBiomeValues::add);
+		if (!singleBiomeValues.contains(drafts.saved.singleBiome)) {
+			singleBiomeValues.add(drafts.saved.singleBiome);
 		}
-		return Option.<String>createBuilder()
+		singleBiome = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "single_biome"))
 				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.description")))
 				.binding(drafts.defaults.singleBiome, () -> drafts.saved.singleBiome, value -> drafts.target.singleBiome = value)
-				.controller(option -> CyclingListControllerBuilder.create(option).values(values)
+				.controller(option -> CyclingListControllerBuilder.create(option).values(singleBiomeValues)
 						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
 				.build();
+		return singleBiome;
+	}
+
+	/** A list of its own with YACL's search, as a cycling list is too long; a click takes the biome back to the screen. */
+	private ButtonOption singleBiomePicker() {
+		return ButtonOption.createBuilder()
+				.name(Component.translatable(KEY + "single_biome.choose"))
+				.text(Component.empty())
+				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.choose.description")))
+				.action(screen -> ScreenOptions.show(singleBiomeScreen(screen)))
+				.build();
+	}
+
+	private Screen singleBiomeScreen(YACLScreen parent) {
+		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "single_biome"));
+		for (String biome : singleBiomeValues) {
+			Component name = biome.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(biome);
+			category.option(ButtonOption.createBuilder()
+					.name(biome.equals(singleBiome.pendingValue()) ? Component.literal("\u2714 ").append(name) : name)
+					.text(Component.empty())
+					.action(screen -> {
+						singleBiome.requestSet(biome);
+						screen.onClose();
+					})
+					.build());
+		}
+		return YetAnotherConfigLib.createBuilder()
+				.title(Component.translatable(KEY + "single_biome"))
+				.category(category.build())
+				.save(() -> {
+				})
+				.build()
+				.generateScreen(parent);
 	}
 
 	/** Tier and weight per biome, in the same groups. */

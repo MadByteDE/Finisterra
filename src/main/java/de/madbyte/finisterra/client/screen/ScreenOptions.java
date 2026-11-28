@@ -12,6 +12,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
@@ -19,6 +21,15 @@ final class ScreenOptions {
 	static final String KEY = "finisterra.screen.";
 
 	private ScreenOptions() {
+	}
+
+	/** 26.x moved showing a screen to the game's GUI. */
+	static void show(Screen screen) {
+		//? if >=26.1 {
+		Minecraft.getInstance().gui.setScreen(screen);
+		//?} else {
+		/*Minecraft.getInstance().setScreen(screen);
+		*///?}
 	}
 
 	static <T> Option<T> option(String setting, T fallback, Supplier<T> getter, Consumer<T> setter,

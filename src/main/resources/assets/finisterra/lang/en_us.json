@@ -141,6 +141,8 @@
 	"finisterra.screen.single_biome": "Single-biome island",
 	"finisterra.screen.single_biome.description": "Makes all land of the island one biome. Rivers, beaches, oceans, mushroom fields and caves stay as they are. Overrides the biome list below; structures of the other biomes cannot appear.",
 	"finisterra.screen.single_biome.off": "Off",
+	"finisterra.screen.single_biome.choose": "Choose …",
+	"finisterra.screen.single_biome.choose.description": "Opens a list of the land biomes with a search field; clicking one makes it the single biome.",
 	"commands.finisterra.info.label.biome_regions": "Biome regions",
 	"commands.finisterra.info.biome_regions.missing": "Warning: this world was created with biome regions whose mods are missing now: %s. New chunks will not match the existing ones.",
 	"finisterra.biome_regions.missing": "This world was created with biome mods that are missing now (%s). New chunks will not match the existing ones."
