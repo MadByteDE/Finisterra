@@ -132,7 +132,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.parameters = parameters;
 		this.storedRegions = storedRegions.map(List::copyOf);
 		this.biomes = biomes;
-		this.availableRegions = Suppliers.memoize(() -> BiomeMods.regions(biomes));
+		this.availableRegions = Suppliers.memoize(() -> BiomeMods.regions(biomes, parameters.value().parameters()));
 		this.modRegions = Suppliers.memoize(this::usedRegions);
 		this.biomeSettings = Suppliers.memoize(this::withLandBiome);
 		this.islandParameters = Suppliers.memoize(() -> BiomeParameters.withCaveContinentalnessShift(regionParameters(), FiniteBiomeSource::idOf,

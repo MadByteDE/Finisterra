@@ -3,6 +3,7 @@ package de.madbyte.finisterra.compat;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -11,24 +12,33 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Climate;
 
 //? if <26.1 {
 /*import net.minecraft.world.level.levelgen.SurfaceRules;
 *///?}
 
 /**
- * The biomes of biome mods, which only hook into vanilla's multi-noise biome source. Without TerraBlender the island has
- * only the vanilla region; its adapter class is only loaded when TerraBlender is there.
+ * The biomes of biome mods, which only hook into vanilla's multi-noise biome source. Without TerraBlender or Biolith the
+ * island has only the vanilla region; the TerraBlender adapter class is only loaded when TerraBlender is there.
  */
 public final class BiomeMods {
 	private static final boolean TERRABLENDER = Platform.INSTANCE.isModLoaded("terrablender");
+	private static final boolean BIOLITH = Platform.INSTANCE.isModLoaded("biolith");
 
 	private BiomeMods() {
 	}
 
-	/** The regions of the loaded biome mods, without vanilla. */
-	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes) {
-		return TERRABLENDER ? TerraBlenderAdapter.regions(biomes) : List.of();
+	/** The regions of the loaded biome mods, without vanilla's list, which Biolith's regions build on. */
+	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla) {
+		List<BiomeRegion> regions = new ArrayList<>();
+		if (TERRABLENDER) {
+			regions.addAll(TerraBlenderAdapter.regions(biomes));
+		}
+		if (BIOLITH) {
+			regions.addAll(BiolithAdapter.regions(biomes, vanilla));
+		}
+		return regions;
 	}
 
 	/** Like TerraBlender, which skips biomes missing from the registry; a registration lookup throws for them instead. */
