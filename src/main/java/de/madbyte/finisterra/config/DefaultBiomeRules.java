@@ -19,7 +19,8 @@ public final class DefaultBiomeRules {
 
 	/**
 	 * Drawn by weight for the room the island has, together with mod biomes. Swamps need lowland, and raising the erosion
-	 * to it builds spikes around them, so they are not required.
+	 * to it builds spikes around them, so they are not required; as the draw prefers biomes whose terrain the island has,
+	 * their high weight shows them where it has lowland.
 	 */
 	private static final List<String> STANDARD = List.of(
 			"frozen_ocean", "snowy_slopes", "flower_forest", "meadow", "birch_forest", "bamboo_jungle", "swamp", "mangrove_swamp",
@@ -40,8 +41,8 @@ public final class DefaultBiomeRules {
 			Map.entry("snowy_taiga", 40), Map.entry("desert", 40), Map.entry("birch_forest", 30), Map.entry("old_growth_birch_forest", 30),
 			Map.entry("snowy_plains", 30), Map.entry("jungle", 30), Map.entry("bamboo_jungle", 25), Map.entry("wooded_badlands", 25),
 			Map.entry("savanna", 20), Map.entry("sparse_jungle", 15), Map.entry("meadow", 15), Map.entry("pale_garden", 15),
-			Map.entry("old_growth_spruce_taiga", 15), Map.entry("dappled_forest", 15), Map.entry("swamp", 15), Map.entry("badlands", 15),
-			Map.entry("savanna_plateau", 12), Map.entry("mangrove_swamp", 12), Map.entry("sunflower_plains", 15),
+			Map.entry("old_growth_spruce_taiga", 15), Map.entry("dappled_forest", 15), Map.entry("swamp", 40), Map.entry("badlands", 15),
+			Map.entry("savanna_plateau", 12), Map.entry("mangrove_swamp", 30), Map.entry("sunflower_plains", 15),
 			Map.entry("flower_forest", 15), Map.entry("grove", 8), Map.entry("snowy_slopes", 8), Map.entry("old_growth_pine_taiga", 8),
 			Map.entry("cherry_grove", 8), Map.entry("eroded_badlands", 8), Map.entry("frozen_peaks", 5), Map.entry("ice_spikes", 5),
 			Map.entry("windswept_forest", 5), Map.entry("jagged_peaks", 4), Map.entry("stony_peaks", 3), Map.entry("windswept_hills", 2),

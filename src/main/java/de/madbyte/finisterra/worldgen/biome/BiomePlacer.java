@@ -479,6 +479,11 @@ final class BiomePlacer {
 		return best;
 	}
 
+	/** Whether some island cell has terrain that fits the target almost without a shift. */
+	boolean fitsNaturally(BiomeTarget target) {
+		return naturalSpots(target) > 0;
+	}
+
 	private long naturalSpots(BiomeTarget target) {
 		return IntStream.range(0, cells.size())
 				.filter(cell -> Arrays.stream(fits(target)[cell]).anyMatch(fit -> fit != null && fit.terrainCost() < NATURAL_FIT))

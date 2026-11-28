@@ -203,8 +203,6 @@ public final class BiomeLayout {
 		int cellsPerAxis = cellsPerAxis(shape, worldSize, config.cellSizeBlocks(), requiredCount);
 		CellGrid grid = CellGrid.random(cellsPerAxis, (double) worldSize / cellsPerAxis, random);
 		List<Integer> islandCells = islandCells(grid, shape);
-		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), config.biomeVariety().cellsPerBiome(),
-				new Random(seed ^ GUARANTEE_SALT));
 		double landHalfWidth = shape.sureLandHalfWidth();
 		TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
 		TerrainSampler windowed = window.applyTo(vanilla.climate());
@@ -214,6 +212,8 @@ public final class BiomeLayout {
 		ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
 		TerrainModel terrain = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
 		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, valleys, shape, lookup, config.climateLayout(), random);
+		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), config.biomeVariety().cellsPerBiome(),
+				placer::fitsNaturally, new Random(seed ^ GUARANTEE_SALT));
 		// Standard biomes left out of the draw get no cell; random ones still have their chance.
 		List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
 		Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
