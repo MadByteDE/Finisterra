@@ -8,10 +8,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /**
  * Spawn points on a beach, as if washed ashore: candidates around the shoreline in directions spread around the island,
- * of which {@link #pick} takes the first on land in a beach biome. Sandbars just off the shore count as well.
+ * of which {@link #pick} takes the first on land in a beach biome, preferably one without a steep slope nearby.
+ * Sandbars just off the shore count as well.
  */
 public final class CoastalSpawn {
 	private static final int RAYS = 256;
@@ -21,6 +23,10 @@ public final class CoastalSpawn {
 	/** Consecutive rays point far apart, all of them spread evenly around the island. */
 	private static final double GOLDEN_ANGLE = Math.PI * (3.0 - Math.sqrt(5.0));
 	private static final double STEP_BLOCKS = 4.0;
+	/** A beach with land this much higher 24 blocks from the middle of its chunk lies below a cliff or steep hillside. */
+	private static final int MAX_RISE = 10;
+	private static final int SLOPE_DISTANCE = 24;
+	private static final int MAX_BEACHES = 64;
 
 	/** The corner of a chunk with the smallest coordinates. */
 	public record Point(int x, int z) {
@@ -58,9 +64,25 @@ public final class CoastalSpawn {
 		return List.copyOf(candidates);
 	}
 
-	/** The first candidate on land in a beach biome; empty if there is none. */
+	/**
+	 * The first candidate on land in a beach biome without a steep slope nearby, or else the first one on land in a beach biome;
+	 * empty if there is none.
+	 */
 	public static Optional<Point> pick(List<Point> candidates, Predicate<Point> isBeach, Surface surfaceHeight, int seaLevel) {
-		return candidates.stream().filter(point -> isBeach.test(point) && surfaceHeight.heightAt(point.x(), point.z()) > seaLevel).findFirst();
+		List<Point> beaches = candidates.stream()
+				.filter(point -> isBeach.test(point) && surfaceHeight.heightAt(point.x(), point.z()) > seaLevel)
+				.limit(MAX_BEACHES)
+				.toList();
+		return beaches.stream().filter(point -> isGentle(point, surfaceHeight)).findFirst().or(() -> beaches.stream().findFirst());
+	}
+
+	/** Vanilla puts the spawn near the middle of the chunk. */
+	private static boolean isGentle(Point point, Surface surfaceHeight) {
+		int x = point.x() + 8;
+		int z = point.z() + 8;
+		int limit = surfaceHeight.heightAt(x, z) + MAX_RISE;
+		return IntStream.of(-SLOPE_DISTANCE, SLOPE_DISTANCE)
+				.allMatch(offset -> surfaceHeight.heightAt(x + offset, z) <= limit && surfaceHeight.heightAt(x, z + offset) <= limit);
 	}
 
 	/**
