@@ -186,6 +186,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return modRegions.get().stream().map(BiomeRegion::id).toList();
 	}
 
+	/** The biomes of the regions of mods that the world uses, placeholders left out. */
+	public List<String> modRegionBiomeIds() {
+		return entries(modRegions.get().stream().map(BiomeRegion::parameters).toList())
+				.map(entry -> idOf(entry.getSecond())).filter(biome -> !placeholders.contains(biome)).distinct().toList();
+	}
+
 	/** Regions the world was created with whose mod is missing now; new chunks then do not match the existing ones. */
 	public List<String> missingBiomeRegions() {
 		Set<String> available = availableRegions.get().stream().map(BiomeRegion::id).collect(Collectors.toSet());

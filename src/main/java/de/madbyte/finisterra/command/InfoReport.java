@@ -47,7 +47,9 @@ final class InfoReport {
 		FinisterraCommand.sendLine(source, structures(source, settings, warnings));
 		List<String> regions = biomeSource.get().biomeRegionIds();
 		if (!regions.isEmpty()) {
-			String mods = regions.stream().map(region -> BiomeTableModel.namespace(region)).distinct()
+			// The mods behind the biomes: a Biolith region mixes several, a TerraBlender region is named after its mod.
+			String mods = biomeSource.get().modRegionBiomeIds().stream().map(BiomeTableModel::namespace).distinct()
+					.filter(namespace -> !namespace.equals(BiomeTableModel.VANILLA))
 					.map(namespace -> Platform.INSTANCE.modName(namespace).orElse(namespace))
 					.collect(Collectors.joining(", "));
 			FinisterraCommand.sendLine(source, ChatLines.line(ServerTexts.translatable(KEY + "label.biome_regions"), ChatFormatting.LIGHT_PURPLE,
