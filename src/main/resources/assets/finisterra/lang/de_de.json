@@ -74,7 +74,7 @@
 	"finisterra.screen.size": "Inselgröße",
 	"finisterra.screen.size.description": "Breite und Länge der Insel. Der Ozeanrand kommt hinzu.",
 	"finisterra.screen.ocean_margin": "Ozeanrand",
-	"finisterra.screen.ocean_margin.description": "Offener Ozean um die Insel. Mindestens so breit wie deine Sichtweite (16 Chunks mit der Standard-Grafik), damit das Wrapping unsichtbar bleibt.",
+	"finisterra.screen.ocean_margin.description": "Offener Ozean um die Insel. Mindestens so breit wie deine Sichtweite, damit das Wrapping unsichtbar bleibt; startet mit deiner Sichtweite (mindestens 12 Chunks). Eine spätere größere Sichtweite kann die Naht zeigen.",
 	"finisterra.screen.wrapping": "Wrapping",
 	"finisterra.screen.wrapping.description": "Wer einen Rand überquert, kommt auf der Gegenseite heraus; sonst geht der Ozean endlos weiter. Später umschaltbar mit /finisterra wrapping.",
 	"finisterra.screen.coastal_spawn": "Spawn am Strand",

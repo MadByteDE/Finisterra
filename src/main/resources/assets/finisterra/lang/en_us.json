@@ -74,7 +74,7 @@
 	"finisterra.screen.size": "Island size",
 	"finisterra.screen.size.description": "Width and length of the island. The ocean margin comes on top of it.",
 	"finisterra.screen.ocean_margin": "Ocean margin",
-	"finisterra.screen.ocean_margin.description": "Open ocean around the island. At least your render distance (16 chunks with the default graphics) keeps wrapping invisible.",
+	"finisterra.screen.ocean_margin.description": "Open ocean around the island. At least your render distance keeps wrapping invisible; it starts at your render distance (at least 12 chunks). A larger render distance later can show the seam.",
 	"finisterra.screen.wrapping": "Wrapping",
 	"finisterra.screen.wrapping.description": "Crossing an edge brings you to the opposite side; without it, the ocean goes on without end. Can be switched later with /finisterra wrapping.",
 	"finisterra.screen.coastal_spawn": "Spawn on a beach",

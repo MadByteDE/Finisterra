@@ -115,8 +115,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		).apply(instance, WorldFields::new));
 
 		static WorldFields of(FiniteWorldSettings settings) {
-			return new WorldFields(settings.climateLayout, settings.mountains, settings.inlandWater, settings.biomeVariety, settings.wrapping, settings.coastalSpawn,
-					settings.guaranteeStructures, settings.unguaranteedStructures, settings.singleBiome, settings.biomeRules);
+			return new WorldFields(settings.climateLayout, settings.mountains, settings.inlandWater, settings.biomeVariety, settings.wrapping,
+					settings.coastalSpawn, settings.guaranteeStructures, settings.unguaranteedStructures, settings.singleBiome, settings.biomeRules);
 		}
 	}
 
@@ -180,6 +180,12 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		Map<String, BiomeRule> rules = new LinkedHashMap<>(biomeRules);
 		biomes.forEach(biome -> rules.put(biome, ruleFor(biome).withEnabled(false)));
 		return withBiomeRules(rules);
+	}
+
+	/** With another ocean margin, other fields kept. */
+	public FiniteWorldSettings withOceanMarginChunks(int chunks) {
+		return new FiniteWorldSettings(islandChunks, chunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks, climateLayout,
+				mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules);
 	}
 
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {

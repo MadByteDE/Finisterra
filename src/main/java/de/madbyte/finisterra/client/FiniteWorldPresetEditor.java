@@ -38,6 +38,13 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 				.orElse(List.of());
 		Consumer<FiniteWorldSettings> onSave = settings -> parent.getUiState()
 				.updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries, old -> settings));
-		return SettingsScreen.create(parent, source.settings(), source.biomeCatalog(), guaranteedStructures, onSave);
+		// A new world's margin follows the render distance from the first opening on, also if the screen is left without saving.
+		FiniteWorldSettings settings = source.settings();
+		if (settings.oceanMarginChunks() == FiniteWorldSettings.DEFAULT.oceanMarginChunks()
+				&& settings.oceanMarginChunks() != SettingsScreen.defaultMarginChunks()) {
+			settings = settings.withOceanMarginChunks(SettingsScreen.defaultMarginChunks());
+			onSave.accept(settings);
+		}
+		return SettingsScreen.create(parent, settings, source.biomeCatalog(), guaranteedStructures, onSave);
 	}
 }
