@@ -45,11 +45,11 @@ class WorldStabilityTest {
 	//? if >=26.1 {
 	private static final Map<String, Long> FINGERPRINTS = Map.of(
 			"default 12345", 6712809753513283456L, "default -5784341478279296692", -3332052681423482954L,
-			"small 12345", -6294681178534913976L, "small -5784341478279296692", -8330211593344851429L);
+			"small 12345", 781519009687848512L, "small -5784341478279296692", -6832120959622635900L);
 	//?} else {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
 			"default 12345", -5966615958154823525L, "default -5784341478279296692", 1372930162108612603L,
-			"small 12345", -8177510987271944202L, "small -5784341478279296692", 1413178956259654023L);
+			"small 12345", 7704805323510229668L, "small -5784341478279296692", -7529324471397449945L);
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,

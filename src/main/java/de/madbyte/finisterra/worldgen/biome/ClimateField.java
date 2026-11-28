@@ -58,6 +58,7 @@ final class ClimateField {
 	 */
 	private static double[] gradientWithNoise(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, double[] noise) {
 		double halfSize = grid.worldSize() / 2.0;
+		double[] depths = layout == ClimateLayout.COLD_CENTER || layout == ClimateLayout.WARM_CENTER ? depths(grid, islandCells) : null;
 		double[] gradient = new double[grid.cellCount()];
 		for (int i = 0; i < islandCells.size(); i++) {
 			int cell = islandCells.get(i);
@@ -67,8 +68,8 @@ final class ClimateField {
 				case RANDOM -> 0.0;
 				case NORTH_SOUTH -> z;
 				case WEST_EAST -> x;
-				case COLD_CENTER -> Math.hypot(x, z);
-				case WARM_CENTER -> -Math.hypot(x, z);
+				case COLD_CENTER -> -depths[cell];
+				case WARM_CENTER -> depths[cell];
 				case COLD_HEIGHTS -> -heights[i];
 				case WARM_HEIGHTS -> heights[i];
 			};
@@ -81,6 +82,28 @@ final class ClimateField {
 			field[cell] = Interpolation.lerp(GRADIENT_NOISE, share, noise[cell]);
 		}
 		return field;
+	}
+
+	/**
+	 * Distance in cells from each island cell to the nearest cell off the island, so the center layouts follow the coast all
+	 * around; the distance to the island's center made the farthest lobe the whole cold or warm end.
+	 */
+	private static double[] depths(CellGrid grid, List<Integer> islandCells) {
+		int cellsPerAxis = grid.cellsPerAxis();
+		boolean[] onIsland = new boolean[grid.cellCount()];
+		islandCells.forEach(cell -> onIsland[cell] = true);
+		int[] offIsland = IntStream.range(0, grid.cellCount()).filter(cell -> !onIsland[cell]).toArray();
+		double[] depths = new double[grid.cellCount()];
+		for (int cell : islandCells) {
+			double nearest = Double.MAX_VALUE;
+			for (int other : offIsland) {
+				int dx = Math.abs(grid.column(cell) - grid.column(other));
+				int dz = Math.abs(grid.row(cell) - grid.row(other));
+				nearest = Math.min(nearest, Math.hypot(Math.min(dx, cellsPerAxis - dx), Math.min(dz, cellsPerAxis - dz)));
+			}
+			depths[cell] = nearest;
+		}
+		return depths;
 	}
 
 	/** Smoothed, wrapping value noise over the cell grid. */
