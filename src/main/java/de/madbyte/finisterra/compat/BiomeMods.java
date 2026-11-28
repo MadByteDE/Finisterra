@@ -1,13 +1,15 @@
 package de.madbyte.finisterra.compat;
 
-import de.madbyte.finisterra.compat.terrablender.TerraBlenderAdapter;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 
 //? if <26.1 {
@@ -27,6 +29,15 @@ public final class BiomeMods {
 	/** The regions of the loaded biome mods, without vanilla. */
 	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes) {
 		return TERRABLENDER ? TerraBlenderAdapter.regions(biomes) : List.of();
+	}
+
+	/** Like TerraBlender, which skips biomes missing from the registry; a registration lookup throws for them instead. */
+	static Optional<Holder<Biome>> holder(HolderGetter<Biome> biomes, ResourceKey<Biome> key) {
+		try {
+			return biomes.get(key).map(biome -> biome);
+		} catch (IllegalStateException e) {
+			return Optional.empty();
+		}
 	}
 
 	//? if <26.1 {
