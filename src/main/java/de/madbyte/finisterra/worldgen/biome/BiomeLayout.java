@@ -218,7 +218,9 @@ public final class BiomeLayout {
 		List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
 		Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
 				.map(BiomeTarget::biome).collect(Collectors.toUnmodifiableSet());
-		BiomePlacer.Assignment assignment = placer.assign(guaranteed, onIsland, random);
+		// The standard biomes on the island cover the share all of them would have, so the draw does not shift it to required ones.
+		double standardScale = standardWeight(targets) / Math.max(1.0, standardWeight(guaranteed));
+		BiomePlacer.Assignment assignment = placer.assign(guaranteed, onIsland, Math.max(1.0, standardScale), random);
 
 		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assignment.cells()[i] != null).toArray();
 		CellGrid placedGrid = grid.withFeatures(IntStream.of(placed).map(islandCells::get).toArray(),
@@ -231,6 +233,10 @@ public final class BiomeLayout {
 		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, config.bottomCaveSpot(), seed);
 		return layout;
+	}
+
+	private static double standardWeight(List<BiomeTarget> targets) {
+		return targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD).mapToDouble(BiomeTarget::weight).sum();
 	}
 
 	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */

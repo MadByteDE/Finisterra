@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
 /**
@@ -285,11 +286,15 @@ final class BiomePlacer {
 		return nearest;
 	}
 
-	/** Guaranteed targets first, rarest terrain first; the other cells go, in random order, to the target missing most. */
-	Assignment assign(List<BiomeTarget> guaranteed, List<BiomeTarget> available, Random random) {
+	/**
+	 * Guaranteed targets first, rarest terrain first; the other cells go, in random order, to the target missing most.
+	 *
+	 * @param standardScale factor on the weights of standard targets, so those on the island cover the share all would have
+	 */
+	Assignment assign(List<BiomeTarget> guaranteed, List<BiomeTarget> available, double standardScale, Random random) {
 		CellTarget[] assigned = new CellTarget[cells.size()];
 		available.forEach(target -> tally.index(target.biome()));
-		Map<BiomeTarget, Double> wanted = wantedCells(available, random);
+		Map<BiomeTarget, Double> wanted = wantedCells(available, standardScale, random);
 		double[] desiredSamples = new double[available.size()];
 		for (BiomeTarget target : available) {
 			desiredSamples[tally.index(target.biome())] = wanted.get(target) / Math.max(1, cells.size()) * totalSamples;
@@ -317,11 +322,12 @@ final class BiomePlacer {
 	 * Cells per target if the island were divided by weight. Random targets below one cell appear by chance, with that
 	 * share as the probability.
 	 */
-	private Map<BiomeTarget, Double> wantedCells(List<BiomeTarget> available, Random random) {
-		double totalWeight = available.stream().mapToDouble(BiomeTarget::weight).sum();
+	private Map<BiomeTarget, Double> wantedCells(List<BiomeTarget> available, double standardScale, Random random) {
+		ToDoubleFunction<BiomeTarget> weight = target -> target.weight() * (target.tier() == BiomeTier.STANDARD ? standardScale : 1.0);
+		double totalWeight = available.stream().mapToDouble(weight).sum();
 		Map<BiomeTarget, Double> wanted = new IdentityHashMap<>();
 		for (BiomeTarget target : available) {
-			double byWeight = totalWeight > 0.0 ? cells.size() * target.weight() / totalWeight : 0.0;
+			double byWeight = totalWeight > 0.0 ? cells.size() * weight.applyAsDouble(target) / totalWeight : 0.0;
 			if (target.tier() == BiomeTier.RANDOM && byWeight < 1.0) {
 				byWeight = random.nextDouble() < byWeight ? 1.0 : 0.0;
 			}
