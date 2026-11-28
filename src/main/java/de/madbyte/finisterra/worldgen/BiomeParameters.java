@@ -45,9 +45,6 @@ final class BiomeParameters {
 	private static final String VANILLA_NAMESPACE = "minecraft:";
 	/** Vanilla's erosion bands 0 and 1, where its mountain biomes lie. */
 	private static final float MOUNTAIN_EROSION_MAX = -0.375F;
-	/** Vanilla's erosion band 5, with windswept and shattered terrain; mods list mountain biomes there too, gentle on the island. */
-	private static final float SHATTERED_EROSION_MIN = 0.45F;
-	private static final float SHATTERED_EROSION_MAX = 0.55F;
 	/** Share of the surface entries outside band 5 that must lie in the mountains for a mountain biome. */
 	private static final double MOUNTAIN_SHARE = 0.75;
 	/** Vanilla's full range, which a shift of the continentalness leaves as it is. */
@@ -304,8 +301,10 @@ final class BiomeParameters {
 		return box.erosion().max() <= MOUNTAIN_EROSION_MAX;
 	}
 
+	/** Mods list mountain biomes in erosion band 5 too, which is gentle on the island. */
 	private static boolean isShattered(ClimateBox box) {
-		return box.erosion().min() >= SHATTERED_EROSION_MIN && box.erosion().max() <= SHATTERED_EROSION_MAX;
+		ClimateRange band = ClimateRange.SHATTERED_EROSION;
+		return box.erosion().min() >= band.min() && box.erosion().max() <= band.max();
 	}
 
 	private static <T> Stream<Pair<Climate.ParameterPoint, T>> entries(List<Climate.ParameterList<T>> regions) {

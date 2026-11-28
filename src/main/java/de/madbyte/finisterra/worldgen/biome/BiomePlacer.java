@@ -505,6 +505,9 @@ final class BiomePlacer {
 				}
 				ClimateBox climateBox = target.boxes().get(box).climate();
 				for (int candidate = 0; candidate < CANDIDATES; candidate++) {
+					if (shiftsIntoShatteredErosion(climateBox, climate[cell][candidate])) {
+						continue;
+					}
 					double shift = shift(climateBox, climate[cell][candidate]);
 					// The slope only adds to the shift, so a candidate that cannot improve any level needs no surface height.
 					if (!improvesAny(levels, byLevel, shift)) {
@@ -530,6 +533,16 @@ final class BiomePlacer {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Erosion band 5 lifts windswept terrain where the weirdness is high; shifted into it, that terrain would stand in the
+	 * cell's core like a column. Its biomes take cells only where the band lies naturally.
+	 */
+	private static boolean shiftsIntoShatteredErosion(ClimateBox box, float[] values) {
+		float erosion = values[ClimateParameter.EROSION.ordinal()];
+		ClimateRange band = ClimateRange.SHATTERED_EROSION;
+		return !band.contains(erosion) && band.contains(erosion + box.erosion().shiftInto(erosion));
 	}
 
 	/** The summed shift that moves the terrain-shaping values into the box. */
