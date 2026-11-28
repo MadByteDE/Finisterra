@@ -43,7 +43,7 @@ final class BiomePlacer {
 	private static final int CANDIDATES = 16;
 	/** Terrain cost below which a cell counts as a natural spot for a target. */
 	private static final double NATURAL_FIT = 0.1;
-	/** Terrain cost beyond which a guaranteed target gets no cell, and a cell is filled with another target that fits. */
+	/** Terrain cost beyond which a required target gets no cell, and a cell is filled with another target that fits. */
 	static final double MAX_GUARANTEED_SHIFT = 0.15;
 	/** Cheapest targets per cell whose surface is estimated when filling it. */
 	private static final int FILL_CANDIDATES = 10;
@@ -337,7 +337,7 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * Among the free cells within {@link #MAX_GUARANTEED_SHIFT}, the one where the target itself covers most of the cell,
+	 * Among the free cells within {@link #maxTerrainCost}, the one where the target itself covers most of the cell,
 	 * less its extra cost; without any, the target goes without a cell.
 	 *
 	 * @return false if no cell is free
@@ -349,7 +349,7 @@ final class BiomePlacer {
 		if (options.isEmpty()) {
 			return false;
 		}
-		options = options.stream().filter(option -> option.fit().terrainCost() <= MAX_GUARANTEED_SHIFT).toList();
+		options = options.stream().filter(option -> option.fit().terrainCost() <= maxTerrainCost(target)).toList();
 		if (options.isEmpty()) {
 			unfittingGuarantees.add(target);
 			return true;
@@ -363,6 +363,11 @@ final class BiomePlacer {
 	 * Most guaranteed biomes get one cell, and its terrain decides whether they form a large area or a small patch. The
 	 * cell's share of the shore does not count, so the large cells at the coast are not preferred.
 	 */
+	/** Required biomes may shift the terrain a little to fit; the others take only terrain that fits them naturally. */
+	private static double maxTerrainCost(BiomeTarget target) {
+		return target.tier() == BiomeTier.REQUIRED ? MAX_GUARANTEED_SHIFT : NATURAL_FIT;
+	}
+
 	private Option<Integer> largestOwnSurface(BiomeTarget target, List<Option<Integer>> options) {
 		int own = tally.index(target.biome());
 		double lowestCost = options.stream().mapToDouble(option -> option.fit().cost()).min().orElseThrow();
@@ -397,7 +402,9 @@ final class BiomePlacer {
 	private void fill(CellTarget[] assigned, List<BiomeTarget> targets, int cell, double[] desiredSamples) {
 		List<Option<BiomeTarget>> options = options(targets, target -> fitBesideNeighbours(target, cell, assigned),
 				target -> cheapestFit(target, cell, 0, TemperatureLevels.COUNT - 1));
-		List<Option<BiomeTarget>> fitting = options.stream().filter(option -> option.fit().terrainCost() <= MAX_GUARANTEED_SHIFT).toList();
+		List<Option<BiomeTarget>> fitting = options.stream()
+				.filter(option -> option.fit().terrainCost() <= maxTerrainCost(option.key()))
+				.toList();
 		if (!fitting.isEmpty()) {
 			// Biomes without a cell first, so the island shows more of them instead of a further cell of a large biome; only
 			// among fitting ones, otherwise the last biome without a cell would take any cell at any cost.
