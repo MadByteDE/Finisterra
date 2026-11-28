@@ -14,6 +14,8 @@ final class GuaranteedTargets {
 	private static final int MIN_STANDARD = 6;
 	/** Fewest island cells per biome for {@link #MIN_STANDARD}, as with the highest biome variety. */
 	private static final double MIN_CELLS_PER_BIOME = 2.0;
+	/** Standard biomes up to this weight count as rare; one of them, chosen evenly, gets a place on every island that has room. */
+	private static final int RARE_WEIGHT = 5;
 
 	private GuaranteedTargets() {
 	}
@@ -21,7 +23,8 @@ final class GuaranteedTargets {
 	/**
 	 * All required targets, then standard ones by a weighted draw while the island keeps that many cells per biome, so small
 	 * islands show fewer but larger biomes and each world a different selection. Only biomes whose terrain the island has take
-	 * part, others only up to {@link #MIN_STANDARD}, so none is squeezed in. Standard targets left out stay off the island.
+	 * part, others only up to {@link #MIN_STANDARD}, so none is squeezed in; one place goes to a rare biome. Standard targets
+	 * left out stay off the island.
 	 *
 	 * @param targets       ordered by tier and priority
 	 * @param fitsNaturally whether the island has terrain for a target
@@ -41,7 +44,14 @@ final class GuaranteedTargets {
 		int roomAtMost = Math.max(0, (int) (islandCells / MIN_CELLS_PER_BIOME) - guaranteed.size());
 		room = Math.max(room, Math.min(MIN_STANDARD, roomAtMost));
 		List<BiomeTarget> natural = standard.stream().filter(fitsNaturally).toList();
-		List<BiomeTarget> drawn = new ArrayList<>(natural.size() <= room ? natural : weightedDraw(natural, room, random));
+		List<BiomeTarget> drawn = new ArrayList<>();
+		List<BiomeTarget> rare = natural.stream().filter(target -> target.weight() <= RARE_WEIGHT).toList();
+		if (natural.size() > room && room > 0 && !rare.isEmpty()) {
+			drawn.add(rare.get(random.nextInt(rare.size())));
+		}
+		List<BiomeTarget> rest = natural.stream().filter(target -> !drawn.contains(target)).toList();
+		int left = room - drawn.size();
+		drawn.addAll(rest.size() <= left ? rest : weightedDraw(rest, left, random));
 		// Biomes the island would have to squeeze in only make up the least variety.
 		List<BiomeTarget> others = standard.stream().filter(target -> !natural.contains(target)).toList();
 		int missing = Math.min(Math.min(MIN_STANDARD, room) - drawn.size(), others.size());
