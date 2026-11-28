@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0
+
+The first public release, for Minecraft 26.3 and 1.21.1, each on Fabric (and Quilt) and NeoForge.
+
+### Added
+
+- **Finite island world type:** one island of 48 to 512 chunks, with a natural outline, gentle coasts and small islands offshore, surrounded by an ocean margin.
+- **Wrapping:** crossing an edge brings players, vehicles, mounts, passengers and leashed mobs to the opposite side; a faint curtain of particles shows where the edge is. Switch it with `/finisterra wrapping`.
+- **Island settings:** size, roundness, outline deformation, headlands, ocean margin, biome size and variety, climate layout, inland water and mountains.
+- **Biome control:** the biomes most important for play appear at least once by default, others as room allows, each on terrain that suits it. Every biome can be switched off, weighted or made required; profiles such as *Frost island* or *Wasteland*; a single-biome island picked from a searchable list.
+- **Guaranteed structures:** every vanilla structure set of the overworld appears at least once if one of its biomes is enabled; each set can be left out. Mods and data packs can add their sets through `#finisterra:guaranteed`.
+- **Spawn on a beach,** away from steep slopes.
+- **Nether and stronghold within the world:** Nether portals lead back onto the island, and the single stronghold lies inside the world.
+- **Biome mods:** Biomes O' Plenty and other TerraBlender mods, and Biolith mods such as Terrestria and Promenade.
+- **Settings screen** with [YACL](https://modrinth.com/mod/yacl), and `config/finisterra.json` for dedicated servers, with corrections of invalid values.
+- **Commands:** `/finisterra info`, `/finisterra biomes`, `/finisterra wrapping` and `/finisterra devmode`.
+- **Vanilla clients** can join servers and wrap around the world.

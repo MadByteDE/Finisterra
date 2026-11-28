@@ -15,9 +15,7 @@ Finisterra is a highly configurable world type for Minecraft 26.3 and 1.21.1 (Fa
 
 > Finisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.
 
-**Status:** in development, not released yet; the first release will be 3.0.0.
-
-**Why 3.0.0?** Finisterra was first developed up to version 2.0.0, which was never published. This version is a rewrite from scratch and continues the numbering, so the first public release is 3.0.0.
+**Status:** in development, not released yet; the first release will be 1.0.0.
 
 ## Features
 
@@ -64,6 +62,7 @@ All settings, the server config and the commands (`/finisterra info`, `/finister
 
 - **Biome mods:** Biomes O' Plenty, Nyctophobia and other TerraBlender mods are supported, and so are Biolith mods such as Terrestria and Promenade. Biome mods that add their biomes through Lithostitched (e.g. Regions Unexplored) do not appear on the island.
 - **Structure mods** work; their structures are not guaranteed unless a data pack adds them.
+- **Pre-generating:** [Chunksmith](https://github.com/Kishku7/Chunksmith) pre-generates exactly the world when you first enter it, without any setup; Chunky works with a square radius.
 - **Distant Horizons** and other LOD mods work, but show open ocean beyond the edge.
 - **Not compatible:** Tectonic and other mods that replace the overworld terrain, Turbo for Distant Horizons, Fast Noise on 26.3.
 - **Not supported:** Terralith and other projects of Stardust Labs, whose license does not allow their works to be used in AI-assisted projects such as this one.

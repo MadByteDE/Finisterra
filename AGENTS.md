@@ -38,8 +38,8 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Do not change without asking
 
-- **Worlds keep working from the first public release (3.0.0) on:** every world created with a released version must still load, and chunks generated later must match the ones already there. New settings fields are such that existing worlds stay exactly the same (missing = old behavior, even when new worlds get another default); new random draws come after all existing ones. Changes to the terrain of existing worlds only on purpose, listed under "Compatibility" in the CHANGELOG, behind a settings field `worldgen_version`. A stability test pins the generation of 3.0.0.
-- **Settings codecs:** missing fields count as the default (for fields added after 3.0.0: the old behavior), everything is always written, and every biome gets an explicit rule.
+- **Worlds keep working from the first public release (1.0.0) on:** every world created with a released version must still load, and chunks generated later must match the ones already there. New settings fields are such that existing worlds stay exactly the same (missing = old behavior, even when new worlds get another default); new random draws come after all existing ones. Changes to the terrain of existing worlds only on purpose, listed under "Compatibility" in the CHANGELOG, behind a settings field `worldgen_version`. A stability test pins the generation of 1.0.0.
+- **Settings codecs:** missing fields count as the default (for fields added after 1.0.0: the old behavior), everything is always written, and every biome gets an explicit rule.
 - **Texts from the server** always through our server-text helper (English fallback for vanilla clients), never `Component.translatable` directly; chat messages with the prefix `[Finisterra] `.
 - **Vanilla clients** can join servers: register nothing in synchronized registries; no custom network packets.
 - **Mixin fields:** `@Unique` fields are `null` until initialized (field initializers do not take effect).
@@ -73,7 +73,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Release
 
-- The first public release is 3.0.0 (it follows the discontinued line 1.x–2.0.0, whose changes are not listed); development started at 0.1.0, and the version is already set to 3.0.0. Until 3.0.0 is released, worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
+- The first public release is 1.0.0; development started at 0.1.0, and the version is already set to 1.0.0. An earlier, unpublished line up to 2.0.0 was discontinued; it is not carried over and not listed. Until 1.0.0 is released, worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
 - Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z`.
 - License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The author attribution reads the same in the README, the "About" tab and `ADDITIONAL-TERMS.md`; when changing it, update all three.
 

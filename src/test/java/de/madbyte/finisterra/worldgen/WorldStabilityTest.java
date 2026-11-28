@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Worlds keep generating the same terrain once released (AGENTS.md). This pins the island shape, the coastal profile,
  * the biome layout with its cave spots and climate, the stronghold, the spawn candidates and the structure planner,
- * built from vanilla's biome list on a synthetic terrain. Until 3.0.0 the values are re-recorded with every intended
+ * built from vanilla's biome list on a synthetic terrain. Until 1.0.0 the values are re-recorded with every intended
  * change; from then on only behind a new worldgen version.
  */
 class WorldStabilityTest {

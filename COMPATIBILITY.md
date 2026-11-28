@@ -21,14 +21,17 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
 | **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |
 | **Nature's Compass** and similar | Work, but do not know about wrapping: the distance shown may be the long way round. |
-| **Chunk pre-generators** (e.g. Chunky, Chunksmith) | Use a square with a radius of half the world size (see below). In a new singleplayer world, Chunksmith pre-generates only the world and 8 chunks beyond its edge. |
+| **[Chunksmith](https://github.com/Kishku7/Chunksmith)** | Recommended for singleplayer. Finisterra adapts its pre-generation on entering a new world: it covers exactly the world and 8 chunks beyond its edge, without any setup. |
+| **Other chunk pre-generators** (e.g. Chunky) | Use a square with a radius of half the world size (see below). |
 | **Random teleport** plugins | Use a radius within the island. |
 
-A world keeps the biome mods it was created with: mods installed later do not change it. If a mod it was created with is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones.
+A world keeps the TerraBlender and Biolith biome mods it was created with: mods installed later do not change it. If one of them is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones. Mods that add their biomes to vanilla's own biome list are read anew on every start: adding or removing one changes the biomes of new chunks without a warning.
 
 ## Pre-generating the world
 
-The world is a square centred on 0/0; `/finisterra info` shows its size in chunks. With Chunky:
+In singleplayer, the easiest way is [Chunksmith](https://github.com/Kishku7/Chunksmith): when you first enter a new world, it pre-generates the whole world and 8 chunks beyond its edge, nothing to set up.
+
+For other pre-generators: the world is a square centred on 0/0; `/finisterra info` shows its size in chunks. With Chunky:
 
 ```
 /chunky center 0 0
