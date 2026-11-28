@@ -15,7 +15,7 @@ public final class DefaultBiomeRules {
 
 	private static final List<String> REQUIRED = List.of(
 			"plains", "forest", "dark_forest", "taiga", "snowy_plains", "desert", "savanna", "jungle", "badlands", "cherry_grove",
-			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves", "warm_ocean");
+			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves");
 
 	/**
 	 * Drawn by weight for the room the island has, together with mod biomes. Swamps need lowland, and raising the erosion
@@ -32,7 +32,7 @@ public final class DefaultBiomeRules {
 			"stony_peaks", "frozen_peaks", "jagged_peaks",
 			// Ice spikes also form within snowy plains; a cell of their own covers three times their share.
 			"ice_spikes", "sunflower_plains", "old_growth_pine_taiga", "windswept_hills", "windswept_forest", "windswept_gravelly_hills",
-			"windswept_savanna", "ocean", "cold_ocean", "lukewarm_ocean", "deep_ocean", "deep_cold_ocean", "deep_lukewarm_ocean",
+			"windswept_savanna", "ocean", "cold_ocean", "lukewarm_ocean", "warm_ocean", "deep_ocean", "deep_cold_ocean", "deep_lukewarm_ocean",
 			"deep_frozen_ocean", "river", "frozen_river", "beach", "snowy_beach", "stony_shore");
 
 	/** Biomes that make the terrain rugged are rare; biomes for visual variety a little more frequent. */
