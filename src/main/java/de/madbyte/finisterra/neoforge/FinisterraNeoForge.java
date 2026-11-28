@@ -42,7 +42,9 @@ public final class FinisterraNeoForge {
 
 	private static void register(RegisterEvent event) {
 		event.register(Registries.BIOME_SOURCE, FiniteBiomeSource.ID, () -> FiniteBiomeSource.CODEC);
-		//? if >=26.1
+		//? if >=26.1 {
 		event.register(Registries.TICKET_TYPE, BorderChunkPreloader.TICKET_ID, () -> BorderChunkPreloader.TICKET);
+		event.register(Registries.TICKET_TYPE, BorderChunkPreloader.SIMULATION_TICKET_ID, () -> BorderChunkPreloader.SIMULATION_TICKET);
+		//?}
 	}
 }

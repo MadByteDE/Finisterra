@@ -21,8 +21,10 @@ public final class FinisterraFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, FiniteBiomeSource.ID, FiniteBiomeSource.CODEC);
-		//? if >=26.1
+		//? if >=26.1 {
 		Registry.register(BuiltInRegistries.TICKET_TYPE, BorderChunkPreloader.TICKET_ID, BorderChunkPreloader.TICKET);
+		Registry.register(BuiltInRegistries.TICKET_TYPE, BorderChunkPreloader.SIMULATION_TICKET_ID, BorderChunkPreloader.SIMULATION_TICKET);
+		//?}
 		FabricPlatform.registerAttachments();
 		ServerLifecycleEvents.SERVER_STARTED.register(Finisterra::onServerStarted);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Finisterra.onPlayerJoin(handler.getPlayer(), server));
