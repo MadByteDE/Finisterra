@@ -1,5 +1,6 @@
 package de.madbyte.finisterra;
 
+import de.madbyte.finisterra.compat.LookupBiomeRegistry;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
@@ -61,7 +62,6 @@ import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
 //?} else {
 /*import de.madbyte.finisterra.compat.BiomeMods;
-import de.madbyte.finisterra.legacy.LookupBiomeRegistry;
 import de.madbyte.finisterra.legacy.ReferenceVisitor;
 import de.madbyte.finisterra.legacy.SurfaceProbe;
 import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
@@ -173,10 +173,10 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The biome registry behind a lookup, for mod APIs that ask for it; on 1.21.1 a view of the lookup, which is no registry there. */
-	public static @Nullable Registry<Biome> biomeRegistry(HolderGetter<Biome> biomes) {
+	/** The biome registry behind a lookup, for mod APIs that ask for it; a view of the lookup where it is no registry. */
+	public static Registry<Biome> biomeRegistry(HolderGetter<Biome> biomes) {
 		//? if >=26.1 {
-		return biomes instanceof Registry<Biome> registry ? registry : null;
+		return biomes instanceof Registry<Biome> registry ? registry : new LookupBiomeRegistry(biomes);
 		//?} else {
 		/*return new LookupBiomeRegistry(biomes);
 		*///?}
