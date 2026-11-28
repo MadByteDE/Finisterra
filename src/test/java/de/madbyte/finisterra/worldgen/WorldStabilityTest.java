@@ -44,12 +44,12 @@ class WorldStabilityTest {
 	/** One set per Minecraft version, as 1.21.1 lacks newer biomes. */
 	//? if >=26.1 {
 	private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", 4399893658669925012L, "default -5784341478279296692", 7428526749666145175L,
-			"small 12345", -3825019267793362506L, "small -5784341478279296692", -651495540878915890L);
+			"default 12345", -1614494388786648100L, "default -5784341478279296692", -3332052681423482954L,
+			"small 12345", -2326263787516994019L, "small -5784341478279296692", -8852693988870539966L);
 	//?} else {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", -3071863324919778491L, "default -5784341478279296692", -1727703415533776109L,
-			"small 12345", 3844007610302273970L, "small -5784341478279296692", 4635700867002689647L);
+			"default 12345", -7012624892535766464L, "default -5784341478279296692", 1372930162108612603L,
+			"small 12345", -2662262024940689797L, "small -5784341478279296692", -2509602553735019990L);
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,

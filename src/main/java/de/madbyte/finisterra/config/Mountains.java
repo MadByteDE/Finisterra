@@ -7,11 +7,11 @@ import com.mojang.serialization.Codec;
  * vanilla's terrain follows from mountains (low) to flat land (high).
  */
 public enum Mountains {
-	FEWEST(0.2F),
-	FEWER(0.1F),
-	NORMAL(0.0F),
-	MORE(-0.1F),
-	MOST(-0.2F);
+	FEWEST(0.225F),
+	FEWER(0.125F),
+	NORMAL(0.025F),
+	MORE(-0.075F),
+	MOST(-0.175F);
 
 	public static final Codec<Mountains> CODEC = SettingsCodecs.enumCodec(Mountains.class);
 
