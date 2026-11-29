@@ -55,33 +55,40 @@ public final class FiniteNoiseSettings {
 				ClimateParameter.EROSION, router.erosion(),
 				ClimateParameter.WEIRDNESS, router.ridges()),
 				OffsetProbe.of(router.finalDensity()));
-		ReplaceReferences rule = new ReplaceReferences();
-		rule.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.PROFILE, layouts, terrain));
-		rule.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, Role.PROFILE, layouts, terrain));
-		rule.replace(Set.of(DensityKeys.RIDGES), original -> climate(original, ClimateParameter.WEIRDNESS, Role.PROFILE, layouts, terrain));
+		Climates climates = new Climates(layouts, terrain);
+		// The rule for the whole router: the island's profile, plus the land rise for height and factor (added below).
+		ReplaceReferences rule = ReplaceReferences.of(climates.continentalness(Role.PROFILE), climates.erosion(Role.PROFILE),
+				climates.weirdness(Role.PROFILE));
 		// Height and factor at the shoreline and inland, for the land rise; the shore keeps the profile's erosion.
-		ReplaceReferences shore = new ReplaceReferences();
-		shore.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.SHORE, layouts, terrain));
-		shore.replace(DensityKeys.EROSION, rule::rewrite);
-		shore.replace(Set.of(DensityKeys.RIDGES), rule::rewrite);
-		ReplaceReferences inland = new ReplaceReferences();
-		inland.replace(DensityKeys.CONTINENTS, original -> climate(withLandBias(original), ClimateParameter.CONTINENTALNESS, Role.INLAND, layouts, terrain));
-		inland.replace(DensityKeys.EROSION, original -> climate(original, ClimateParameter.EROSION, Role.INLAND, layouts, terrain));
-		inland.replace(Set.of(DensityKeys.RIDGES), rule::rewrite);
-		DensityFunction rise = climate(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.RISE, layouts, terrain);
-		RiseBlend blend = (original, atShore) -> VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F,
-				DensityFunctions.lerp(rise, atShore.apply(shore.rewrite(body(original))), inland.rewrite(body(original))), rule.rewrite(body(original))));
+		ReplaceReferences shore = ReplaceReferences.of(climates.continentalness(Role.SHORE), rule::rewrite, rule::rewrite);
+		ReplaceReferences inland = ReplaceReferences.of(climates.continentalness(Role.INLAND), climates.erosion(Role.INLAND), rule::rewrite);
+		DensityFunction rise = climates.of(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.RISE);
+		RiseBlend blend = riseBlend(rise, rule, shore, inland);
 		rule.replace(DensityKeys.OFFSET, original -> blend.of(original, UnaryOperator.identity()));
 		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
 		DensityFunction shoreContinents = shore.rewrite(continents);
-		rule.replace(DensityKeys.FACTOR, original -> CoastalFactorFloor.apply(PeakFactorFloor.apply(
-				blend.of(original, factor -> CoastalFactorFloor.apply(factor, shoreContinents)), rule.rewrite(router.erosion())), rule.rewrite(continents)));
+		rule.replace(DensityKeys.FACTOR, original -> {
+			DensityFunction blended = blend.of(original, factor -> CoastalFactorFloor.apply(factor, shoreContinents));
+			DensityFunction withPeakFloor = PeakFactorFloor.apply(blended, rule.rewrite(router.erosion()));
+			return CoastalFactorFloor.apply(withPeakFloor, rule.rewrite(continents));
+		});
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
 				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain),
 				finalDensity -> CaveRoof.apply(finalDensity, router.depth()),
 				exclusion -> VersionCompat.withDryCaveSpots(exclusion, layouts, terrain));
+	}
+
+	/** Over the land rise between its shoreline and inland values; elsewhere as the rule for the whole router has it. */
+	private static RiseBlend riseBlend(DensityFunction rise, ReplaceReferences rule, ReplaceReferences shore, ReplaceReferences inland) {
+		return (original, atShore) -> {
+			DensityFunction body = body(original);
+			DensityFunction atShoreline = atShore.apply(shore.rewrite(body));
+			DensityFunction atInland = inland.rewrite(body);
+			DensityFunction overRise = DensityFunctions.lerp(rise, atShoreline, atInland);
+			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, rule.rewrite(body)));
+		};
 	}
 
 	/**
@@ -109,10 +116,23 @@ public final class FiniteNoiseSettings {
 		return DensityFunctions.add(continentalness, DensityFunctions.constant(LAND_BIAS));
 	}
 
-	/** Shared by all users of the reference, one value per column. */
-	private static DensityFunction climate(DensityFunction input, ClimateParameter parameter, Role role, LayoutProvider layouts,
-			VanillaTerrain terrain) {
-		return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
+	/** The island's climate functions; each is shared by all users of the reference it replaces, one value per column. */
+	private record Climates(LayoutProvider layouts, VanillaTerrain terrain) {
+		DensityFunction of(DensityFunction input, ClimateParameter parameter, Role role) {
+			return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
+		}
+
+		Replacement continentalness(Role role) {
+			return original -> of(withLandBias(original), ClimateParameter.CONTINENTALNESS, role);
+		}
+
+		Replacement erosion(Role role) {
+			return original -> of(original, ClimateParameter.EROSION, role);
+		}
+
+		Replacement weirdness(Role role) {
+			return original -> of(original, ClimateParameter.WEIRDNESS, role);
+		}
 	}
 
 	/** The function behind a registry reference. */
@@ -127,6 +147,15 @@ public final class FiniteNoiseSettings {
 	private static final class ReplaceReferences {
 		private final Map<ResourceKey<DensityFunction>, Replacement> replacements = new HashMap<>();
 		private final Map<ResourceKey<DensityFunction>, DensityFunction> created = new HashMap<>();
+
+		/** Replaces the references to continentalness, erosion and weirdness. */
+		static ReplaceReferences of(Replacement continentalness, Replacement erosion, Replacement weirdness) {
+			ReplaceReferences rule = new ReplaceReferences();
+			rule.replace(DensityKeys.CONTINENTS, continentalness);
+			rule.replace(DensityKeys.EROSION, erosion);
+			rule.replace(Set.of(DensityKeys.RIDGES), weirdness);
+			return rule;
+		}
 
 		void replace(Set<ResourceKey<DensityFunction>> keys, Replacement replacement) {
 			keys.forEach(key -> replacements.put(key, replacement));
