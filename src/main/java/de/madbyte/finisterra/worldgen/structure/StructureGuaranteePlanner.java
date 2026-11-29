@@ -142,7 +142,7 @@ public final class StructureGuaranteePlanner {
 			outcomes.add(planned.outcome());
 			if (planned.changesVanilla()) {
 				List<ChunkPos> starts = planned.starts().stream().map(spot -> new ChunkPos(spot.chunkX(), spot.chunkZ())).toList();
-				GuaranteedPlacement guaranteedPlacement = new GuaranteedPlacement(VersionCompat.locateOffset(placement), starts);
+				GuaranteedPlacement guaranteedPlacement = new GuaranteedPlacement(id, VersionCompat.locateOffset(placement), starts);
 				Holder<StructureSet> replacement = Holder.direct(new StructureSet(set.value().structures(), guaranteedPlacement));
 				result.set(result.indexOf(set), replacement);
 				replacements.put(key, replacement);

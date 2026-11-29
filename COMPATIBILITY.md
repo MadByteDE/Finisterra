@@ -16,6 +16,8 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **Turbo for Distant Horizons** | Incompatible: its distant terrain lacks the island. Set `enabled = false` or exclude `minecraft:overworld` in `config/dhturbo-common.toml`. |
 | **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing). |
 | **C2ME** | Works. |
+| **FerriteCore** | Works. |
+| **ModernFix** | Works from Finisterra 1.0.1. Before, `/locate` could miss guaranteed structures; set `mixin.perf.cache_strongholds=false` in `config/modernfix-mixins.properties`. |
 | **Map, minimap and locator mods** (e.g. Nature's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
 | **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). |
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |

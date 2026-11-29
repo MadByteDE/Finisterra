@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.worldgen.structure;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -20,9 +21,14 @@ public final class GuaranteedPlacement extends ConcentricRingsStructurePlacement
 	private final List<ChunkPos> starts;
 	private final Set<ChunkPos> startSet;
 
-	/** @param locateOffset of the replaced placement, so that {@code /locate} points to the same block within the chunk */
-	public GuaranteedPlacement(Vec3i locateOffset, List<ChunkPos> starts) {
-		super(locateOffset, FrequencyReductionMethod.DEFAULT, 1.0F, 0, Optional.empty(), 0, 0, Math.max(1, starts.size()), HolderSet.empty());
+	/**
+	 * @param setId        the structure set, which with the starts makes the salt: caches of ring positions key them by the
+	 *                     placement's encoding, and vanilla uses the salt only for frequencies below 1
+	 * @param locateOffset of the replaced placement, so that {@code /locate} points to the same block within the chunk
+	 */
+	public GuaranteedPlacement(String setId, Vec3i locateOffset, List<ChunkPos> starts) {
+		super(locateOffset, FrequencyReductionMethod.DEFAULT, 1.0F, Objects.hash(setId, starts) & Integer.MAX_VALUE, Optional.empty(), 0, 0,
+				Math.max(1, starts.size()), HolderSet.empty());
 		this.starts = List.copyOf(starts);
 		this.startSet = Set.copyOf(starts);
 	}
