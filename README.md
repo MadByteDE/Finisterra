@@ -62,7 +62,7 @@ All settings, the server config and the commands (`/finisterra info`, `/finister
 
 - **Biome mods:** Biomes O' Plenty, Nyctophobia and other TerraBlender mods are supported, and so are Biolith mods such as Terrestria and Promenade. Biome mods that add their biomes through Lithostitched (e.g. Regions Unexplored) do not appear on the island.
 - **Structure mods** work; their structures are not guaranteed unless a data pack adds them.
-- **Pre-generating:** [Chunksmith](https://github.com/Kishku7/Chunksmith) pre-generates exactly the world when you first enter it, without any setup; Chunky works with a square radius.
+- **Pre-generating:** [Chunksmith](https://modrinth.com/mod/chunksmith) pre-generates exactly the world when you first enter it, without any setup; Chunky works with a square radius.
 - **Distant Horizons** and other LOD mods work, but show open ocean beyond the edge.
 - **Not compatible:** Tectonic and other mods that replace the overworld terrain, Turbo for Distant Horizons, Fast Noise on 26.3.
 - **Not supported:** Terralith and other projects of Stardust Labs, whose license does not allow their works to be used in AI-assisted projects such as this one.

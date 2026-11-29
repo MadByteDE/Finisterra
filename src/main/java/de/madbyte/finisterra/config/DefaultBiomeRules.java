@@ -56,13 +56,14 @@ public final class DefaultBiomeRules {
 	private static final List<String> RARE_MOD_BIOMES = List.of("biomesoplenty:tropics", "biomesoplenty:origin_valley",
 			"biomesoplenty:wintry_origin_valley");
 	/**
-	 * Biomes O' Plenty by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. Their sum
-	 * stays near that of the default weight, so the mod keeps its share of the island.
+	 * Biomes O' Plenty by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. The two
+	 * rarest steps are raised a little, as an island has far less room than a normal world. Their sum stays near that of
+	 * the default weight, so the mod keeps its share of the island.
 	 */
 	private static final Map<String, Integer> MOD_WEIGHTS = biomesOPlenty(Map.of(
-			3, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
+			5, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
 					"bog", "moor"),
-			5, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "volcano", "floodplain", "bayou"),
+			7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "volcano", "floodplain", "bayou"),
 			8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
 					"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs"),
 			15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",

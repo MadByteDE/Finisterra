@@ -15,7 +15,7 @@ final class GuaranteedTargets {
 	/** Fewest island cells per biome for {@link #MIN_STANDARD}, as with the highest biome variety. */
 	private static final double MIN_CELLS_PER_BIOME = 2.0;
 	/** Standard biomes up to this weight count as rare; one of them, chosen evenly, gets a place on every island that has room. */
-	private static final int RARE_WEIGHT = 5;
+	private static final int RARE_WEIGHT = 7;
 
 	private GuaranteedTargets() {
 	}
