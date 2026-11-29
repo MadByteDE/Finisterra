@@ -15,7 +15,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.ClickEvent;
@@ -26,7 +25,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -50,8 +48,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.util.Prediction;
-import net.minecraft.util.Unit;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
@@ -70,7 +66,6 @@ import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.phys.AABB;
 *///?}
 
@@ -135,32 +130,6 @@ public final class VersionCompat {
 		return new ClickEvent.SuggestCommand(command);
 		//?} else {
 		/*return new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command);
-		*///?}
-	}
-
-	public static void makeUnbreakable(ItemStack stack) {
-		//? if >=26.1 {
-		stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
-		//?} else {
-		/*stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-		*///?}
-	}
-
-	/** From the inventory, the crafting grid included. */
-	public static void clearItems(ServerPlayer player, Predicate<ItemStack> items) {
-		//? if >=26.1 {
-		player.getInventory().clearOrCountMatchingItems(items, false, Integer.MAX_VALUE, player.inventoryMenu.getCraftSlots());
-		//?} else {
-		/*player.getInventory().clearOrCountMatchingItems(items, Integer.MAX_VALUE, player.inventoryMenu.getCraftSlots());
-		*///?}
-	}
-
-	/** In front of the player, decided by the server alone. */
-	public static void drop(ServerPlayer player, ItemStack stack) {
-		//? if >=26.1 {
-		player.drop(stack, false, Prediction.SERVER_ONLY);
-		//?} else {
-		/*player.drop(stack, false, false);
 		*///?}
 	}
 

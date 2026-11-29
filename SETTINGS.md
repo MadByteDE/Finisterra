@@ -77,4 +77,3 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | `/finisterra info` | Island, wrapping, guarantees, biome mods and warnings (missing biomes, structures or mods, replaced terrain, config corrections). |
 | `/finisterra biomes` | Estimated share of the island per biome; click a biome to locate it. |
 | `/finisterra wrapping [on\|off]` | Shows or (operators) switches wrapping. |
-| `/finisterra devmode on\|off` | Gives operators an elytra, rockets, night vision and dolphin's grace for exploring, or takes them away. |

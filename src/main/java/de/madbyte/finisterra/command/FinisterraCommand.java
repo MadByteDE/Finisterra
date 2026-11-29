@@ -2,7 +2,6 @@ package de.madbyte.finisterra.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import de.madbyte.finisterra.ChatMessages;
 import de.madbyte.finisterra.ServerTexts;
@@ -16,11 +15,10 @@ import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 
 /**
- * {@code /finisterra info} shows the settings of the world, {@code biomes} its biome shares, {@code wrapping [on|off]}
- * shows or switches wrapping, and {@code devmode on|off} equips operators for exploring.
+ * {@code /finisterra info} shows the settings of the world, {@code biomes} its biome shares, and {@code wrapping [on|off]}
+ * shows or switches wrapping.
  */
 public final class FinisterraCommand {
 	private FinisterraCommand() {
@@ -33,10 +31,7 @@ public final class FinisterraCommand {
 				.then(Commands.literal("wrapping")
 						.executes(FinisterraCommand::wrapping)
 						.then(Commands.literal("on").requires(VersionCompat.gamemasters()).executes(context -> setWrapping(context, true)))
-						.then(Commands.literal("off").requires(VersionCompat.gamemasters()).executes(context -> setWrapping(context, false))))
-				.then(Commands.literal("devmode").requires(VersionCompat.gamemasters())
-						.then(Commands.literal("on").executes(context -> setDevMode(context, true)))
-						.then(Commands.literal("off").executes(context -> setDevMode(context, false)))));
+						.then(Commands.literal("off").requires(VersionCompat.gamemasters()).executes(context -> setWrapping(context, false)))));
 	}
 
 	private static int wrapping(CommandContext<CommandSourceStack> context) {
@@ -54,17 +49,6 @@ public final class FinisterraCommand {
 			return notFinite(context.getSource());
 		}
 		sendSuccess(context.getSource(), ServerTexts.translatable("commands.finisterra.wrapping." + (enable ? "enabled" : "disabled")), true);
-		return 1;
-	}
-
-	private static int setDevMode(CommandContext<CommandSourceStack> context, boolean enable) throws CommandSyntaxException {
-		ServerPlayer player = context.getSource().getPlayerOrException();
-		if (enable) {
-			DevMode.enable(player);
-		} else {
-			DevMode.disable(player);
-		}
-		sendSuccess(context.getSource(), ServerTexts.translatable("commands.finisterra.devmode." + (enable ? "on" : "off")), false);
 		return 1;
 	}
 

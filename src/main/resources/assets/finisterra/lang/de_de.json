@@ -34,8 +34,6 @@
 	"commands.finisterra.wrapping.status.off": "Wrapping ist aus",
 	"commands.finisterra.wrapping.enabled": "Wrapping eingeschaltet",
 	"commands.finisterra.wrapping.disabled": "Wrapping ausgeschaltet, der Ozean hinter dem Rand geht jetzt endlos weiter",
-	"commands.finisterra.devmode.on": "Dev-Modus an: Elytra, Raketen, Nachtsicht und Gunst des Delfins",
-	"commands.finisterra.devmode.off": "Dev-Modus aus: Dev-Gegenstände und Effekte entfernt",
 	"finisterra.required_biomes.missing": "Die Insel hat kein passendes Gelände für diese Pflicht-Biome, sie fehlen deshalb möglicherweise: %s",
 	"finisterra.screen.title": "Endliche Insel",
 	"finisterra.screen.category.world": "Welt",

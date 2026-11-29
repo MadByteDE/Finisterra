@@ -27,7 +27,6 @@
 - `info` (`InfoReport`): island size and roundness (details on hover), wrapping (click suggests switching it); biomes guaranteed and placed (click runs `biomes`); structure sets guaranteed and starts added (from the outcomes the planner leaves in `StructureGuaranteeAccess`). The biome regions line names the mods of the biomes in the regions (`FiniteBiomeSource`), not the namespaces of the region ids, which are Biolith's for every Biolith mod. With a single biome, the biome line names it. Warnings last: an ignored single biome, required biomes that did not fit or found no terrain, structure sets without an enabled biome or without a place, climate functions the terrain does not reach (`FiniteNoiseSettings.unreplacedClimate`, e.g. another mod replaced the terrain), no land biome enabled, config corrections.
 - `biomes` (`BiomeReport`): the biomes of the island by `BiomeClimateGroup` (vanilla biomes by name, others "Other"), sorted by estimated share; as many per line as fit into the chat's default width (estimated glyph widths, `ChatLines.width`), the rest on hover of "+n". Click puts `/locate biome` into the chat field.
 - `wrapping [on|off]`: shows the wrap state; operators switch it (`WorldWrap.setByOperator`, also sets the world border).
-- `devmode on|off` (operators): unbreakable elytra, two stacks of rockets, night vision and dolphin's grace; the items carry a custom data mark, so `off` removes them again.
 
 ## Notices
 

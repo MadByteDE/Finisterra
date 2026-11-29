@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **`/finisterra devmode`:** spectator mode does the job better.
+
+### Fixed
+
+- **Weight slider:** it now has a step at 7, the default weight of several Biomes O' Plenty biomes, so moving it no longer skips that value.
+
 ## 1.0.0
 
 The first public release, for Minecraft 26.3 and 1.21.1, each on Fabric (and Quilt) and NeoForge.

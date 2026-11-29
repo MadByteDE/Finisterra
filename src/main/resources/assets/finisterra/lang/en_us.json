@@ -34,8 +34,6 @@
 	"commands.finisterra.wrapping.status.off": "Wrapping is off",
 	"commands.finisterra.wrapping.enabled": "Wrapping switched on",
 	"commands.finisterra.wrapping.disabled": "Wrapping switched off, the ocean beyond the edge now goes on without end",
-	"commands.finisterra.devmode.on": "Dev mode on: elytra, rockets, night vision and dolphin's grace",
-	"commands.finisterra.devmode.off": "Dev mode off: dev items and effects removed",
 	"finisterra.required_biomes.missing": "The island has no fitting terrain for these required biomes, so they may be missing: %s",
 	"finisterra.screen.title": "Finite Island",
 	"finisterra.screen.category.world": "World",
