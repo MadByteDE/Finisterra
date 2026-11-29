@@ -4,7 +4,6 @@ import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
 
 import de.madbyte.finisterra.client.screen.ScreenOptions.Label;
 import de.madbyte.finisterra.config.BiomeCatalog;
-import de.madbyte.finisterra.config.BiomeKind;
 import de.madbyte.finisterra.config.BiomeProfile;
 import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.BiomeTableModel;

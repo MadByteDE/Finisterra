@@ -1,6 +1,5 @@
 package de.madbyte.finisterra;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;

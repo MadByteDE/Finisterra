@@ -2,7 +2,6 @@ package de.madbyte.finisterra.worldgen.density;
 
 import com.mojang.serialization.MapCodec;
 
-import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 
