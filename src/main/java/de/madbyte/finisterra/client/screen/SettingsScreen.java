@@ -21,12 +21,14 @@ import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
+import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -88,29 +90,36 @@ public final class SettingsScreen {
 	}
 
 	private ConfigCategory worldCategory() {
+		OptionGroup export = OptionGroup.createBuilder().name(Component.translatable(KEY + "export")).option(exportOption()).build();
+		return ConfigCategory.createBuilder()
+				.name(Component.translatable(KEY + "category.world"))
+				.group(islandGroup())
+				.group(gameplayGroup())
+				.group(export)
+				.build();
+	}
+
+	private OptionGroup islandGroup() {
 		SettingsDraft saved = drafts.saved;
 		SettingsDraft defaults = drafts.defaults;
 		islandSize = option("size", defaults.islandChunks, () -> saved.islandChunks, value -> drafts.target.islandChunks = value,
-				option -> IntegerSliderControllerBuilder.create(option)
-						.range(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS).step(ISLAND_SIZE_STEP)
-						.formatValue(value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
+				slider(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS, ISLAND_SIZE_STEP,
+						value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
 		cellSize = option("biome_cell_size", AUTOMATIC_CELL_SIZE, () -> saved.automaticCellSize() ? AUTOMATIC_CELL_SIZE : saved.biomeCellChunks,
 				value -> drafts.target.biomeCellChunks = value == AUTOMATIC_CELL_SIZE ? FiniteWorldSettings.AUTOMATIC : value,
-				option -> IntegerSliderControllerBuilder.create(option).range(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS).step(1)
-						.formatValue(value -> value == AUTOMATIC_CELL_SIZE
-								? Component.translatable(KEY + "biome_cell_size.automatic", pendingCellChunks())
-								: Component.translatable(KEY + "chunks", value)));
-		Mountains[] mountains = Mountains.values();
-		OptionGroup island = OptionGroup.createBuilder()
+				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
+		Option<Integer> margin = option("ocean_margin", defaults.oceanMarginChunks, () -> saved.oceanMarginChunks,
+				value -> drafts.target.oceanMarginChunks = value,
+				slider(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS, 1,
+						value -> Component.translatable(KEY + "chunks", value)));
+		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> saved.islandRoundness,
+				value -> drafts.target.islandRoundness = value,
+				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
+		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
 				.option(islandSize)
-				.option(option("ocean_margin", defaults.oceanMarginChunks, () -> saved.oceanMarginChunks, value -> drafts.target.oceanMarginChunks = value,
-						option -> IntegerSliderControllerBuilder.create(option)
-								.range(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS).step(1)
-								.formatValue(value -> Component.translatable(KEY + "chunks", value))))
-				.option(option("island_roundness", defaults.islandRoundness, () -> saved.islandRoundness, value -> drafts.target.islandRoundness = value,
-						option -> IntegerSliderControllerBuilder.create(option).range(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS).step(ROUNDNESS_STEP)
-								.formatValue(value -> Component.translatable(KEY + "percent", value))))
+				.option(margin)
+				.option(roundness)
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> saved.biomeVariety,
 						value -> drafts.target.biomeVariety = value))
@@ -118,21 +127,42 @@ public final class SettingsScreen {
 						value -> drafts.target.climateLayout = value))
 				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,
 						value -> drafts.target.inlandWater = value))
-				// A slider, as the values have an order.
-				.option(option("mountains", defaults.mountains.ordinal(), () -> saved.mountains.ordinal(),
-						value -> drafts.target.mountains = mountains[value],
-						option -> IntegerSliderControllerBuilder.create(option).range(0, mountains.length - 1).step(1)
-								.formatValue(value -> Component.translatable(KEY + "mountains." + SettingsCodecs.serializedName(mountains[value])))))
+				.option(mountainsOption())
 				.build();
-		OptionGroup gameplay = OptionGroup.createBuilder()
+	}
+
+	private Component cellSizeText(int value) {
+		return value == AUTOMATIC_CELL_SIZE
+				? Component.translatable(KEY + "biome_cell_size.automatic", pendingCellChunks())
+				: Component.translatable(KEY + "chunks", value);
+	}
+
+	/** A slider, as the values have an order. */
+	private Option<Integer> mountainsOption() {
+		Mountains[] mountains = Mountains.values();
+		return option("mountains", drafts.defaults.mountains.ordinal(), () -> drafts.saved.mountains.ordinal(),
+				value -> drafts.target.mountains = mountains[value],
+				slider(0, mountains.length - 1, 1,
+						value -> Component.translatable(KEY + "mountains." + SettingsCodecs.serializedName(mountains[value]))));
+	}
+
+	private OptionGroup gameplayGroup() {
+		SettingsDraft saved = drafts.saved;
+		SettingsDraft defaults = drafts.defaults;
+		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.gameplay"))
-				.option(option("wrapping", defaults.wrapping, () -> saved.wrapping, value -> drafts.target.wrapping = value,
-						option -> BooleanControllerBuilder.create(option).onOffFormatter()))
+				.option(option("wrapping", defaults.wrapping, () -> saved.wrapping, value -> drafts.target.wrapping = value, SettingsScreen::onOff))
 				.option(option("coastal_spawn", defaults.coastalSpawn, () -> saved.coastalSpawn, value -> drafts.target.coastalSpawn = value,
-						option -> BooleanControllerBuilder.create(option).onOffFormatter()))
+						SettingsScreen::onOff))
 				.build();
-		OptionGroup export = OptionGroup.createBuilder().name(Component.translatable(KEY + "export")).option(exportOption()).build();
-		return ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.world")).group(island).group(gameplay).group(export).build();
+	}
+
+	private static Function<Option<Integer>, ControllerBuilder<Integer>> slider(int min, int max, int step, Function<Integer, Component> format) {
+		return option -> IntegerSliderControllerBuilder.create(option).range(min, max).step(step).formatValue(format::apply);
+	}
+
+	private static ControllerBuilder<Boolean> onOff(Option<Boolean> option) {
+		return BooleanControllerBuilder.create(option).onOffFormatter();
 	}
 
 	/**
