@@ -15,6 +15,8 @@ Finisterra is a highly configurable world type for Minecraft 26.3 and 1.21.1 (Fa
 
 > Finisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.
 
+> Version 1.0.0 is a complete rewrite of an earlier version that was never published. The project itself is older than this repository, whose history starts with the rewrite.
+
 ![A Finisterra island from above, with open ocean all around](docs/images/overview_island.jpg)
 
 ## Features
