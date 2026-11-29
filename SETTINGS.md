@@ -56,14 +56,14 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | `mountains` | `normal` | `fewest`, `fewer`, `normal`, `more`, `most` | How much of the island is mountains and how high they rise. With `more` or `most`, lowland biomes such as swamps (and with them witch huts) may be missing; with `fewest`, hill biomes such as cherry groves, especially on small islands. |
 | `wrapping` | true | | Initial wrapping state; switch it later with `/finisterra wrapping`. |
 | `coastal_spawn` | true | | Players start on a beach; `false` leaves the spawn to vanilla and other mods. |
-| `guarantee_structures` | true | | Makes sure the important structures appear at least once, if one of their biomes is enabled. |
+| `guarantee_structures` | true | | Makes sure the important structures appear at least once, if one of their biomes is enabled (`/finisterra info` lists the ones missing). Without buried treasure, shipwrecks contain no treasure maps. |
 | `unguaranteed_structures` | `[]` | list | Structure sets left out of the guarantee, e.g. `minecraft:woodland_mansions`. |
 | `single_biome` | `""` | biome id | Makes all land one biome, e.g. `minecraft:cherry_grove`. Rivers, beaches, oceans, mushroom fields and caves stay as they are; structures of the other biomes cannot appear. |
 | `biomes` | | | Per biome: `enabled`, `tier` (`required`, `standard`, `random`), `weight` (1–100, share relative to the other biomes). |
 
 ## Biomes
 
-- **Tiers:** *Required* biomes always get a place, on the best-suited terrain the island has. *Standard* biomes are drawn by weight for the room the island has, *Random* ones only by a chance of their weight. Neither is forced onto terrain that does not suit it.
+- **Tiers:** *Required* biomes get a place on the best-suited terrain the island has; only if none suits them at all are they missing, and `/finisterra info` says so. *Standard* biomes are drawn by weight for the room the island has, *Random* ones only by a chance of their weight. Neither is forced onto terrain that does not suit it.
 - **Rivers, beaches and deep oceans** form on their own; they can only be disabled.
 - **Weights** set a biome's share relative to the others; mountain biomes and variants such as flower forests may stay below their share.
 - **Mod biomes** default to weight 10 and *Standard*. Biomes O' Plenty has defaults by how common its biomes are in normal worlds; the rarest (e.g. Origin Valley) are *Random* with weight 1.

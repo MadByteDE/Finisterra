@@ -12,17 +12,15 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **Lithostitched** | Works, but biome mods that add their biomes through it (e.g. Regions Unexplored) do not appear on the island. |
 | **Biome Replacer** | Incompatible: no effect on the island. Use the biome tab instead. |
 | **Tectonic** and other mods that replace the overworld terrain | Not supported; `/finisterra info` warns about them. |
-| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. To keep Distant Horizons from generating ocean far beyond the edge, set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the ocean margin (see `/finisterra info`; 92 for the default world with a 16-chunk margin) and back to 0 for normal worlds. For Voxy, pre-generate the world, then run `/voxy import world`. |
+| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the ocean margin, in chunks (92 by default, see `/finisterra info`) and back to 0 for normal worlds. Voxy: pre-generate the world, then run `/voxy import world`. |
 | **Turbo for Distant Horizons** | Incompatible: its distant terrain lacks the island. Set `enabled = false` or exclude `minecraft:overworld` in `config/dhturbo-common.toml`. |
 | **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing). |
 | **C2ME** | Works. |
-| **Map and minimap mods** | Work, but do not wrap. |
+| **Map, minimap and locator mods** (e.g. Nature's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
 | **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). |
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
 | **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |
-| **Nature's Compass** and similar | Work, but do not know about wrapping: the distance shown may be the long way round. |
-| **[Chunksmith](https://modrinth.com/mod/chunksmith)** | Recommended for singleplayer. Finisterra adapts its pre-generation on entering a new world: it covers exactly the world and 8 chunks beyond its edge, without any setup. |
-| **Other chunk pre-generators** (e.g. Chunky) | Use a square with a radius of half the world size (see below). |
+| **Chunk pre-generators** ([Chunksmith](https://modrinth.com/mod/chunksmith), Chunky, …) | Work; Chunksmith is recommended for singleplayer. See [Pre-generating the world](#pre-generating-the-world). |
 | **Random teleport** plugins | Use a radius within the island. |
 
 A world keeps the TerraBlender and Biolith biome mods it was created with: mods installed later do not change it. If one of them is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones. Mods that add their biomes to vanilla's own biome list are read anew on every start: adding or removing one changes the biomes of new chunks without a warning.

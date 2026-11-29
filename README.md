@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/MadByteDE/Finisterra)](https://github.com/MadByteDE/Finisterra/releases)
 -->
 
-Finisterra is a highly configurable world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge). It generates a finite island world: one island with everything that matters in a normal world, from the key biomes to the important structures, surrounded by ocean. The world wraps around, so sailing off one edge brings you back on the other. No more endless worlds where the next village is always one more hour away.
+Finisterra is a world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge) that generates a finite island world: one island of 48 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. Biome mods that use TerraBlender or Biolith add their biomes to the island. The Nether and the End stay vanilla.
 
 > Finisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.
 
@@ -19,68 +19,30 @@ Finisterra is a highly configurable world type for Minecraft 26.3 and 1.21.1 (Fa
 
 ![A Finisterra island from above, with open ocean all around](docs/images/overview_island.jpg)
 
-## Features
-
-- **A real island:** 48 to 512 chunks across, surrounded by open ocean, with a natural outline, gentle coasts and small islands offshore.
-- **Wrapping:** cross an edge and you reappear on the opposite side, with your boat, mount and items. A faint curtain of particles shows where the edge is. Can be switched off at any time.
-- **Island worldgen:**
-  - more and higher or fewer and lower mountains
-  - climate at random or by layout, e.g. cold north and warm south
-  - more or fewer lakes and rivers
-  - more or fewer biomes
-  - biome control: switch off, weight or require every biome, pick a profile such as *Frost island* or *Wasteland*, or turn the whole island into a single biome
-- **The biomes that matter:** by default, the biomes most important for play (e.g. jungle, badlands, cherry grove, mushroom fields, deep dark) appear at least once, many others as room allows, each where the terrain suits it.
-- **Guaranteed structures:** all the important Minecraft structures appear at least once, even on small islands.
-- **Biome mods:** Biomes O' Plenty and other TerraBlender mods, as well as Biolith mods such as Terrestria and Promenade, add their biomes to the island.
-- **Spawn on a beach:** players start at the coast, as if washed ashore.
-- **Nether and stronghold within the world:** Nether portals lead back onto the island, and the single stronghold lies inside the world, under land or the sea.
-
-## Requirements
-
-- Minecraft 26.3 or 1.21.1
-- Fabric (or Quilt) with Fabric API, or NeoForge
-- Optional, for the settings screen: [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl). Without it, the settings come from `config/finisterra.json`.
-
-There is one jar per loader and Minecraft version. A world generates the same on both loaders; between 26.3 and 1.21.1, the same seed gives a different biome layout.
-
-The mod is required on the server; on the client only for the settings screen. Players without the mod can join and wrap around the world.
-
 ## Usage
 
-### Singleplayer
+- Requires Fabric (or Quilt) with Fabric API, or NeoForge. [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) is optional, for the settings screen.
+- Required on the server only; players without the mod can join.
+- **Singleplayer:** set **World Type** to **Finite Island**, then **Customize**.
+- **Dedicated server:** `level-type=finisterra\:finite_island` in `server.properties`; settings in `config/finisterra.json`, read when a new world is created.
 
-1. Create a new world and set **World Type** to **Finite Island**.
-2. Click **Customize** to change the island, climate, biomes and structures.
+## Documentation
 
-### Dedicated server
-
-1. In `server.properties`, set `level-type=finisterra\:finite_island`.
-2. Start the server once. It creates `config/finisterra.json` with the defaults.
-3. Edit the file, then delete the world folder. The file is only read when a new world is created.
-
-All settings, the server config and the commands (`/finisterra info`, `/finisterra biomes`, `/finisterra wrapping`): [SETTINGS.md](SETTINGS.md).
-
-## Compatibility
-
-- **Biome mods:** Biomes O' Plenty, Nyctophobia and other TerraBlender mods are supported, and so are Biolith mods such as Terrestria and Promenade. Biome mods that add their biomes through Lithostitched (e.g. Regions Unexplored) do not appear on the island.
-- **Structure mods** work; their structures are not guaranteed unless a data pack adds them.
-- **Pre-generating:** [Chunksmith](https://modrinth.com/mod/chunksmith) pre-generates exactly the world when you first enter it, without any setup; Chunky works with a square radius.
-- **Distant Horizons** and other LOD mods work, but show open ocean beyond the edge.
-- **Not compatible:** Tectonic and other mods that replace the overworld terrain, Turbo for Distant Horizons, Fast Noise on 26.3.
-- **Not supported:** Terralith and other projects of Stardust Labs, whose license does not allow their works to be used in AI-assisted projects such as this one.
-
-Full list, pre-generating the world and notes for mod authors: [COMPATIBILITY.md](COMPATIBILITY.md).
-
-## Limitations
-
-- You cannot see across the edge, and the world briefly reloads when you cross it.
-- A required biome whose terrain the island lacks gets the best spot there is; if none fits, it is missing, and `/finisterra info` says so.
-- A guaranteed structure needs one of its biomes enabled (`/finisterra info` lists missing ones). Without buried treasure, shipwrecks contain no treasure maps.
-- The Nether and the End are vanilla, and the Nether is not limited in size.
+| File | Content |
+|---|---|
+| [SETTINGS.md](SETTINGS.md) | All settings, the server config and the commands |
+| [COMPATIBILITY.md](COMPATIBILITY.md) | Other mods, pre-generating the world, notes for mod and data pack authors |
+| [CHANGELOG.md](CHANGELOG.md) | Changes per version |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Bug reports and pull requests |
+| [AGENTS.md](AGENTS.md) | Development reference: architecture, rules, detailed docs in `docs/agents/` |
 
 ## Building
 
-Requires a Java 25 JDK. `./build-release.sh` builds and tests the mod and puts the jars into `dist/`.
+Requires a Java 25 JDK. One source tree builds every Minecraft version and loader with [Stonecutter](https://codeberg.org/stonecutter/stonecutter) (projects such as `26.3-fabric` or `1.21.1-neoforge`):
+
+- `./gradlew build` builds all jars and runs the tests.
+- `./gradlew :26.3-fabric:runClient` (or `runServer`, other projects) starts a dev run.
+- `./build-release.sh` builds the release jars with their checksums into `dist/`.
 
 ## Credits
 
