@@ -22,6 +22,15 @@ repositories {
 			includeGroup("maven.modrinth")
 		}
 	}
+	// YACL's JSON parsers for the 1.21.1 dev runs, see build.fabric.gradle.kts.
+	exclusiveContent {
+		forRepository {
+			maven("https://maven.quiltmc.org/repository/release/") { name = "Quilt" }
+		}
+		filter {
+			includeGroup("org.quiltmc.parsers")
+		}
+	}
 }
 
 configure<JavaPluginExtension> {

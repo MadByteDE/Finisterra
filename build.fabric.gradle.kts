@@ -51,6 +51,11 @@ dependencies {
 	// Optional: without it the settings screen is off.
 	modCompileOnly("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
 	modLocalRuntime("maven.modrinth:yacl:${sc.properties["deps.yacl"]}")
+	// YACL nests its JSON parsers, which the remapped jar no longer declares (1.21.1).
+	if (legacy) {
+		localRuntime("org.quiltmc.parsers:json:0.2.1")
+		localRuntime("org.quiltmc.parsers:gson:0.2.1")
+	}
 
 	// Minecraft brings JSpecify's annotations from 26.1 on.
 	if (legacy) {
