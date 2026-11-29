@@ -137,31 +137,11 @@ public final class StructureGuaranteePlanner {
 				outcomes.add(new Outcome(id, false, 0, 0, false, 0));
 				continue;
 			}
-			List<Spot> vanillaStarts = vanillaStarts(placement);
-			Set<Holder<Biome>> setBiomes = biomesOf(set.value());
-			Predicate<Spot> counts = underLand.contains(key) ? this::isUnderLand : spot -> true;
-			// Both checks are expensive and asked again by the fallback and the limit, so their results are kept per set.
-			Map<Spot, Boolean> fitsBiome = new HashMap<>();
-			Map<Spot, Boolean> generated = new HashMap<>();
-			Predicate<Spot> mightGenerate = spot -> counts.test(spot) && fitsBiome.computeIfAbsent(spot, s -> hasBiomeInColumn(s, setBiomes));
-			Predicate<Spot> generates = spot -> counts.test(spot) && generated.computeIfAbsent(spot, s -> generates(set.value(), s));
-			Random random = new Random(state.getLevelSeed() ^ id.hashCode());
-			StructureGuarantee.Request request = request(set, placement, vanillaStarts);
-			StructureGuarantee.Result planned = StructureGuarantee.plan(request, mightGenerate, generates, random);
-			// Fallback: a mansion above a high foundation rather than none.
-			if (!planned.satisfied() && MansionFoundation.containsMansion(set.value())) {
-				biomeSource.allowSteepMansions();
-				generated.clear();
-				planned = StructureGuarantee.plan(request, mightGenerate, generates, random);
-			}
-			List<Spot> kept = limited.contains(key)
-					? StructureGuarantee.limit(planned.starts(), limitFor(settings), mightGenerate, generates, MAX_CHECKS, random)
-					: planned.starts();
-			int removed = planned.starts().size() - kept.size();
-			plannedStarts.put(key, kept);
-			outcomes.add(new Outcome(id, true, vanillaStarts.size(), planned.added(), planned.satisfied(), removed));
-			if (planned.added() > 0 || removed > 0) {
-				List<ChunkPos> starts = kept.stream().map(spot -> new ChunkPos(spot.chunkX(), spot.chunkZ())).toList();
+			PlannedSet planned = planSet(set.value(), id, placement, underLand.contains(key), limited.contains(key));
+			plannedStarts.put(key, planned.starts());
+			outcomes.add(planned.outcome());
+			if (planned.changesVanilla()) {
+				List<ChunkPos> starts = planned.starts().stream().map(spot -> new ChunkPos(spot.chunkX(), spot.chunkZ())).toList();
 				GuaranteedPlacement guaranteedPlacement = new GuaranteedPlacement(VersionCompat.locateOffset(placement), starts);
 				Holder<StructureSet> replacement = Holder.direct(new StructureSet(set.value().structures(), guaranteedPlacement));
 				result.set(result.indexOf(set), replacement);
@@ -176,11 +156,44 @@ public final class StructureGuaranteePlanner {
 		return new Plan(List.copyOf(result), replacements, outcomes);
 	}
 
+	/** The starts of one set: vanilla's, plus added ones until it is satisfied, minus the ones over its limit. */
+	private PlannedSet planSet(StructureSet set, String id, RandomSpreadStructurePlacement placement, boolean underLand, boolean limited) {
+		List<Spot> vanillaStarts = vanillaStarts(placement);
+		Set<Holder<Biome>> setBiomes = biomesOf(set);
+		Predicate<Spot> counts = underLand ? this::isUnderLand : spot -> true;
+		// Both checks are expensive and asked again by the fallback and the limit, so their results are kept per set.
+		Map<Spot, Boolean> fitsBiome = new HashMap<>();
+		Map<Spot, Boolean> generated = new HashMap<>();
+		Predicate<Spot> mightGenerate = spot -> counts.test(spot) && fitsBiome.computeIfAbsent(spot, s -> hasBiomeInColumn(s, setBiomes));
+		Predicate<Spot> generates = spot -> counts.test(spot) && generated.computeIfAbsent(spot, s -> generates(set, s));
+		Random random = new Random(state.getLevelSeed() ^ id.hashCode());
+		StructureGuarantee.Request request = request(set, placement, vanillaStarts);
+		StructureGuarantee.Result planned = StructureGuarantee.plan(request, mightGenerate, generates, random);
+		// Fallback: a mansion above a high foundation rather than none.
+		if (!planned.satisfied() && MansionFoundation.containsMansion(set)) {
+			biomeSource.allowSteepMansions();
+			generated.clear();
+			planned = StructureGuarantee.plan(request, mightGenerate, generates, random);
+		}
+		List<Spot> kept = limited
+				? StructureGuarantee.limit(planned.starts(), limitFor(settings), mightGenerate, generates, MAX_CHECKS, random)
+				: planned.starts();
+		int removed = planned.starts().size() - kept.size();
+		Outcome outcome = new Outcome(id, true, vanillaStarts.size(), planned.added(), planned.satisfied(), removed);
+		return new PlannedSet(kept, outcome);
+	}
+
+	private record PlannedSet(List<Spot> starts, Outcome outcome) {
+		boolean changesVanilla() {
+			return outcome.added() > 0 || outcome.removed() > 0;
+		}
+	}
+
 	private static int limitFor(FiniteWorldSettings settings) {
 		return Math.max(MINIMUM_STARTS, settings.worldChunks() / LIMITED_CHUNKS_PER_START);
 	}
 
-	private StructureGuarantee.Request request(Holder<StructureSet> set, RandomSpreadStructurePlacement placement, List<Spot> vanillaStarts) {
+	private StructureGuarantee.Request request(StructureSet set, RandomSpreadStructurePlacement placement, List<Spot> vanillaStarts) {
 		List<Spot> exclusions = List.of();
 		int exclusionRange = 0;
 		Optional<AbstractSpreadingStructurePlacement.ExclusionZone> exclusionZone =
@@ -190,7 +203,7 @@ public final class StructureGuaranteePlanner {
 			exclusionRange = exclusionZone.get().chunkCount();
 		}
 		List<Candidate> candidates = new ArrayList<>();
-		Set<String> biomeIds = biomesOf(set.value()).stream()
+		Set<String> biomeIds = biomesOf(set).stream()
 				.flatMap(biome -> biome.unwrapKey().stream())
 				.map(biomeKey -> biomeKey.identifier().toString())
 				.collect(Collectors.toSet());
