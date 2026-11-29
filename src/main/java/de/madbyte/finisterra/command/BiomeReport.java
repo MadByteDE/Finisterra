@@ -44,52 +44,41 @@ final class BiomeReport {
 		if (layout.isEmpty()) {
 			return FinisterraCommand.notFinite(source);
 		}
-		// On a single-biome island, the land biomes of the layout all count for the single biome.
-		Map<String, Integer> counts = new HashMap<>();
-		layout.get().cellCounts().forEach((biome, count) -> counts.merge(biomeSource.get().biomeInWorld(biome), count, Integer::sum));
-		Map<String, Double> shares = new HashMap<>();
-		// The layout estimates with every biome; the ones it leaves out hand their climate to others in the world.
-		Set<String> leftOut = layout.get().leftOutBiomes();
-		layout.get().estimatedSurfaceShares().forEach((biome, share) -> {
-			if (!leftOut.contains(biome)) {
-				shares.merge(biomeSource.get().biomeInWorld(biome), share, Double::sum);
-			}
-		});
-		Map<String, ModBiomeClimate> modClimates = biomeSource.get().modBiomeClimates();
-		// Biomes without cells of their own count as well, e.g. plains in the lowlands of mountain cells.
-		Set<String> biomes = new HashSet<>(counts.keySet());
-		biomes.addAll(shares.keySet());
-		FinisterraCommand.sendSuccess(source, ServerTexts.translatable(KEY + "header", biomes.size()), false);
-		Map<BiomeClimateGroup, List<String>> groups = biomes.stream()
-				.sorted(Comparator.comparingDouble((String biome) -> shares.getOrDefault(biome, 0.0)).reversed()
-						.thenComparing(Comparator.comparingInt((String biome) -> counts.getOrDefault(biome, 0)).reversed())
-						.thenComparing(Comparator.naturalOrder()))
-				.collect(Collectors.groupingBy(biome -> BiomeClimateGroup.of(biome, modClimates), () -> new EnumMap<>(BiomeClimateGroup.class),
-						Collectors.toList()));
-		groups.forEach((group, members) -> FinisterraCommand.sendLine(source, groupLine(group, members, counts, shares)));
+		IslandBiomes biomes = IslandBiomes.of(layout.get(), biomeSource.get());
+		FinisterraCommand.sendSuccess(source, ServerTexts.translatable(KEY + "header", biomes.ids().size()), false);
+		groups(biomes, biomeSource.get().modBiomeClimates())
+				.forEach((group, members) -> FinisterraCommand.sendLine(source, groupLine(group, members, biomes)));
 		FinisterraCommand.sendLine(source, ChatLines.hint(ServerTexts.translatable(KEY + "hint")));
-		return biomes.size();
+		return biomes.ids().size();
 	}
 
-	private static Component groupLine(BiomeClimateGroup group, List<String> members, Map<String, Integer> counts, Map<String, Double> shares) {
-		double groupShare = members.stream().mapToDouble(biome -> shares.getOrDefault(biome, 0.0)).sum();
+	/** The biomes by climate group, each group largest first. */
+	private static Map<BiomeClimateGroup, List<String>> groups(IslandBiomes biomes, Map<String, ModBiomeClimate> modClimates) {
+		return biomes.ids().stream()
+				.sorted(biomes.largestFirst())
+				.collect(Collectors.groupingBy(biome -> BiomeClimateGroup.of(biome, modClimates), () -> new EnumMap<>(BiomeClimateGroup.class),
+						Collectors.toList()));
+	}
+
+	private static Component groupLine(BiomeClimateGroup group, List<String> members, IslandBiomes biomes) {
+		double groupShare = members.stream().mapToDouble(biomes::share).sum();
 		Component label = ServerTexts.translatable(KEY + "group." + group.name().toLowerCase(Locale.ROOT))
 				.append(String.format(Locale.ROOT, " %.0f %%", 100.0 * groupShare));
-		int shown = shownBiomes(label, members, shares);
-		List<Component> entries = new ArrayList<>(members.subList(0, shown).stream().map(biome -> entry(biome, counts, shares)).toList());
+		int shown = shownBiomes(label, members, biomes);
+		List<Component> entries = new ArrayList<>(members.subList(0, shown).stream().map(biome -> entry(biome, biomes)).toList());
 		if (shown < members.size()) {
-			Component rest = ChatLines.joined(members.subList(shown, members.size()).stream().map(biome -> entry(biome, counts, shares)).toList());
+			Component rest = ChatLines.joined(members.subList(shown, members.size()).stream().map(biome -> entry(biome, biomes)).toList());
 			entries.add(ChatLines.withDetails(ChatLines.hint(ServerTexts.translatable(KEY + "more", members.size() - shown)), rest));
 		}
 		return ChatLines.line(label, color(group), entries);
 	}
 
 	/** Name and share; hovering shows cells and mod, clicking puts {@code /locate biome} into the chat field. */
-	private static Component entry(String biome, Map<String, Integer> counts, Map<String, Double> shares) {
+	private static Component entry(String biome, IslandBiomes biomes) {
 		Component name = ServerTexts.biomeName(biome);
-		String share = percent(shares.getOrDefault(biome, 0.0));
+		String share = percent(biomes.share(biome));
 		String namespace = Identifier.parse(biome).getNamespace();
-		Component details = ServerTexts.translatable(KEY + "details", name, counts.getOrDefault(biome, 0), share,
+		Component details = ServerTexts.translatable(KEY + "details", name, biomes.cells(biome), share,
 				Platform.INSTANCE.modName(namespace).orElse(namespace), biome);
 		return Component.empty()
 				.append(ChatLines.suggesting(ChatLines.withDetails(name, details), "/locate biome " + biome))
@@ -100,12 +89,12 @@ final class BiomeReport {
 	 * How many biomes of a group fit onto one line, at least one. Names are measured in the server's language, which is the
 	 * player's in singleplayer and English on a dedicated server.
 	 */
-	private static int shownBiomes(Component label, List<String> members, Map<String, Double> shares) {
+	private static int shownBiomes(Component label, List<String> members, IslandBiomes biomes) {
 		int used = ChatLines.width(" ", false) + ChatLines.width(label.getString(), true) + ChatLines.width(": ", false);
 		for (int i = 0; i < members.size(); i++) {
 			String biome = members.get(i);
 			String name = Language.getInstance().getOrDefault(Util.makeDescriptionId("biome", Identifier.parse(biome)), biome);
-			int entry = ChatLines.width(name + " " + percent(shares.getOrDefault(biome, 0.0)), false) + (i > 0 ? ChatLines.SEPARATOR_WIDTH : 0);
+			int entry = ChatLines.width(name + " " + percent(biomes.share(biome)), false) + (i > 0 ? ChatLines.SEPARATOR_WIDTH : 0);
 			int more = i + 1 < members.size() ? ChatLines.SEPARATOR_WIDTH + MORE_WIDTH : 0;
 			if (i > 0 && used + entry + more > ChatLines.CHAT_WIDTH) {
 				return i;
@@ -127,5 +116,44 @@ final class BiomeReport {
 
 	private static String percent(double share) {
 		return String.format(Locale.ROOT, "%.1f", 100.0 * share);
+	}
+
+	/** Cells and estimated surface share of each biome in the world. */
+	private record IslandBiomes(Map<String, Integer> counts, Map<String, Double> shares) {
+		static IslandBiomes of(BiomeLayout layout, FiniteBiomeSource biomeSource) {
+			// On a single-biome island, the land biomes of the layout all count for the single biome.
+			Map<String, Integer> counts = new HashMap<>();
+			layout.cellCounts().forEach((biome, count) -> counts.merge(biomeSource.biomeInWorld(biome), count, Integer::sum));
+			// The layout estimates with every biome; the ones it leaves out hand their climate to others in the world.
+			Set<String> leftOut = layout.leftOutBiomes();
+			Map<String, Double> shares = new HashMap<>();
+			layout.estimatedSurfaceShares().forEach((biome, share) -> {
+				if (!leftOut.contains(biome)) {
+					shares.merge(biomeSource.biomeInWorld(biome), share, Double::sum);
+				}
+			});
+			return new IslandBiomes(counts, shares);
+		}
+
+		/** Biomes without cells of their own count as well, e.g. plains in the lowlands of mountain cells. */
+		Set<String> ids() {
+			Set<String> ids = new HashSet<>(counts.keySet());
+			ids.addAll(shares.keySet());
+			return ids;
+		}
+
+		int cells(String biome) {
+			return counts.getOrDefault(biome, 0);
+		}
+
+		double share(String biome) {
+			return shares.getOrDefault(biome, 0.0);
+		}
+
+		Comparator<String> largestFirst() {
+			return Comparator.comparingDouble(this::share).reversed()
+					.thenComparing(Comparator.comparingInt(this::cells).reversed())
+					.thenComparing(Comparator.naturalOrder());
+		}
 	}
 }
