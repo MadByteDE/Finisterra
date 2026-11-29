@@ -4,6 +4,7 @@ import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,32 +81,50 @@ public final class CaveSpots {
 		if (guaranteed.isEmpty()) {
 			return NONE;
 		}
+		double spacing = Math.max(16.0, 2.0 * layout.shape().geometry().halfSize() / 256.0);
+		List<Sample> samples = landSamples(layout, terrain, spacing);
+		if (samples.isEmpty()) {
+			return NONE;
+		}
+		Map<String, Integer> natural = naturalCover(samples, guaranteed, lookup);
+		return assignSpots(guaranteed, samples, natural, spacing, lookup, bottomSpot, seed);
+	}
+
+	/** Samples on a grid over the land, without the shore. */
+	private static List<Sample> landSamples(BiomeLayout layout, TerrainSampler terrain, double spacing) {
 		IslandShape shape = layout.shape();
 		double halfSize = shape.geometry().halfSize();
-		double spacing = Math.max(16.0, 2.0 * halfSize / 256.0);
 		List<Sample> samples = new ArrayList<>();
-		Map<String, Integer> natural = new LinkedHashMap<>();
 		for (double x = -halfSize + spacing / 2.0; x < halfSize; x += spacing) {
 			for (double z = -halfSize + spacing / 2.0; z < halfSize; z += spacing) {
 				if (shape.shoreSeaShare(x, z) > 0.0) {
 					continue;
 				}
 				BiomeLayout.CellLookup cell = layout.locate(x, z);
-				Sample sample = new Sample(x, z, layout.region(cell), climateAt(layout, cell, terrain, x, z),
-						shape.inlandShare(x, z) >= MIN_INLAND_SHARE);
-				samples.add(sample);
-				natural.merge(lookup.biomeAt(sample.region(), sample.climate(), ESTIMATE_DEPTH), 1, Integer::sum);
-				if (sample.climate()[ClimateParameter.CONTINENTALNESS.ordinal()] >= HIGHLAND_CONTINENTALNESS) {
-					String bottom = lookup.biomeAt(sample.region(), sample.climate(), BOTTOM_DEPTH);
-					if (guaranteed.stream().anyMatch(cave -> cave.bottom() && cave.biome().equals(bottom))) {
-						natural.merge(bottom, 1, Integer::sum);
-					}
+				samples.add(new Sample(x, z, layout.region(cell), climateAt(layout, cell, terrain, x, z), shape.inlandShare(x, z) >= MIN_INLAND_SHARE));
+			}
+		}
+		return samples;
+	}
+
+	/** Samples per biome as vanilla forms it amid the caves, plus the guaranteed bottom biomes below high ground. */
+	private static Map<String, Integer> naturalCover(List<Sample> samples, List<CaveTarget> guaranteed, BiomeLookup lookup) {
+		Map<String, Integer> natural = new HashMap<>();
+		for (Sample sample : samples) {
+			natural.merge(lookup.biomeAt(sample.region(), sample.climate(), ESTIMATE_DEPTH), 1, Integer::sum);
+			if (sample.climate()[ClimateParameter.CONTINENTALNESS.ordinal()] >= HIGHLAND_CONTINENTALNESS) {
+				String bottom = lookup.biomeAt(sample.region(), sample.climate(), BOTTOM_DEPTH);
+				if (guaranteed.stream().anyMatch(cave -> cave.bottom() && cave.biome().equals(bottom))) {
+					natural.merge(bottom, 1, Integer::sum);
 				}
 			}
 		}
-		if (samples.isEmpty()) {
-			return NONE;
-		}
+		return natural;
+	}
+
+	/** Spots for each guaranteed cave biome that covers too little of the land; bottom biomes get one with {@code bottomSpot}. */
+	private static CaveSpots assignSpots(List<CaveTarget> guaranteed, List<Sample> samples, Map<String, Integer> natural, double spacing,
+			BiomeLookup lookup, boolean bottomSpot, long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
 		double spotSamples = Math.PI * SPOT_RADIUS * SPOT_RADIUS / (spacing * spacing);
 		double wantedSamples = Math.max(spotSamples, MIN_LAND_SHARE * samples.size());
