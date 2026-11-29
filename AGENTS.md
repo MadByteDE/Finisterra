@@ -13,6 +13,7 @@ Internal development reference for the mod. It applies to everyone working on th
 | Structure guarantee, woodland mansions | `docs/agents/structures.md` |
 | Settings codec, server config, corrections, commands, chat notices | `docs/agents/configuration.md` |
 | Other mods: TerraBlender, Lithostitched, Chunksmith, optional mixins | `docs/agents/mod-compat.md` |
+| New Minecraft version: steps, spots that break silently, world compatibility | `docs/agents/version-updates.md` |
 
 ## Context
 
@@ -38,7 +39,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Do not change without asking
 
-- **Worlds keep working from the first public release (1.0.0) on:** every world created with a released version must still load, and what is generated stays as it is. Terrain and biome layout (island shape, coast, heights, biome cells, caves) stay the same for existing worlds, so new chunks meet old ones without seams; a change there only on purpose, behind a settings field `worldgen_version`. Structures, rocks and decoration may change in chunks not generated yet (the plan for them is not stored), listed under "Compatibility" in the CHANGELOG. New settings fields are such that existing worlds stay exactly the same (missing = old behavior, even when new worlds get another default); new random draws come after all existing ones. A stability test pins the generation of 1.0.0.
+- **Worlds keep working from the first public release (1.0.0) on:** every world created with a released version must still load, and what is generated stays as it is. Terrain and biome layout (island shape, coast, heights, biome cells, caves) stay the same for existing worlds, so new chunks meet old ones without seams; a change there only on purpose, behind a settings field `worldgen_version`. Structures, rocks and decoration may change in chunks not generated yet (the plan for them is not stored), listed under "Compatibility" in the CHANGELOG. New settings fields are such that existing worlds stay exactly the same (missing = old behavior, even when new worlds get another default); new random draws come after all existing ones. A stability test pins the generation of 1.0.0. Worlds upgraded to a newer Minecraft version must load and keep their surface (outline, cell biomes, wrap); vanilla's own changes are accepted (e.g. cave biomes), and biomes added after a world was created (new vanilla biomes, mods installed later) must not move its layout (details in `docs/agents/version-updates.md`).
 - **Settings codecs:** missing fields count as the default (for fields added after 1.0.0: the old behavior), everything is always written, and every biome gets an explicit rule.
 - **Texts from the server** always through our server-text helper (English fallback for vanilla clients), never `Component.translatable` directly; chat messages with the prefix `[Finisterra] `.
 - **Vanilla clients** can join servers: register nothing in synchronized registries; no custom network packets.

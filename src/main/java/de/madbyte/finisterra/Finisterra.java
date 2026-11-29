@@ -81,6 +81,11 @@ public final class Finisterra {
 				LOGGER.warn("The overworld terrain does not use the vanilla functions for {}, probably because another mod replaced it. "
 						+ "The island shape and the biome layout cannot apply to them.", missing);
 			}
+			List<String> missingFunctions = FiniteNoiseSettings.missingTerrainFunctions(noise.generatorSettings().value());
+			if (!missingFunctions.isEmpty()) {
+				LOGGER.warn("The overworld terrain does not use the vanilla functions {}; the island's coast, surface estimate or cave roof "
+						+ "may skip them", missingFunctions);
+			}
 		}
 	}
 

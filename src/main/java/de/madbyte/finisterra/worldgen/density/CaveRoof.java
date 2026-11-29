@@ -104,6 +104,9 @@ public final class CaveRoof {
 		private DensityFunction narrowed(DensityFunctions.HolderHolder reference) {
 			if (narrowed == null) {
 				List<DensityFunction> min = VersionCompat.minArguments(reference.function().value());
+				if (min == null) {
+					Finisterra.LOGGER.warn("The cave entrances are no vanilla min; they keep their vanilla shape near the surface");
+				}
 				narrowed = min == null ? reference : VersionCompat.cache(narrowed(min.get(0), min.get(1)));
 			}
 			return narrowed;

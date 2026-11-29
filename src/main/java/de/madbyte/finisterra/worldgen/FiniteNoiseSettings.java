@@ -15,10 +15,12 @@ import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -96,11 +98,7 @@ public final class FiniteNoiseSettings {
 	 * miss them; for example when a mod replaced the terrain.
 	 */
 	public static Set<ClimateParameter> unreplacedClimate(NoiseGeneratorSettings vanilla) {
-		Set<ResourceKey<DensityFunction>> reached = new HashSet<>();
-		VersionCompat.rewriteReferences(vanilla.noiseRouter().finalDensity(), reference -> {
-			reference.function().unwrapKey().ifPresent(reached::add);
-			return null;
-		});
+		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
 		Map<ClimateParameter, Set<ResourceKey<DensityFunction>>> replaced = Map.of(ClimateParameter.CONTINENTALNESS, DensityKeys.CONTINENTS,
 				ClimateParameter.EROSION, DensityKeys.EROSION, ClimateParameter.WEIRDNESS, Set.of(DensityKeys.RIDGES));
 		Set<ClimateParameter> missing = EnumSet.noneOf(ClimateParameter.class);
@@ -110,6 +108,27 @@ public final class FiniteNoiseSettings {
 			}
 		});
 		return missing;
+	}
+
+	/**
+	 * The other vanilla functions the island looks for by name (land rise, surface probe, cave roof) that the final density
+	 * does not reach; a function renamed by a Minecraft update would be skipped without an error.
+	 */
+	public static List<String> missingTerrainFunctions(NoiseGeneratorSettings vanilla) {
+		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
+		return Stream.of(DensityKeys.OFFSET, DensityKeys.FACTOR, DensityKeys.JAGGEDNESS, DensityKeys.SLOPED_CHEESE, Set.of(DensityKeys.ENTRANCES))
+				.filter(keys -> keys.stream().noneMatch(reached::contains))
+				.map(keys -> keys.stream().map(key -> key.identifier().toString()).sorted().findFirst().orElseThrow())
+				.toList();
+	}
+
+	private static Set<ResourceKey<DensityFunction>> reachedFunctions(NoiseGeneratorSettings vanilla) {
+		Set<ResourceKey<DensityFunction>> reached = new HashSet<>();
+		VersionCompat.rewriteReferences(vanilla.noiseRouter().finalDensity(), reference -> {
+			reference.function().unwrapKey().ifPresent(reached::add);
+			return null;
+		});
+		return reached;
 	}
 
 	private static DensityFunction withLandBias(DensityFunction continentalness) {
