@@ -50,7 +50,7 @@ import net.minecraft.world.level.biome.Climate;
  */
 final class BiomeOptions {
 	/** The weights the slider moves over; every default weight is one of them. */
-	private static final int[] WEIGHT_STEPS = {1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100};
+	private static final int[] WEIGHT_STEPS = {1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100};
 	/** Roughly half of (island size / cell size)² are island cells. */
 	private static final double ISLAND_CELL_SHARE = 0.5;
 	/** Cells a weight asks for, as bounds between the words very rare … very common. */
