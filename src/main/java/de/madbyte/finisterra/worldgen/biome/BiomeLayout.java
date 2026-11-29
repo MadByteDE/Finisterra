@@ -77,8 +77,8 @@ public final class BiomeLayout {
 	private static final double OCEAN_WARP_WAVELENGTH_CELLS = 2.0;
 	/** Shares of the ocean margin: where the fade to the neutral seam climate starts, how much that varies, how wide it is. */
 	private static final double SEAM_FADE_START_SHARE = 0.35;
-	private static final double SEAM_FADE_VARIATION_SHARE = 0.15;
-	private static final double FINE_SEAM_FADE_VARIATION_SHARE = 0.1;
+	private static final double SEAM_FADE_VARIATION_SHARE = 0.19;
+	private static final double FINE_SEAM_FADE_VARIATION_SHARE = 0.2;
 	private static final double SEAM_FADE_WIDTH_SHARE = 0.4;
 	private static final double MIN_SEAM_FADE_START_SHARE = 0.1;
 	private static final double MAX_SEAM_FADE_START_SHARE = 0.6;
