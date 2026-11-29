@@ -67,15 +67,18 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 		return finisterra$finiteSettings != null ? finisterra$finiteSettings.get() : settings;
 	}
 
-	// Every read whose result depends on density functions; the other reads are the same for both settings.
+	// Every read whose result depends on density functions; the other reads are the same for both settings. require counts
+	// the reads in all listed methods together, so a method that drops its read fails at load.
 	//? if >=26.1 {
 	@ModifyExpressionValue(
 			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "debugPreliminarySurfaceLevel", "getOrigin"},
+			require = 9,
 	//?} else {
 	/*// 1.21.1 also builds the surface and the carvers from the settings; buildSurface is overloaded, so it needs its descriptor.
 	@ModifyExpressionValue(
 			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "applyCarvers",
 					"buildSurface(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/levelgen/blending/Blender;)V"},
+			require = 7,
 	*///?}
 			at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;settings:Lnet/minecraft/core/Holder;")
 	)
