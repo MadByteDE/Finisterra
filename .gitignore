@@ -15,6 +15,7 @@ bin/
 .classpath
 .project
 .settings/
+.eclipse/
 .claude/
 
 # Fabric (run/ may also be a symlink, which "run/" does not match)

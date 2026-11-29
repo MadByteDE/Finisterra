@@ -71,9 +71,11 @@ tasks.named("createMinecraftArtifacts") {
 	dependsOn("stonecutterGenerate")
 }
 
-// The unit tests run in the Fabric projects.
-tasks.named("compileTestJava") { enabled = false }
-tasks.test { enabled = false }
+// The unit tests run in the Fabric projects; without test sources here, IDEs do not look for JUnit either.
+sourceSets.test {
+	java.setSrcDirs(emptyList<File>())
+	resources.setSrcDirs(emptyList<File>())
+}
 
 // Console commands (e.g. stop) reach the dev server; the measurement scripts rely on it.
 tasks.named<JavaExec>("runServer") {
