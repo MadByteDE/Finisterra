@@ -1,4 +1,9 @@
 {
 	"placement": {"type": "minecraft:random_spread", "spacing": 34, "separation": 5, "frequency": 0.6, "salt": 418263906},
-	"structures": [{"structure": "finisterra:rocks/sea_group", "weight": 1}, {"structure": "finisterra:rocks/sea_group_frozen", "weight": 1}]
+	"structures": [
+		{"structure": "finisterra:rocks/sea_group", "weight": 1},
+		{"structure": "finisterra:rocks/sea_group_frozen", "weight": 1},
+		{"structure": "finisterra:rocks/sea_treasure", "weight": 1},
+		{"structure": "finisterra:rocks/sea_treasure_frozen", "weight": 1}
+	]
 }
