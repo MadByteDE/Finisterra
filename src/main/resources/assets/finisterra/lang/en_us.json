@@ -64,6 +64,8 @@
 	"finisterra.screen.wrapping.description": "Crossing an edge brings you to the opposite side; without it, the ocean goes on without end. Can be switched later with /finisterra wrapping.",
 	"finisterra.screen.coastal_spawn": "Spawn on a beach",
 	"finisterra.screen.coastal_spawn.description": "Players start on a beach, as if washed ashore; on islands without one, near the middle as in vanilla. Off leaves the spawn search to vanilla and to other mods.",
+	"finisterra.screen.rock_formations": "Rock formations",
+	"finisterra.screen.rock_formations.description": "Groups of rocks in the sea, mostly near the coast; arches in warm seas and, very rarely, on land.",
 	"finisterra.screen.island_roundness": "Island roundness",
 	"finisterra.screen.island_roundness.description": "Basic shape of the island: 0 % is a square, 100 % a circle with about a fifth less land.",
 	"finisterra.screen.biome_cell_size": "Biome size",

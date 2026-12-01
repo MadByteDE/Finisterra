@@ -12,7 +12,7 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **Lithostitched** | Works, but biome mods that add their biomes through it (e.g. Regions Unexplored) do not appear on the island. |
 | **Biome Replacer** | Incompatible: no effect on the island. Use the biome tab instead. |
 | **Tectonic** and other mods that replace the overworld terrain | Not supported; `/finisterra info` warns about them. |
-| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the ocean margin, in chunks (92 by default, see `/finisterra info`) and back to 0 for normal worlds. Voxy: pre-generate the world, then run `/voxy import world`. |
+| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the ocean margin, in chunks (92 by default, see `/finisterra info`) and back to 0 for normal worlds. Its generator mode `FEATURES` leaves out all structures in the distance, including the rock formations; `INTERNAL_SERVER` ("Full - Save Chunks") should include them (not tested). Voxy: pre-generate the world, then run `/voxy import world`. |
 | **Turbo for Distant Horizons** | Incompatible: its distant terrain lacks the island. Set `enabled = false` or exclude `minecraft:overworld` in `config/dhturbo-common.toml`. |
 | **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing). |
 | **C2ME** | Works. |

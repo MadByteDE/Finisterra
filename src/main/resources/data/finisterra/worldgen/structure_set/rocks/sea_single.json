@@ -1,0 +1,4 @@
+{
+	"placement": {"type": "minecraft:random_spread", "spacing": 34, "separation": 5, "frequency": 0.4, "salt": 418263908},
+	"structures": [{"structure": "finisterra:rocks/sea_single", "weight": 1}, {"structure": "finisterra:rocks/sea_single_frozen", "weight": 1}]
+}

@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Rock formations:** groups of rocks in the sea, mostly near the coast: needles, ridges, rounded and flat-topped rocks, with moss, or snow in frozen seas, and arches in warm seas. Very rarely, an arch also stands on tropical land or in the badlands. New option in the island settings (`rock_formations`), on for new worlds; existing worlds stay without them.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 
 ### Changed

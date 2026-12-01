@@ -51,11 +51,19 @@ public final class ServerConfig {
 			if (json.isJsonObject()) {
 				corrections = List.copyOf(ConfigCorrections.apply(json.getAsJsonObject()));
 				corrections.forEach(message -> Finisterra.LOGGER.warn("{}: {}", path.getFileName(), message));
+				addMissingDefaults(json.getAsJsonObject());
 			}
 			return FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
 		} catch (IOException | RuntimeException e) {
 			Finisterra.LOGGER.error("Could not read {}, using the default settings", path, e);
 			return FiniteWorldSettings.DEFAULT;
+		}
+	}
+
+	/** The codec reads fields added after 1.0.0 as off, for existing worlds; the file is only for new ones. */
+	static void addMissingDefaults(JsonObject json) {
+		if (!json.has("rock_formations")) {
+			json.addProperty("rock_formations", FiniteWorldSettings.DEFAULT.rockFormations());
 		}
 	}
 

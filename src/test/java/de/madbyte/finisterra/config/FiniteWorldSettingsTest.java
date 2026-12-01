@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Test;
 
 class FiniteWorldSettingsTest {
 	@Test
-	void missingFieldsTakeTheDefaults() {
+	void missingFieldsTakeTheDefaultsAndNewFieldsStayOff() {
 		FiniteWorldSettings settings = decode("{\"island_size_chunks\": 64}");
 
 		FiniteWorldSettings expected = FiniteWorldSettings.DEFAULT;
 		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), expected.outlineDeformation(),
 				expected.headlandReach(), FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(), expected.mountains(),
-				expected.inlandWater(), expected.biomeVariety(), expected.wrapping(), expected.coastalSpawn(), expected.guaranteeStructures(),
+				expected.inlandWater(), expected.biomeVariety(), expected.wrapping(), expected.coastalSpawn(), false, expected.guaranteeStructures(),
 				expected.unguaranteedStructures(), expected.singleBiome(), expected.biomeRules()), settings);
 	}
 
@@ -25,7 +25,7 @@ class FiniteWorldSettingsTest {
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertEquals(16, json.size());
+		assertEquals(17, json.size());
 		assertEquals(6, json.get("biome_cell_size_chunks").getAsInt());
 	}
 

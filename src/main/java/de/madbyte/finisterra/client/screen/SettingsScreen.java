@@ -128,6 +128,8 @@ public final class SettingsScreen {
 				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,
 						value -> drafts.target.inlandWater = value))
 				.option(mountainsOption())
+				.option(option("rock_formations", defaults.rockFormations, () -> saved.rockFormations, value -> drafts.target.rockFormations = value,
+						SettingsScreen::onOff))
 				.build();
 	}
 

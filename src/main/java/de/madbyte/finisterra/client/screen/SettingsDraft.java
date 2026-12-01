@@ -27,6 +27,7 @@ final class SettingsDraft {
 	BiomeVariety biomeVariety;
 	boolean wrapping;
 	boolean coastalSpawn;
+	boolean rockFormations;
 	/** Empty for off. */
 	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
@@ -51,6 +52,7 @@ final class SettingsDraft {
 		biomeVariety = settings.biomeVariety();
 		wrapping = settings.wrapping();
 		coastalSpawn = settings.coastalSpawn();
+		rockFormations = settings.rockFormations();
 		singleBiome = settings.singleBiome();
 		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
@@ -66,7 +68,7 @@ final class SettingsDraft {
 	/** The guarantee as a whole stays on; the screen switches the structure sets one by one. */
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, true, List.copyOf(unguaranteedStructures), singleBiome,
-				biomeRules);
+				climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, true,
+				List.copyOf(unguaranteedStructures), singleBiome, biomeRules);
 	}
 }

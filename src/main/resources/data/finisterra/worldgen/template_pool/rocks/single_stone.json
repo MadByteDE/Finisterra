@@ -1,0 +1,66 @@
+{
+	"fallback": "minecraft:empty",
+	"elements": [
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/ridge_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/ridge_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/ridge_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/ridge_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/stump_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/stump_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/cluster_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/cluster_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_5", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_6", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/round_7", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 1, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/tall_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 1, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/tall_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 1, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/twin_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 1, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/twin_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 1, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/twin_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_5", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_5", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_6", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_7", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{"weight": 2, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_8", "processors": "finisterra:rocks/stone", "projection": "rigid"}},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_1", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_2", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_3", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_4", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_5", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		},
+		{
+			"weight": 2,
+			"element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_6", "processors": "finisterra:rocks/stone", "projection": "rigid"}
+		}
+	]
+}
