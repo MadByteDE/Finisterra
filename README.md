@@ -1,14 +1,11 @@
 # Finisterra
 
 ![Minecraft 26.3 | 1.21.1](https://img.shields.io/badge/Minecraft-26.3%20%7C%201.21.1-62B47A)
-![Fabric](https://img.shields.io/badge/loader-Fabric-DBD0B4)
-![NeoForge](https://img.shields.io/badge/loader-NeoForge-D7742F)
-![Quilt](https://img.shields.io/badge/loader-Quilt-8B5CF6)
-![License LGPL-3.0-only](https://img.shields.io/badge/license-LGPL--3.0--only-blue)
-<!-- After publishing, with the real slug/ID:
-[![Modrinth](https://img.shields.io/modrinth/dt/finisterra?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/finisterra)
-[![CurseForge](https://img.shields.io/curseforge/dt/PROJECT_ID?logo=curseforge&label=CurseForge)](https://www.curseforge.com/minecraft/mc-mods/finisterra)
+![Fabric | Quilt | NeoForge](https://img.shields.io/badge/loader-Fabric%20%7C%20Quilt%20%7C%20NeoForge-8B5CF6)
+[![CurseForge](https://img.shields.io/curseforge/dt/1839625?logo=curseforge&label=CurseForge)](https://www.curseforge.com/minecraft/mc-mods/finisterra)
 [![Release](https://img.shields.io/github/v/release/MadByteDE/Finisterra)](https://github.com/MadByteDE/Finisterra/releases)
+<!-- After publishing, with the real slug:
+[![Modrinth](https://img.shields.io/modrinth/dt/finisterra?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/finisterra)
 -->
 
 Finisterra is a world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge) that generates a finite island world: one island of 48 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. Biome mods that use TerraBlender or Biolith add their biomes to the island. The Nether and the End stay vanilla.
