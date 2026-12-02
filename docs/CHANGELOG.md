@@ -4,8 +4,8 @@
 
 ### Added
 
-- **Rock formations:** groups of rocks in the sea, mostly near the coast: needles, ridges, rounded and flat-topped rocks, with moss, bare in cold seas or snowy in frozen ones, and arches in warm seas. Very rarely, an arch also stands on tropical land or in the badlands, and some rocks stand on bare ground: stony shores, windswept gravelly hills, badlands, and the cold desert of Biomes O' Plenty. New option in the island settings (`rock_formations`), on for new worlds; existing worlds stay without them.
-- **Treasure at sea:** every second group of rocks in the open sea has a buried treasure beside it, under the sea floor. Treasure maps and dolphins lead to them too.
+- **Rock formations:** groups of rocks in the sea, mostly near the coast, with arches in warm seas; on land a few rocks on bare ground, and sandstone rocks and hoodoos in deserts. Option `rock_formations`, on for new worlds; existing worlds stay without them.
+- **Treasure at sea:** half of the rock groups in the open sea have a buried treasure; treasure maps and dolphins lead there.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 
 ### Changed

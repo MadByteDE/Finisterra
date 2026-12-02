@@ -1,4 +1,8 @@
 {
 	"placement": {"type": "minecraft:random_spread", "spacing": 26, "separation": 8, "frequency": 0.3, "salt": 418263909},
-	"structures": [{"structure": "finisterra:rocks/land_arch", "weight": 1}, {"structure": "finisterra:rocks/land_arch_red", "weight": 1}]
+	"structures": [
+		{"structure": "finisterra:rocks/land_arch", "weight": 1},
+		{"structure": "finisterra:rocks/land_arch_red", "weight": 1},
+		{"structure": "finisterra:rocks/land_arch_sand", "weight": 1}
+	]
 }

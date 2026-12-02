@@ -6,6 +6,7 @@
 		"finisterra:rocks/sea_single",
 		"finisterra:rocks/land_arch",
 		"finisterra:rocks/land_rock",
-		"finisterra:rocks/land_rock_red"
+		"finisterra:rocks/land_rock_red",
+		"finisterra:rocks/land_desert"
 	]
 }
