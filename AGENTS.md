@@ -1,6 +1,6 @@
 # AGENTS.md: Finisterra
 
-Internal development reference for the mod. It applies to everyone working on this project (humans and AI agents alike). It holds the rules that almost every task needs; details on individual areas go into `docs/agents/` as the areas are built. Changes per version: `CHANGELOG.md`.
+Internal development reference for the mod. It applies to everyone working on this project (humans and AI agents alike). It holds the rules that almost every task needs; details on individual areas go into `docs/agents/` as the areas are built. Changes per version: `docs/CHANGELOG.md`.
 
 ## Where to find what
 
@@ -73,7 +73,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Release
 
-- The first public release is 1.0.0; development started at 0.1.0, and the version is already set to 1.0.0. An earlier, unpublished line up to 2.0.0 was discontinued; it is not carried over and not listed. Until 1.0.0 is released, worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
+- The first public release is 1.0.0; development started at 0.1.0, and the version is already set to 1.0.0. An earlier, unpublished line up to 2.0.0 was discontinued; it is not carried over and not listed. Until 1.0.0 is released, worlds may change freely. Version in `stonecutter.properties.toml`; changes per version in `docs/CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
 - Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z`.
 - License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The author attribution reads the same in the README, the "About" tab and `ADDITIONAL-TERMS.md`; when changing it, update all three.
 

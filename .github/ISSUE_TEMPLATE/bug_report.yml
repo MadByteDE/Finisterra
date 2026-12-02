@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please check [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/COMPATIBILITY.md) first; known limits with other mods are listed there.
+        Thanks for reporting! Please check [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/docs/COMPATIBILITY.md) first; known limits with other mods are listed there.
   - type: textarea
     id: description
     attributes:

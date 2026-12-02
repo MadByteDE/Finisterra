@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Finisterra deliberately stays lean: small, focused ideas fit best. Support for another mod works best when that mod can opt in, e.g. through a tag (see "For mod and data pack authors" in [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/COMPATIBILITY.md)).
+        Finisterra deliberately stays lean: small, focused ideas fit best. Support for another mod works best when that mod can opt in, e.g. through a tag (see "For mod and data pack authors" in [COMPATIBILITY.md](https://github.com/MadByteDE/Finisterra/blob/master/docs/COMPATIBILITY.md)).
   - type: textarea
     id: idea
     attributes:

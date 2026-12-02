@@ -29,10 +29,10 @@ Finisterra is a world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge) t
 
 | File | Content |
 |---|---|
-| [SETTINGS.md](SETTINGS.md) | All settings, the server config and the commands |
-| [COMPATIBILITY.md](COMPATIBILITY.md) | Other mods, pre-generating the world, notes for mod and data pack authors |
-| [CHANGELOG.md](CHANGELOG.md) | Changes per version |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Bug reports and pull requests |
+| [SETTINGS.md](docs/SETTINGS.md) | All settings, the server config and the commands |
+| [COMPATIBILITY.md](docs/COMPATIBILITY.md) | Other mods, pre-generating the world, notes for mod and data pack authors |
+| [CHANGELOG.md](docs/CHANGELOG.md) | Changes per version |
+| [CONTRIBUTING.md](.github/CONTRIBUTING.md) | Bug reports and pull requests |
 | [AGENTS.md](AGENTS.md) | Development reference: architecture, rules, detailed docs in `docs/agents/` |
 
 ## Building
