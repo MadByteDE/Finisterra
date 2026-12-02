@@ -16,6 +16,11 @@
 - **Weight slider:** it now has a step at 7, the default weight of several Biomes O' Plenty biomes, so moving it no longer skips that value.
 - **Bonus chest:** no longer stands on water when players start on a beach.
 - **Worlds without structures:** no longer plan the guaranteed structures, so they load a little faster.
+- **Woodland mansions:** no longer sink into a slope and cut the hill away.
+
+### Compatibility
+
+- Existing worlds: a woodland mansion not generated yet may appear at another place.
 
 ## 1.0.0
 

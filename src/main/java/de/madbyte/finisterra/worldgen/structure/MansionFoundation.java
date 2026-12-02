@@ -19,12 +19,14 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionStructure;
 
 /**
- * Turns down woodland mansions above steep ground, where vanilla fills everything below with cobblestone, and the other
- * structures of their set.
+ * Turns down woodland mansions above steep ground, where vanilla fills everything below with cobblestone, or sunk into a
+ * slope, where they cut the hill away; the same for the other structures of their set.
  */
 public final class MansionFoundation {
 	/** Deepest allowed cobblestone foundation below the mansion's floor. */
 	private static final int MAX_DEPTH = 16;
+	/** Highest allowed ground above the mansion's floor, about one storey. */
+	private static final int MAX_BURIED = 8;
 	private static final int SAMPLE_SPACING = 8;
 
 	private MansionFoundation() {
@@ -44,28 +46,32 @@ public final class MansionFoundation {
 		return structures;
 	}
 
-	/** The stub with its pieces already built (so they are not built twice), or empty if the ground below drops too far. */
-	public static Optional<Structure.GenerationStub> withLowFoundation(Structure.GenerationStub stub, Structure.GenerationContext context) {
+	/** The stub with its pieces already built (so they are not built twice), or empty if the ground does not suit the mansion. */
+	public static Optional<Structure.GenerationStub> onFittingGround(Structure.GenerationStub stub, Structure.GenerationContext context) {
 		StructurePiecesBuilder builder = stub.getPiecesBuilder();
-		if (isTooDeep(builder, context)) {
+		if (!fitsGround(builder, context)) {
 			return Optional.empty();
 		}
 		return Optional.of(new Structure.GenerationStub(stub.position(), Either.right(builder)));
 	}
 
-	/** Stops at the first sample that is too deep: each one computes a whole noise column. */
-	private static boolean isTooDeep(StructurePiecesBuilder builder, Structure.GenerationContext context) {
+	/** Stops at the first sample that does not fit: each one computes a whole noise column. */
+	private static boolean fitsGround(StructurePiecesBuilder builder, Structure.GenerationContext context) {
 		BoundingBox box = builder.getBoundingBox();
 		PiecesContainer pieces = builder.build();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = box.minX(); x <= box.maxX(); x += SAMPLE_SPACING) {
 			for (int z = box.minZ(); z <= box.maxZ(); z += SAMPLE_SPACING) {
-				if (pieces.isInsidePiece(pos.set(x, box.minY(), z)) && box.minY() - context.chunkGenerator().getFirstOccupiedHeight(x, z,
-						Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState()) > MAX_DEPTH) {
-					return true;
+				if (!pieces.isInsidePiece(pos.set(x, box.minY(), z))) {
+					continue;
+				}
+				int ground = context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(),
+						context.randomState());
+				if (box.minY() - ground > MAX_DEPTH || ground - box.minY() > MAX_BURIED) {
+					return false;
 				}
 			}
 		}
-		return false;
+		return true;
 	}
 }

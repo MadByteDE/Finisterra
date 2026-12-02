@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Turns down woodland mansions (and the structures of their set) on steep ground instead of on high cobblestone foundations. */
+/** Turns down woodland mansions (and the structures of their set) on steep ground or sunk into a slope, see {@link MansionFoundation}. */
 @Mixin(Structure.class)
 abstract class StructureMixin {
 	@ModifyReturnValue(method = "findValidGenerationPoint", at = @At("RETURN"))
@@ -22,6 +22,6 @@ abstract class StructureMixin {
 		if (stub.isEmpty() || !(context.biomeSource() instanceof FiniteBiomeSource source) || !source.needsLowFoundation((Structure) (Object) this)) {
 			return stub;
 		}
-		return MansionFoundation.withLowFoundation(stub.get(), context);
+		return MansionFoundation.onFittingGround(stub.get(), context);
 	}
 }

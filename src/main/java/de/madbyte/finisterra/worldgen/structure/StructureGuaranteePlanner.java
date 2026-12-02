@@ -169,7 +169,7 @@ public final class StructureGuaranteePlanner {
 		Random random = new Random(state.getLevelSeed() ^ id.hashCode());
 		StructureGuarantee.Request request = request(set, placement, vanillaStarts);
 		StructureGuarantee.Result planned = StructureGuarantee.plan(request, mightGenerate, generates, random);
-		// Fallback: a mansion above a high foundation rather than none.
+		// Fallback: a mansion on unsuitable ground rather than none.
 		if (!planned.satisfied() && MansionFoundation.containsMansion(set)) {
 			biomeSource.allowSteepMansions();
 			generated.clear();
