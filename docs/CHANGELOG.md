@@ -9,6 +9,7 @@
 ### Compatibility
 
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
+- Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
 
 ## 1.0.1
 
