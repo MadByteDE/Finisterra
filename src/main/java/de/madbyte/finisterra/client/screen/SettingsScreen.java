@@ -10,6 +10,7 @@ import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
+import de.madbyte.finisterra.config.RockFrequency;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.config.ServerConfig;
 
@@ -29,6 +30,7 @@ import dev.isxander.yacl3.gui.controllers.LabelController;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -127,9 +129,9 @@ public final class SettingsScreen {
 						value -> drafts.target.climateLayout = value))
 				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,
 						value -> drafts.target.inlandWater = value))
-				.option(mountainsOption())
-				.option(option("rock_formations", defaults.rockFormations, () -> saved.rockFormations, value -> drafts.target.rockFormations = value,
-						SettingsScreen::onOff))
+				.option(steps("mountains", Mountains.values(), defaults.mountains, () -> saved.mountains, value -> drafts.target.mountains = value))
+				.option(steps("rock_formations", RockFrequency.values(), defaults.rockFormations, () -> saved.rockFormations,
+						value -> drafts.target.rockFormations = value))
 				.build();
 	}
 
@@ -139,13 +141,10 @@ public final class SettingsScreen {
 				: Component.translatable(KEY + "chunks", value);
 	}
 
-	/** A slider, as the values have an order. */
-	private Option<Integer> mountainsOption() {
-		Mountains[] mountains = Mountains.values();
-		return option("mountains", drafts.defaults.mountains.ordinal(), () -> drafts.saved.mountains.ordinal(),
-				value -> drafts.target.mountains = mountains[value],
-				slider(0, mountains.length - 1, 1,
-						value -> Component.translatable(KEY + "mountains." + SettingsCodecs.serializedName(mountains[value]))));
+	/** A slider for settings whose values have an order. */
+	private static <T extends Enum<T>> Option<Integer> steps(String setting, T[] values, T fallback, Supplier<T> getter, Consumer<T> setter) {
+		return option(setting, fallback.ordinal(), () -> getter.get().ordinal(), value -> setter.accept(values[value]),
+				slider(0, values.length - 1, 1, value -> Component.translatable(KEY + setting + "." + SettingsCodecs.serializedName(values[value]))));
 	}
 
 	private OptionGroup gameplayGroup() {

@@ -6,6 +6,7 @@ import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
+import de.madbyte.finisterra.config.RockFrequency;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -27,7 +28,7 @@ final class SettingsDraft {
 	BiomeVariety biomeVariety;
 	boolean wrapping;
 	boolean coastalSpawn;
-	boolean rockFormations;
+	RockFrequency rockFormations;
 	/** Empty for off. */
 	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();

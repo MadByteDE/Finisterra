@@ -36,7 +36,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Leaves out the rock formations where they are off, plans the structure guarantee before vanilla derives its placements, and
+ * Leaves out the rock formations where they are off or scales their frequency, plans the structure guarantee before vanilla derives its placements, and
  * gives concentric ring sets (strongholds) a single start inside the world, see {@link StrongholdRings}.
  */
 @Mixin(ChunkGeneratorStructureState.class)
@@ -78,7 +78,7 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 	// Before vanilla derives the placements per structure and the ring positions from the sets.
 	@Inject(method = "generatePositions", at = @At("HEAD"))
 	private void finisterra$planGuaranteedStructures(CallbackInfo ci) {
-		possibleStructureSets = RockFormations.allowedSets(possibleStructureSets, biomeSource);
+		possibleStructureSets = RockFormations.adjustedSets(possibleStructureSets, biomeSource);
 		if (!(biomeSource instanceof FiniteBiomeSource source)) {
 			return;
 		}

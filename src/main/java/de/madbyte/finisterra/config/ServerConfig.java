@@ -63,7 +63,7 @@ public final class ServerConfig {
 	/** The codec reads fields added after 1.0.0 as off, for existing worlds; the file is only for new ones. */
 	static void addMissingDefaults(JsonObject json) {
 		if (!json.has("rock_formations")) {
-			json.addProperty("rock_formations", FiniteWorldSettings.DEFAULT.rockFormations());
+			json.addProperty("rock_formations", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
 		}
 	}
 

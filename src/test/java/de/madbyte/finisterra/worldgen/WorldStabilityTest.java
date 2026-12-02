@@ -8,6 +8,7 @@ import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
+import de.madbyte.finisterra.config.RockFrequency;
 import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.CaveSpots;
@@ -53,7 +54,7 @@ class WorldStabilityTest {
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, true, true, List.of(), "", Map.of());
+			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of());
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL);
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */

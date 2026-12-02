@@ -30,6 +30,8 @@ stonecutter parameters {
 			// The exclusion zone moved from every placement to the spreading ones.
 			replace("import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;",
 					"import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;")
+			replace("import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement.FrequencyReductionMethod;",
+					"import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement.FrequencyReductionMethod;")
 			replace("(StructurePlacement.class)", "(AbstractSpreadingStructurePlacement.class)")
 			replace("<StructurePlacement.ExclusionZone>", "<AbstractSpreadingStructurePlacement.ExclusionZone>")
 			replace("instanceof StructurePlacement ", "instanceof AbstractSpreadingStructurePlacement ")
