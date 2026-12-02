@@ -44,7 +44,7 @@ public final class CoastalOrigin {
 		LevelHeightAccessor heights = LevelHeightAccessor.create(terrain.noiseSettings().minY(), terrain.noiseSettings().height());
 		List<CoastalSpawn.Point> candidates = CoastalSpawn.candidates(layout.get().shape(), seed);
 		Optional<CoastalSpawn.Point> spawn = CoastalSpawn.pick(candidates, isBeach,
-				(x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, randomState), terrain.seaLevel());
+				(x, z) -> VersionCompat.firstFreeHeight(generator, x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, randomState), terrain.seaLevel());
 		if (spawn.isEmpty()) {
 			Finisterra.LOGGER.info("No beach on the island, keeping the vanilla spawn");
 			return Optional.empty();

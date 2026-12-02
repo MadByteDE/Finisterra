@@ -31,6 +31,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -49,7 +50,6 @@ import java.util.Map;
 
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.levelgen.Aquifer;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
@@ -231,10 +231,16 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The height above the terrain or the sea, as {@code getBaseHeight} with {@code WORLD_SURFACE_WG}. */
+	/** The first free height of a column before the chunk is generated, as the heightmap {@code type} would have it. */
+	public static int firstFreeHeight(ChunkGenerator generator, int x, int z, Heightmap.Types type, LevelHeightAccessor height,
+			RandomState state) {
+		return generator.getBaseHeight(x, z, type, height, state);
+	}
+
+	/** The height above the terrain or the sea, as {@link #firstFreeHeight} with {@code WORLD_SURFACE_WG}. */
 	public static int surfaceHeight(ChunkGenerator generator, int x, int z, LevelHeightAccessor height, RandomState state) {
 		//? if >=26.1 {
-		return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, state);
+		return firstFreeHeight(generator, x, z, Heightmap.Types.WORLD_SURFACE_WG, height, state);
 		//?} else {
 		/*return SurfaceProbe.height(state, x, z, height.getMinBuildHeight(), height.getMaxBuildHeight(), generator.getSeaLevel());
 		*///?}
