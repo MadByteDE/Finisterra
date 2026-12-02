@@ -1,0 +1,4 @@
+{
+	"placement": {"type": "minecraft:random_spread", "spacing": 15, "separation": 3, "frequency": 0.5, "salt": 418263913},
+	"structures": [{"structure": "finisterra:rocks/warm_group", "weight": 1}]
+}
