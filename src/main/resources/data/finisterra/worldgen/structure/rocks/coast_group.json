@@ -1,6 +1,6 @@
 {
 	"type": "minecraft:jigsaw",
-	"biomes": "#finisterra:has_structure/rocks/coast_cool",
+	"biomes": "#finisterra:has_structure/rocks/coast_temperate",
 	"step": "local_modifications",
 	"spawn_overrides": {},
 	"start_pool": "finisterra:rocks/group_stone",

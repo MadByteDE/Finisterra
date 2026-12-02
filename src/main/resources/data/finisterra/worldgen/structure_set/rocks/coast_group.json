@@ -2,6 +2,7 @@
 	"placement": {"type": "minecraft:random_spread", "spacing": 11, "separation": 4, "frequency": 0.5, "salt": 418263905},
 	"structures": [
 		{"structure": "finisterra:rocks/coast_group", "weight": 1},
+		{"structure": "finisterra:rocks/coast_group_cold", "weight": 1},
 		{"structure": "finisterra:rocks/coast_group_warm", "weight": 1},
 		{"structure": "finisterra:rocks/coast_group_frozen", "weight": 1}
 	]

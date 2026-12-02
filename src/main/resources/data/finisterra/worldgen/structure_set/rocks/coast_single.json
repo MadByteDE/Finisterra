@@ -1,4 +1,8 @@
 {
 	"placement": {"type": "minecraft:random_spread", "spacing": 18, "separation": 5, "frequency": 0.4, "salt": 418263907},
-	"structures": [{"structure": "finisterra:rocks/coast_single", "weight": 1}, {"structure": "finisterra:rocks/coast_single_frozen", "weight": 1}]
+	"structures": [
+		{"structure": "finisterra:rocks/coast_single", "weight": 1},
+		{"structure": "finisterra:rocks/coast_single_cold", "weight": 1},
+		{"structure": "finisterra:rocks/coast_single_frozen", "weight": 1}
+	]
 }

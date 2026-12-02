@@ -1,0 +1,29 @@
+{
+	"fallback": "minecraft:empty",
+	"elements": [
+		{"weight": 3, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_1", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 3, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_2", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 3, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_3", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 3, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_4", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 3, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/medium_5", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_1", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_2", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_3", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_4", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_5", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_6", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_7", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/small_8", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_1", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_2", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_3", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundmid_4", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_1", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_2", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_3", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_4", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_5", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 4, "element": {"element_type": "single_pool_element", "location": "finisterra:rocks/roundsmall_6", "processors": "finisterra:rocks/cold", "projection": "rigid"}},
+		{"weight": 10, "element": {"element_type": "minecraft:empty_pool_element"}}
+	]
+}

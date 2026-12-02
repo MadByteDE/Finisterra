@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:jigsaw",
+	"biomes": "#finisterra:has_structure/rocks/coast_cold",
+	"step": "local_modifications",
+	"spawn_overrides": {},
+	"start_pool": "finisterra:rocks/single_cold",
+	"start_jigsaw_name": "finisterra:rocks/anchor",
+	"size": 1,
+	"max_distance_from_center": 80,
+	"use_expansion_hack": false,
+	"start_height": {"absolute": 33},
+	"liquid_settings": "ignore_waterlogging",
+	"pool_aliases": [
+		{"type": "minecraft:direct", "alias": "finisterra:rocks/around", "target": "minecraft:empty"},
+		{"type": "minecraft:direct", "alias": "finisterra:rocks/treasure", "target": "minecraft:empty"}
+	]
+}
