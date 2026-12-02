@@ -1,7 +1,7 @@
 {
 	"type": "minecraft:jigsaw",
 	"biomes": "#finisterra:has_structure/rocks/coast_frozen",
-	"step": "surface_structures",
+	"step": "local_modifications",
 	"spawn_overrides": {},
 	"start_pool": "finisterra:rocks/group_snowy",
 	"start_jigsaw_name": "finisterra:rocks/anchor",

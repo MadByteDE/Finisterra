@@ -1,7 +1,7 @@
 {
 	"type": "minecraft:jigsaw",
 	"biomes": "#finisterra:has_structure/rocks/coast_warm",
-	"step": "surface_structures",
+	"step": "local_modifications",
 	"spawn_overrides": {},
 	"start_pool": "finisterra:rocks/warm_stone",
 	"start_jigsaw_name": "finisterra:rocks/anchor",
