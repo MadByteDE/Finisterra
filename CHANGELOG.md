@@ -14,6 +14,7 @@
 
 - **Guaranteed structures with ModernFix:** `/locate`, explorer maps and exclusion zones could use the starts of another guaranteed set (e.g. jungle temples those of desert temples), as ModernFix's stronghold cache mixed them up.
 - **Weight slider:** it now has a step at 7, the default weight of several Biomes O' Plenty biomes, so moving it no longer skips that value.
+- **Bonus chest:** no longer stands on water when players start on a beach.
 - **Worlds without structures:** no longer plan the guaranteed structures, so they load a little faster.
 
 ## 1.0.0

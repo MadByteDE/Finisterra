@@ -4,6 +4,7 @@
 	"plugin": "de.madbyte.finisterra.compat.OptionalMixins",
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [
+		"BonusChestFeatureMixin",
 		"ChunkGeneratorMixin",
 		"ChunkGeneratorStructureStateMixin",
 		"ChunkMapMixin",
