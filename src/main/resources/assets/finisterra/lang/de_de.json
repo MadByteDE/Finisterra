@@ -65,7 +65,7 @@
 	"finisterra.screen.coastal_spawn": "Spawn am Strand",
 	"finisterra.screen.coastal_spawn.description": "Spieler starten an einem Strand, wie angespült; auf Inseln ohne Strand wie in Vanilla nahe der Inselmitte. Aus überlässt die Spawnsuche Vanilla und anderen Mods.",
 	"finisterra.screen.rock_formations": "Felsformationen",
-	"finisterra.screen.rock_formations.description": "Felsgruppen im Meer, meist nahe der Küste; Felsbögen in warmen Meeren und sehr selten an Land.",
+	"finisterra.screen.rock_formations.description": "Felsgruppen im Meer, meist nahe der Küste; Felsbögen in warmen Meeren und sehr selten an Land. Einige Felsen stehen auf kahlem Boden.",
 	"finisterra.screen.island_roundness": "Rundheit der Insel",
 	"finisterra.screen.island_roundness.description": "Grundform der Insel: 0 % ist ein Quadrat, 100 % ein Kreis mit etwa einem Fünftel weniger Land.",
 	"finisterra.screen.biome_cell_size": "Biomgröße",

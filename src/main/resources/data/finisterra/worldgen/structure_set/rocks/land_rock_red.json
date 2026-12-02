@@ -1,0 +1,4 @@
+{
+	"placement": {"type": "minecraft:random_spread", "spacing": 9, "separation": 3, "frequency": 0.5, "salt": 418263911},
+	"structures": [{"structure": "finisterra:rocks/land_rock_red", "weight": 1}]
+}

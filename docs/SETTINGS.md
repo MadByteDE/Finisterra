@@ -56,7 +56,7 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | `mountains` | `normal` | `fewest`, `fewer`, `normal`, `more`, `most` | How much of the island is mountains and how high they rise. With `more` or `most`, lowland biomes such as swamps (and with them witch huts) may be missing; with `fewest`, hill biomes such as cherry groves, especially on small islands. |
 | `wrapping` | true | | Initial wrapping state; switch it later with `/finisterra wrapping`. |
 | `coastal_spawn` | true | | Players start on a beach; `false` leaves the spawn to vanilla and other mods. |
-| `rock_formations` | true | | Groups of rocks in the sea, mostly near the coast, with arches in warm seas and, very rarely, on tropical land or in the badlands. Worlds from before 1.1.0 have none. |
+| `rock_formations` | true | | Groups of rocks in the sea, mostly near the coast, with arches in warm seas and, very rarely, on tropical land or in the badlands; some rocks on bare ground (stony shores, windswept gravelly hills, badlands). Worlds from before 1.1.0 have none. |
 | `guarantee_structures` | true | | Makes sure the important structures appear at least once, if one of their biomes is enabled (`/finisterra info` lists the ones missing). Without buried treasure, shipwrecks contain no treasure maps. |
 | `unguaranteed_structures` | `[]` | list | Structure sets left out of the guarantee, e.g. `minecraft:woodland_mansions`. |
 | `single_biome` | `""` | biome id | Makes all land one biome, e.g. `minecraft:cherry_grove`. Rivers, beaches, oceans, mushroom fields and caves stay as they are; structures of the other biomes cannot appear. |
