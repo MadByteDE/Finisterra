@@ -22,12 +22,6 @@ class FiniteWorldSettingsTest {
 	}
 
 	@Test
-	void rockFormationsReadOnAndOffOfTestBuilds() {
-		assertEquals(RockFrequency.NORMAL, decode("{\"rock_formations\": true}").rockFormations());
-		assertEquals(RockFrequency.FEWER, decode("{\"rock_formations\": \"fewer\"}").rockFormations());
-	}
-
-	@Test
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 

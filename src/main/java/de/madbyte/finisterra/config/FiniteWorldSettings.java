@@ -105,7 +105,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 						.forGetter(WorldFields::wrapping),
 				SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
 						.forGetter(WorldFields::coastalSpawn),
-				SettingsCodecs.fieldWithDefault(RockFrequency.STORED_CODEC, "rock_formations", RockFrequency.OFF)
+				SettingsCodecs.fieldWithDefault(RockFrequency.CODEC, "rock_formations", RockFrequency.OFF)
 						.forGetter(WorldFields::rockFormations),
 				SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
 						.forGetter(WorldFields::guaranteeStructures),

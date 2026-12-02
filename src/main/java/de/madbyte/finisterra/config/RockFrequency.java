@@ -1,6 +1,5 @@
 package de.madbyte.finisterra.config;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 
 /**
@@ -15,9 +14,6 @@ public enum RockFrequency {
 	MORE(1.75F);
 
 	public static final Codec<RockFrequency> CODEC = SettingsCodecs.enumCodec(RockFrequency.class);
-	/** Also reads on and off, as test builds of 1.1.0 stored them. */
-	static final Codec<RockFrequency> STORED_CODEC = Codec.either(CODEC, Codec.BOOL)
-			.xmap(value -> value.map(frequency -> frequency, on -> on ? NORMAL : OFF), Either::left);
 
 	private final float factor;
 
