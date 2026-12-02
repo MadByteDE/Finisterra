@@ -19,22 +19,7 @@
 					"output_state": {"id": "minecraft:cobblestone", "Name": "minecraft:cobblestone"}
 				},
 				{
-					"input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:short_grass", "probability": 1.0},
-					"location_predicate": {"predicate_type": "minecraft:always_true"},
-					"output_state": {"id": "minecraft:air", "Name": "minecraft:air"}
-				},
-				{
-					"input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:fern", "probability": 1.0},
-					"location_predicate": {"predicate_type": "minecraft:always_true"},
-					"output_state": {"id": "minecraft:air", "Name": "minecraft:air"}
-				},
-				{
-					"input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:azalea", "probability": 1.0},
-					"location_predicate": {"predicate_type": "minecraft:always_true"},
-					"output_state": {"id": "minecraft:air", "Name": "minecraft:air"}
-				},
-				{
-					"input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:flowering_azalea", "probability": 1.0},
+					"input_predicate": {"predicate_type": "minecraft:tag_match", "tag": "finisterra:rock_plants"},
 					"location_predicate": {"predicate_type": "minecraft:always_true"},
 					"output_state": {"id": "minecraft:air", "Name": "minecraft:air"}
 				}
