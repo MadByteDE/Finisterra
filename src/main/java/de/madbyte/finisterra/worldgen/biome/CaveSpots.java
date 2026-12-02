@@ -167,8 +167,8 @@ public final class CaveSpots {
 
 	/**
 	 * The inland sample whose climate needs the least shift into one of the cave's boxes and then gives the cave, at least
-	 * two radii from all spots so far; without inland samples any land sample. Vanilla's cave boxes overlap (lush caves
-	 * take any humid climate), so the lookup checks the result.
+	 * two radii from all spots so far; without inland samples any land sample. Temperature counts too, so a cold cave lies
+	 * under cold land. Vanilla's cave boxes overlap (lush caves take any humid climate), so the lookup checks the result.
 	 */
 	private static Spot bestSpot(CaveTarget cave, List<Sample> samples, List<Spot> spots, BiomeLookup lookup, double[] phases) {
 		boolean anyInland = samples.stream().anyMatch(Sample::inland);
@@ -192,7 +192,11 @@ public final class CaveSpots {
 						shifted[index] += shift[index];
 						cost += Math.abs(shift[index]);
 					} else {
-						shifted[index] = range.clamp(shifted[index]);
+						float clamped = range.clamp(shifted[index]);
+						if (parameter == ClimateParameter.TEMPERATURE) {
+							cost += Math.abs(clamped - shifted[index]);
+						}
+						shifted[index] = clamped;
 					}
 				}
 				if (cost < bestCost && cave.biome().equals(lookup.biomeAt(box.region(), shifted, depth))) {

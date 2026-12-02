@@ -7,7 +7,7 @@ import java.util.Map;
 /** Rough climate of each vanilla overworld biome, for grouping biomes in commands and in the settings screen. */
 public enum BiomeClimateGroup {
 	SNOW("snowy_plains", "ice_spikes", "snowy_taiga", "snowy_slopes", "grove", "frozen_peaks", "jagged_peaks", "frozen_ocean",
-			"deep_frozen_ocean", "frozen_river", "snowy_beach"),
+			"deep_frozen_ocean", "frozen_river", "snowy_beach", "ice_caves"),
 	COLD("taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga", "windswept_hills", "windswept_gravelly_hills", "windswept_forest",
 			"cold_ocean", "deep_cold_ocean"),
 	TEMPERATE("plains", "sunflower_plains", "forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "dark_forest", "pale_garden",

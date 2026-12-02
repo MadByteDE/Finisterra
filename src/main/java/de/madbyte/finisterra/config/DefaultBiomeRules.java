@@ -15,7 +15,7 @@ public final class DefaultBiomeRules {
 
 	private static final List<String> REQUIRED = List.of(
 			"plains", "forest", "dark_forest", "taiga", "snowy_plains", "desert", "savanna", "jungle", "badlands", "cherry_grove",
-			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves");
+			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves", "ice_caves");
 
 	/**
 	 * Drawn by weight for the room the island has, together with mod biomes. Swamps need lowland, and raising the erosion

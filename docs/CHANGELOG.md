@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
+
+### Compatibility
+
+- Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
+
 ## 1.0.1
 
 ### Changed
