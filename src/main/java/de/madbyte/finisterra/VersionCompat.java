@@ -116,6 +116,15 @@ public final class VersionCompat {
 		*///?}
 	}
 
+	/** The world option "Generate Structures"; vanilla checks it only when a chunk gets its structure starts. */
+	public static boolean generatesStructures(MinecraftServer server) {
+		//? if >=26.1 {
+		return server.getWorldGenSettings().options().generateStructures();
+		//?} else {
+		/*return server.getWorldData().worldGenOptions().generateStructures();
+		*///?}
+	}
+
 	public static HoverEvent showText(Component text) {
 		//? if >=26.1 {
 		return new HoverEvent.ShowText(text);

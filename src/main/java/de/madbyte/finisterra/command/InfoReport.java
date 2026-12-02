@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.command;
 
 import de.madbyte.finisterra.ServerTexts;
+import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.config.BiomeTableModel;
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
@@ -42,11 +43,12 @@ final class InfoReport {
 		FiniteBiomeSource biomeSource = found.get();
 		FiniteWorldSettings settings = biomeSource.settings();
 		Optional<BiomeLayout> layout = biomeSource.layouts().current();
-		List<Outcome> outcomes = settings.guaranteeStructures() ? guaranteeOutcomes(source) : List.of();
+		boolean guaranteed = settings.guaranteeStructures() && VersionCompat.generatesStructures(source.getServer());
+		List<Outcome> outcomes = guaranteed ? guaranteeOutcomes(source) : List.of();
 
 		FinisterraCommand.sendSuccess(source, island(source, settings), false);
 		layout.ifPresent(current -> FinisterraCommand.sendLine(source, biomes(current, biomeSource)));
-		FinisterraCommand.sendLine(source, structures(settings, outcomes));
+		FinisterraCommand.sendLine(source, structures(guaranteed, outcomes));
 		biomeRegions(biomeSource).ifPresent(line -> FinisterraCommand.sendLine(source, line));
 		warnings(source, biomeSource, layout, outcomes).forEach(warning -> FinisterraCommand.sendLine(source, warning));
 		return 1;
@@ -81,9 +83,9 @@ final class InfoReport {
 	}
 
 	/** The guaranteed sets and their added starts. */
-	private static Component structures(FiniteWorldSettings settings, List<Outcome> outcomes) {
+	private static Component structures(boolean guaranteed, List<Outcome> outcomes) {
 		Component label = ServerTexts.translatable(KEY + "label.structures");
-		if (!settings.guaranteeStructures()) {
+		if (!guaranteed) {
 			return ChatLines.line(label, ChatFormatting.GOLD, List.of(ChatLines.muted(ServerTexts.translatable(KEY + "structures.off"))));
 		}
 		List<Outcome> possible = outcomes.stream().filter(Outcome::possible).toList();

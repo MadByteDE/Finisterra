@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
+import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
 import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;
@@ -50,7 +51,7 @@ abstract class ChunkMapMixin {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void finisterra$guaranteeStructures(CallbackInfo ci, @Local(argsOnly = true) StructureTemplateManager structureManager) {
 		FiniteBiomeSource.settingsOf(worldGenContext.generator())
-				.filter(settings -> settings.guaranteeStructures())
+				.filter(settings -> settings.guaranteeStructures() && VersionCompat.generatesStructures(level.getServer()))
 				.ifPresent(settings -> ((StructureGuaranteeAccess) chunkGeneratorState).finisterra$guaranteeStructures(
 						new StructureGuaranteeContext(level.registryAccess(), worldGenContext.generator(), structureManager, level)));
 	}
