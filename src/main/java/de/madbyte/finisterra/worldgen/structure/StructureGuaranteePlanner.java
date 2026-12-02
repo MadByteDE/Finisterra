@@ -321,8 +321,8 @@ public final class StructureGuaranteePlanner {
 			try {
 				//? if >=26.1 {
 				boolean valid = structure.generate(entry.structure(), Level.OVERWORLD, context.registryAccess(), context.chunkGenerator(), biomeSource,
-						climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, 0, context.heightAccessor(),
-						structure.biomes()::contains).isValid();
+						climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, context.heightAccessor(),
+						structure.biomes()::contains) != null;
 				//?} else {
 				/*boolean valid = structure.generate(context.registryAccess(), context.chunkGenerator(), biomeSource, randomState,
 						context.structureTemplateManager(), state.getLevelSeed(), chunk, 0, context.heightAccessor(), structure.biomes()::contains).isValid();

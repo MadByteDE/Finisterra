@@ -44,6 +44,7 @@ import org.jspecify.annotations.Nullable;
 
 //? if >=26.1 {
 import de.madbyte.finisterra.worldgen.density.CaveAquiferExclusion;
+import net.minecraft.commands.CommandPermissionLevels;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -94,7 +95,7 @@ public final class VersionCompat {
 
 	public static Predicate<CommandSourceStack> gamemasters() {
 		//? if >=26.1 {
-		return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+		return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 		//?} else {
 		/*return source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS);
 		*///?}
@@ -234,7 +235,11 @@ public final class VersionCompat {
 	/** The first free height of a column before the chunk is generated, as the heightmap {@code type} would have it. */
 	public static int firstFreeHeight(ChunkGenerator generator, int x, int z, Heightmap.Types type, LevelHeightAccessor height,
 			RandomState state) {
-		return generator.getBaseHeight(x, z, type, height, state);
+		//? if >=26.1 {
+		return generator.getFirstFreeHeight(x, z, type, height, state);
+		//?} else {
+		/*return generator.getBaseHeight(x, z, type, height, state);
+		*///?}
 	}
 
 	/** The height above the terrain or the sea, as {@link #firstFreeHeight} with {@code WORLD_SURFACE_WG}. */
@@ -389,7 +394,6 @@ public final class VersionCompat {
 				rewrite.apply(finalDensity.apply(router.finalDensity())));
 		return new NoiseGeneratorSettings(
 				settings.noiseSettings(),
-				settings.defaultBlock(),
 				settings.defaultFluid(),
 				rewritten,
 				settings.materialRule(),

@@ -58,7 +58,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import org.jspecify.annotations.Nullable;
 
 //? if >=26.1 {
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
@@ -414,14 +414,14 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	//? if >=26.1 {
 	@Override
-	public BiomeResolver createResolver(Climate.Sampler sampler) {
+	public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
 		BiomeLayout layout = layouts.current().orElse(null);
 		return (quartX, quartY, quartZ) -> biomeAt(layout, quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
 	}
 
 	/** Samples the climate of the whole chunk as one volume, like vanilla's multi-noise source. */
 	@Override
-	public BiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ,
+	public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ,
 			int quartSizeX, int quartSizeY, int quartSizeZ) {
 		BiomeLayout layout = layouts.current().orElse(null);
 		DensityVolume volume = new DensityVolume(quartSizeX, quartSizeY, quartSizeZ, QuartPos.toBlock(minQuartX), QuartPos.toBlock(minQuartY),

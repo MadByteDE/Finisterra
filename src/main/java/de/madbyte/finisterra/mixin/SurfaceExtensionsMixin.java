@@ -6,7 +6,7 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
 import de.madbyte.finisterra.worldgen.SeamFilter;
 
-import net.minecraft.world.level.levelgen.material.MaterialSystem;
+import net.minecraft.world.level.levelgen.SurfaceExtensions;
 
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Shrinks surface icebergs of frozen oceans smoothly towards the ocean margin instead of cutting them off at the seam. */
-@Mixin(MaterialSystem.class)
-abstract class MaterialSystemMixin implements IcebergLimitAccess {
+@Mixin(SurfaceExtensions.class)
+abstract class SurfaceExtensionsMixin implements IcebergLimitAccess {
 	@Unique
 	private @Nullable FiniteWorldSettings finisterra$settings;
 
@@ -26,7 +26,7 @@ abstract class MaterialSystemMixin implements IcebergLimitAccess {
 	}
 
 	//? if >=26.1 {
-	@ModifyVariable(method = "frozenOceanExtension", at = @At("STORE"), name = "iceberg")
+	@ModifyVariable(method = "extendFrozenOcean", at = @At("STORE"), name = "iceberg")
 	//?} else {
 	/*// 1.21.1 has no local names; the iceberg value is the second double stored.
 	@ModifyVariable(method = "frozenOceanExtension", at = @At("STORE"), ordinal = 1)

@@ -70,10 +70,10 @@ public record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts
 				return;
 			}
 			int index = 0;
-			for (int z = 0; z < volume.sizeZ(); z++) {
-				int blockZ = volume.blockZ(z);
-				for (int x = 0; x < volume.sizeX(); x++) {
-					CaveSpots.Spot spot = spots.spotAt(volume.blockX(x), blockZ);
+			for (int x = 0; x < volume.sizeX(); x++) {
+				int blockX = volume.blockX(x);
+				for (int z = 0; z < volume.sizeZ(); z++) {
+					CaveSpots.Spot spot = spots.spotAt(blockX, volume.blockZ(z));
 					for (int y = 0; y < volume.sizeY(); y++) {
 						if (spot != null && CaveSpots.isDryBottom(spot, volume.blockY(y))) {
 							outputBuffer.set(index, Math.max(outputBuffer.get(index), EXCLUDED));

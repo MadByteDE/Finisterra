@@ -1,4 +1,4 @@
-stonecutter active "26.3-fabric"
+stonecutter active "26.4-fabric"
 
 stonecutter parameters {
 	val loader = current.project.substringAfter('-')
@@ -24,9 +24,9 @@ stonecutter parameters {
 		string(current.parsed >= "26.1") {
 			// Also covers DensityFunctions.
 			replace("net.minecraft.world.level.levelgen.DensityFunction", "net.minecraft.world.level.levelgen.densityfunction.DensityFunction")
-			// The surface system became the material system.
-			replace("import net.minecraft.world.level.levelgen.SurfaceSystem;", "import net.minecraft.world.level.levelgen.material.MaterialSystem;")
-			replace("@Mixin(SurfaceSystem.class)", "@Mixin(MaterialSystem.class)")
+			// The icebergs of the surface system moved to the surface extensions.
+			replace("import net.minecraft.world.level.levelgen.SurfaceSystem;", "import net.minecraft.world.level.levelgen.SurfaceExtensions;")
+			replace("@Mixin(SurfaceSystem.class)", "@Mixin(SurfaceExtensions.class)")
 			// The exclusion zone moved from every placement to the spreading ones.
 			replace("import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;",
 					"import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;")

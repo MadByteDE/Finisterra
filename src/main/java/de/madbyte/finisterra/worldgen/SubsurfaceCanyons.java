@@ -5,13 +5,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProviderType;
 
-//? if <26.1 {
-/*import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
+//? if >=26.1 {
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+//?} else {
+/*import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 *///?}
 
@@ -58,11 +60,19 @@ public final class SubsurfaceCanyons {
 			this.original = original;
 		}
 
+		//? if >=26.1 {
 		@Override
+		public int sample(RandomSource random, VerticalAnchor.Context context) {
+			int y = original.sample(random, context);
+			return y <= MAX_START_Y ? y : Math.max(2 * MAX_START_Y - y, context.minY());
+		}
+		//?} else {
+		/*@Override
 		public int sample(RandomSource random, WorldGenerationContext context) {
 			int y = original.sample(random, context);
 			return y <= MAX_START_Y ? y : Math.max(2 * MAX_START_Y - y, context.getMinGenY());
 		}
+		*///?}
 
 		@Override
 		public HeightProviderType<?> getType() {

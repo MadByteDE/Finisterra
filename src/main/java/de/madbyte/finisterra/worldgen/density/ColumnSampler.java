@@ -16,12 +16,12 @@ public record ColumnSampler(DensitySampler input, ColumnTransform transform) imp
 	@Override
 	public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume) {
 		input.sampleVolume(context, outputBuffer, volume);
-		// Same z, x, y order as DensitySampler.sampleVolumeNaive.
+		// Same x, z, y order as DensitySampler.sampleVolumeNaive.
 		int index = 0;
-		for (int z = 0; z < volume.sizeZ(); z++) {
-			int blockZ = volume.blockZ(z);
-			for (int x = 0; x < volume.sizeX(); x++) {
-				ColumnTransform.ValueFunction function = transform.column(volume.blockX(x), blockZ);
+		for (int x = 0; x < volume.sizeX(); x++) {
+			int blockX = volume.blockX(x);
+			for (int z = 0; z < volume.sizeZ(); z++) {
+				ColumnTransform.ValueFunction function = transform.column(blockX, volume.blockZ(z));
 				for (int y = 0; y < volume.sizeY(); y++) {
 					outputBuffer.set(index, function.apply(outputBuffer.get(index)));
 					index++;

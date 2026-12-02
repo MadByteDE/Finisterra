@@ -19,8 +19,8 @@ apply(from = rootProject.file("gradle/shared.gradle.kts"))
 loom {
 	fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
 
-	// 26.3 shares run/ in the project root with the measurement scripts.
-	val runRoot = if (minecraft == "26.3") "run" else "run/$minecraft/fabric"
+	// The newest version shares run/ in the project root with the measurement scripts.
+	val runRoot = if (sc.current.parsed >= "26.1") "run" else "run/$minecraft/fabric"
 	runConfigs.configureEach {
 		runDir = rootProject.file(runRoot).relativeTo(projectDir).path
 	}

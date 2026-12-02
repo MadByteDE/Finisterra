@@ -9,13 +9,14 @@
 		"ChunkGeneratorStructureStateMixin",
 		"ChunkMapMixin",
 		"ChunksmithWorldEnterMixin",
-		"MaterialSystemMixin",
 		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",
+		"RandomStateMixin",
 		"ServerGamePacketListenerImplMixin",
 		"StructureCheckMixin",
 		"StructureMixin",
 		"StructurePlacementAccessor",
+		"SurfaceExtensionsMixin",
 		"WorldDimensionDataMixin"
 	],
 	"injectors": {

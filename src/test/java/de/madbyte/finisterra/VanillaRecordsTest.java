@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 //? if >=26.1 {
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.SpawnTargetPoint;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.op.BinaryFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
@@ -29,7 +30,7 @@ class VanillaRecordsTest {
 	//? if >=26.1 {
 	private static final Map<Class<?>, List<String>> COMPONENTS = Map.of(
 			NoiseRouter.class, List.of("temperature", "vegetation", "continents", "erosion", "depth", "ridges", "chunkSurfaceLevel", "finalDensity"),
-			NoiseGeneratorSettings.class, List.of("noiseSettings", "defaultBlock", "defaultFluid", "noiseRouter", "materialRule", "spawnTarget",
+			NoiseGeneratorSettings.class, List.of("noiseSettings", "defaultFluid", "noiseRouter", "materialRule", "spawnTarget",
 					"seaLevel", "disableMobGeneration", "aquifers", "useLegacyRandomSource", "debugFunctions"),
 			Aquifer.Config.class, List.of("barrierNoise", "fluidLevelFloodednessNoise", "fluidLevelSpreadNoise", "lavaNoise", "exclusion", "surfaceLevel"),
 			SpawnTargetPoint.class, List.of("parameters"),
@@ -37,7 +38,8 @@ class VanillaRecordsTest {
 			StructureSet.class, List.of("structures", "placement"),
 			RangeChoiceFunction.class, List.of("input", "minInclusive", "maxExclusive", "whenInRange", "whenOutOfRange"),
 			BinaryFunction.class, List.of("type", "left", "right"),
-			CacheFunction.class, List.of("input"));
+			CacheFunction.class, List.of("input"),
+			DensityVolume.class, List.of("sizeX", "sizeY", "sizeZ", "minBlockX", "minBlockY", "minBlockZ", "stepBlockX", "stepBlockY", "stepBlockZ"));
 	//?} else {
 	/*private static final Map<Class<?>, List<String>> COMPONENTS = Map.of(
 			NoiseRouter.class, List.of("barrierNoise", "fluidLevelFloodednessNoise", "fluidLevelSpreadNoise", "lavaNoise", "temperature", "vegetation",

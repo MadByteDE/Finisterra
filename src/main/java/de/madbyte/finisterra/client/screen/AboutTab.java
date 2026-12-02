@@ -11,18 +11,25 @@ import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.CustomTabProvider;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.gui.YACLScreen;
+//? if >=26.1
+import dev.isxander.yacl3.gui.tab.TabExt;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
+//? if >=26.1
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-import net.minecraft.client.gui.components.tabs.Tab;
+//? if <26.1
+/*import net.minecraft.client.gui.components.tabs.Tab;*/
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Vanilla widgets in a tab of their own, as YACL's option list does not suit them. The author attribution must stay
@@ -45,24 +52,53 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 		return Component.empty();
 	}
 
+	//? if >=26.1 {
 	@Override
+	public TabExt createTab(YACLScreen screen, ScreenRectangle area) {
+	//?} else {
+	/*@Override
 	public Tab createTab(YACLScreen screen, ScreenRectangle area) {
-		Font font = Minecraft.getInstance().font;
-		int textWidth = Math.min(area.width() - 40, MAX_TEXT_WIDTH);
-		return new GridLayoutTab(name) {
-			{
-				GridLayout.RowHelper rows = layout.rowSpacing(6).createRowHelper(1);
-				rows.defaultCellSetting().alignHorizontallyCenter();
-				rows.addChild(ImageWidget.texture(LOGO_WIDTH, LOGO_HEIGHT, LOGO, LOGO_WIDTH, LOGO_HEIGHT));
-				Platform.INSTANCE.modVersion(Finisterra.MOD_ID).ifPresent(version ->
-						rows.addChild(new StringWidget(Component.translatable(KEY + "about.version", version).withColor(MUTED), font)));
-				rows.addChild(new MultiLineTextWidget(Component.translatable(KEY + "about.attribution"), font).setMaxWidth(textWidth).setCentered(true),
-						rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
-				rows.addChild(new StringWidget(Component.translatable(KEY + "about.credits").withColor(MUTED), font),
-						rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
-				rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(MUTED), font),
-						rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
-			}
-		};
+	*///?}
+		return new Content(name, Math.min(area.width() - 40, MAX_TEXT_WIDTH));
+	}
+
+	//? if >=26.1 {
+	private static final class Content extends GridLayoutTab implements TabExt {
+		private final Component name;
+	//?} else {
+	/*private static final class Content extends GridLayoutTab {
+	*///?}
+
+		Content(Component name, int textWidth) {
+			//? if >=26.1 {
+			this.name = name;
+			//?} else {
+			/*super(name);
+			*///?}
+			Font font = Minecraft.getInstance().font;
+			GridLayout.RowHelper rows = layout.rowSpacing(6).createRowHelper(1);
+			rows.defaultCellSetting().alignHorizontallyCenter();
+			rows.addChild(ImageWidget.texture(LOGO_WIDTH, LOGO_HEIGHT, LOGO, LOGO_WIDTH, LOGO_HEIGHT));
+			Platform.INSTANCE.modVersion(Finisterra.MOD_ID).ifPresent(version ->
+					rows.addChild(new StringWidget(Component.translatable(KEY + "about.version", version).withColor(MUTED), font)));
+			rows.addChild(new MultiLineTextWidget(Component.translatable(KEY + "about.attribution"), font).setMaxWidth(textWidth).setCentered(true),
+					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
+			rows.addChild(new StringWidget(Component.translatable(KEY + "about.credits").withColor(MUTED), font),
+					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
+			rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(MUTED), font),
+					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
+		}
+		//? if >=26.1 {
+
+		@Override
+		public Component getTabTitle() {
+			return name;
+		}
+
+		@Override
+		public @Nullable Tooltip getTooltip() {
+			return null;
+		}
+		//?}
 	}
 }
