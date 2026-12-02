@@ -66,7 +66,7 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 - **Tiers:** *Required* biomes get a place on the best-suited terrain the island has; only if none suits them at all are they missing, and `/finisterra info` says so. *Standard* biomes are drawn by weight for the room the island has, *Random* ones only by a chance of their weight. Neither is forced onto terrain that does not suit it.
 - **Rivers, beaches and deep oceans** form on their own; they can only be disabled.
 - **Weights** set a biome's share relative to the others; mountain biomes and variants such as flower forests may stay below their share.
-- **Mod biomes** default to weight 10 and *Standard*. Biomes O' Plenty has defaults by how common its biomes are in normal worlds; the rarest (e.g. Origin Valley) are *Random* with weight 1.
+- **Mod biomes** default to weight 10 and *Standard*. Biomes O' Plenty has defaults by how common its biomes are in normal worlds; the rarest (e.g. Origin Valley) and the Volcano are *Random* with weight 1.
 - A **disabled biome** is replaced by the enabled biome with the most similar climate.
 - **Small islands** have room for fewer biomes: the required ones first, then as many standard biomes as fit.
 

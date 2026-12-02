@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Biomes O' Plenty's volcano** only appears where the terrain happens to fit, no longer as a large field of lava lakes. Existing worlds stay as they are.
+
 ### Removed
 
 - **`/finisterra devmode`:** spectator mode does the job better.
