@@ -1,0 +1,9 @@
+# Text files keep LF on every system (scripts break with CRLF); Windows batch files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Never convert or diff binary files.
+*.jar binary
+*.png binary
+*.jpg binary
+*.nbt binary
