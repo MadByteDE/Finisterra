@@ -27,8 +27,11 @@ import java.util.stream.IntStream;
  * neutral. Details: docs/agents/biome-layout.md.
  */
 public final class BiomeLayout {
-	/** What the settings decide about the layout. */
-	/** @param bottomCaveSpot whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots}) */
+	/**
+	 * What the settings decide about the layout.
+	 *
+	 * @param bottomCaveSpot whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots})
+	 */
 	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
 			boolean bottomCaveSpot) {
 	}
@@ -97,19 +100,13 @@ public final class BiomeLayout {
 	private final int[] regions;
 	private final float[][] terrainShifts;
 	private final int[][] islandCandidates;
-	private final double[][] coreAmplitudes;
-	private final double[][] corePhases;
+	private final CoreShapes coreShapes;
 	private final OceanClimate ocean;
 	private final TerrainNormalization normalization;
 	private final InlandDepressions depressions;
 	private final ValleyNarrowing valleys;
 	private final TerrainWindow window;
-	private final TileableNoise oceanWarpX;
-	private final TileableNoise oceanWarpZ;
-	private final TileableNoise borderWarpX;
-	private final TileableNoise borderWarpZ;
-	private final TileableNoise fineBorderWarpX;
-	private final TileableNoise fineBorderWarpZ;
+	private final Warps warps;
 	private final Statistics statistics;
 	/** Set once in {@link #create}: placing the spots reads the finished layout. */
 	private CaveSpots caveSpots = CaveSpots.NONE;
@@ -122,6 +119,33 @@ public final class BiomeLayout {
 	/** How well the placement went, for logs and commands. */
 	private record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
 			Map<String, Double> surfaceShares, Set<String> leftOut) {
+		static Statistics of(IslandBiomes biomes, long requiredCount, int islandCells, BiomePlacer.Assignment assignment) {
+			return new Statistics(biomes.guaranteed().size(), (int) Math.max(0, requiredCount - islandCells), assignment.temperatureConflicts(),
+					assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(), assignment.surfaceShares(), biomes.leftOut());
+		}
+	}
+
+	/**
+	 * The biomes the island gets: all required ones and the standard ones drawn for its room. Standard biomes left out of the
+	 * draw get no cell; random ones still have their chance.
+	 *
+	 * @param standardScale how much the standard biomes on the island are weighted up, so that they cover the share all of
+	 *                      them would have and the draw does not shift it to required ones
+	 */
+	private record IslandBiomes(List<BiomeTarget> guaranteed, List<BiomeTarget> onIsland, Set<String> leftOut, double standardScale) {
+		static IslandBiomes choose(List<BiomeTarget> targets, int islandCells, BiomeVariety variety, BiomePlacer placer, long seed) {
+			List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells, variety.cellsPerBiome(), placer::fitsNaturally,
+					new Random(seed ^ GUARANTEE_SALT));
+			List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
+			Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
+					.map(BiomeTarget::biome).collect(Collectors.toUnmodifiableSet());
+			double standardScale = Math.max(1.0, standardWeight(targets) / Math.max(1.0, standardWeight(guaranteed)));
+			return new IslandBiomes(guaranteed, onIsland, leftOut, standardScale);
+		}
+
+		private static double standardWeight(List<BiomeTarget> targets) {
+			return targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD).mapToDouble(BiomeTarget::weight).sum();
+		}
 	}
 
 	private static final class LookupCache {
@@ -131,9 +155,77 @@ public final class BiomeLayout {
 		private final CellLookup[] lookup = new CellLookup[SIZE];
 	}
 
-	/** The corrections of the terrain-shaping parameters before the cell shifts, in the order they apply. */
+	/**
+	 * The corrections of the terrain-shaping parameters before the cell shifts, in the order they apply.
+	 *
+	 * @param windowed the vanilla terrain read at the window
+	 * @param shaped   the terrain after all corrections, which the placer fits the targets to
+	 */
 	private record TerrainShaping(TerrainWindow window, TerrainNormalization normalization, InlandDepressions depressions,
-			ValleyNarrowing valleys) {
+			ValleyNarrowing valleys, TerrainSampler windowed, TerrainModel shaped) {
+		static TerrainShaping measure(TerrainModel vanilla, IslandShape shape, Config config, int worldSize) {
+			double landHalfWidth = shape.sureLandHalfWidth();
+			TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
+			TerrainSampler windowed = window.applyTo(vanilla.climate());
+			TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
+			TerrainSampler normalized = normalization.applyTo(windowed);
+			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow());
+			ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
+			TerrainModel shaped = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
+			return new TerrainShaping(window, normalization, depressions, valleys, windowed, shaped);
+		}
+	}
+
+	/** Per cell, the harmonics that make its core irregular. */
+	private record CoreShapes(double[][] amplitudes, double[][] phases) {
+		static CoreShapes random(int cellCount, long seed) {
+			Random random = new Random(seed ^ CORE_SHAPE_SALT);
+			double[][] amplitudes = new double[cellCount][CORE_HARMONICS.length];
+			double[][] phases = new double[cellCount][CORE_HARMONICS.length];
+			for (int cell = 0; cell < cellCount; cell++) {
+				double total = 0.0;
+				for (int i = 0; i < CORE_HARMONICS.length; i++) {
+					amplitudes[cell][i] = (0.4 + 0.6 * random.nextDouble()) / (i + 1);
+					phases[cell][i] = random.nextDouble() * 2.0 * Math.PI;
+					total += amplitudes[cell][i];
+				}
+				for (int i = 0; i < CORE_HARMONICS.length; i++) {
+					amplitudes[cell][i] *= CORE_IRREGULARITY / total;
+				}
+			}
+			return new CoreShapes(amplitudes, phases);
+		}
+
+		/** Share of the average core radius of a cell in the direction of an offset from its feature point. */
+		double radiusScale(int cell, double offsetX, double offsetZ) {
+			double angle = Math.atan2(offsetZ, offsetX);
+			double scale = 1.0;
+			for (int i = 0; i < CORE_HARMONICS.length; i++) {
+				scale += amplitudes[cell][i] * Math.cos(CORE_HARMONICS[i] * angle + phases[cell][i]);
+			}
+			return scale;
+		}
+	}
+
+	/** The noises that displace positions, all wrapping with the world. */
+	private record Warps(TileableNoise oceanX, TileableNoise oceanZ, TileableNoise borderX, TileableNoise borderZ, TileableNoise fineBorderX,
+			TileableNoise fineBorderZ) {
+		static Warps random(long seed, double cellSize, double worldSize) {
+			Random random = new Random(seed ^ WARP_SALT);
+			double ocean = OCEAN_WARP_WAVELENGTH_CELLS * cellSize;
+			double border = BORDER_WARP_WAVELENGTH_CELLS * cellSize;
+			double fineBorder = FINE_BORDER_WARP_WAVELENGTH_CELLS * cellSize;
+			return new Warps(noise(random, ocean, worldSize), noise(random, ocean, worldSize), noise(random, border, worldSize),
+					noise(random, border, worldSize), noise(random, fineBorder, worldSize), noise(random, fineBorder, worldSize));
+		}
+
+		private static TileableNoise noise(Random random, double wavelength, double worldSize) {
+			return new TileableNoise(random.nextLong(), wavelength, worldSize);
+		}
+	}
+
+	/** A position wrapped into the world, also in grid coordinates (0 at the world's corner). */
+	private record Position(double x, double z, double u, double v, boolean inside) {
 	}
 
 	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] assigned, List<Integer> islandCells, TerrainShaping shaping,
@@ -164,29 +256,8 @@ public final class BiomeLayout {
 		}
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, 0.0);
 		this.ocean = OceanClimate.of(grid.cellsPerAxis(), grid.cellSize(), boxes);
-		Random coreRandom = new Random(seed ^ CORE_SHAPE_SALT);
-		this.coreAmplitudes = new double[cellCount][CORE_HARMONICS.length];
-		this.corePhases = new double[cellCount][CORE_HARMONICS.length];
-		for (int cell = 0; cell < cellCount; cell++) {
-			double total = 0.0;
-			for (int i = 0; i < CORE_HARMONICS.length; i++) {
-				coreAmplitudes[cell][i] = (0.4 + 0.6 * coreRandom.nextDouble()) / (i + 1);
-				corePhases[cell][i] = coreRandom.nextDouble() * 2.0 * Math.PI;
-				total += coreAmplitudes[cell][i];
-			}
-			for (int i = 0; i < CORE_HARMONICS.length; i++) {
-				coreAmplitudes[cell][i] *= CORE_IRREGULARITY / total;
-			}
-		}
-		Random warpRandom = new Random(seed ^ WARP_SALT);
-		double size = grid.worldSize();
-		double cellSize = grid.cellSize();
-		this.oceanWarpX = new TileableNoise(warpRandom.nextLong(), OCEAN_WARP_WAVELENGTH_CELLS * cellSize, size);
-		this.oceanWarpZ = new TileableNoise(warpRandom.nextLong(), OCEAN_WARP_WAVELENGTH_CELLS * cellSize, size);
-		this.borderWarpX = new TileableNoise(warpRandom.nextLong(), BORDER_WARP_WAVELENGTH_CELLS * cellSize, size);
-		this.borderWarpZ = new TileableNoise(warpRandom.nextLong(), BORDER_WARP_WAVELENGTH_CELLS * cellSize, size);
-		this.fineBorderWarpX = new TileableNoise(warpRandom.nextLong(), FINE_BORDER_WARP_WAVELENGTH_CELLS * cellSize, size);
-		this.fineBorderWarpZ = new TileableNoise(warpRandom.nextLong(), FINE_BORDER_WARP_WAVELENGTH_CELLS * cellSize, size);
+		this.coreShapes = CoreShapes.random(cellCount, seed);
+		this.warps = Warps.random(seed, grid.cellSize(), grid.worldSize());
 	}
 
 	/**
@@ -203,40 +274,25 @@ public final class BiomeLayout {
 		int cellsPerAxis = cellsPerAxis(shape, worldSize, config.cellSizeBlocks(), requiredCount);
 		CellGrid grid = CellGrid.random(cellsPerAxis, (double) worldSize / cellsPerAxis, random);
 		List<Integer> islandCells = islandCells(grid, shape);
-		double landHalfWidth = shape.sureLandHalfWidth();
-		TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
-		TerrainSampler windowed = window.applyTo(vanilla.climate());
-		TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
-		TerrainSampler normalized = normalization.applyTo(windowed);
-		InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow());
-		ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
-		TerrainModel terrain = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
-		BiomePlacer placer = new BiomePlacer(grid, islandCells, terrain, valleys, shape, lookup, config.climateLayout(), random);
-		List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells.size(), config.biomeVariety().cellsPerBiome(),
-				placer::fitsNaturally, new Random(seed ^ GUARANTEE_SALT));
-		// Standard biomes left out of the draw get no cell; random ones still have their chance.
-		List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
-		Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
-				.map(BiomeTarget::biome).collect(Collectors.toUnmodifiableSet());
-		// The standard biomes on the island cover the share all of them would have, so the draw does not shift it to required ones.
-		double standardScale = standardWeight(targets) / Math.max(1.0, standardWeight(guaranteed));
-		BiomePlacer.Assignment assignment = placer.assign(guaranteed, onIsland, Math.max(1.0, standardScale), random);
+		TerrainShaping shaping = TerrainShaping.measure(vanilla, shape, config, worldSize);
 
-		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assignment.cells()[i] != null).toArray();
-		CellGrid placedGrid = grid.withFeatures(IntStream.of(placed).map(islandCells::get).toArray(),
-				IntStream.of(placed).mapToDouble(i -> assignment.cells()[i].featureOffsetX()).toArray(),
-				IntStream.of(placed).mapToDouble(i -> assignment.cells()[i].featureOffsetZ()).toArray());
-		Statistics statistics = new Statistics(guaranteed.size(), (int) Math.max(0, requiredCount - islandCells.size()),
-				assignment.temperatureConflicts(), assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(),
-				assignment.surfaceShares(), leftOut);
-		TerrainShaping shaping = new TerrainShaping(window, normalization, depressions, valleys);
+		BiomePlacer placer = new BiomePlacer(grid, islandCells, shaping.shaped(), shaping.valleys(), shape, lookup, config.climateLayout(), random);
+		IslandBiomes biomes = IslandBiomes.choose(targets, islandCells.size(), config.biomeVariety(), placer, seed);
+		BiomePlacer.Assignment assignment = placer.assign(biomes.guaranteed(), biomes.onIsland(), biomes.standardScale(), random);
+
+		Statistics statistics = Statistics.of(biomes, requiredCount, islandCells.size(), assignment);
+		CellGrid placedGrid = withPlacedFeatures(grid, islandCells, assignment.cells());
 		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
-		layout.caveSpots = CaveSpots.place(caves, layout, windowed, lookup, config.bottomCaveSpot(), seed);
+		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config.bottomCaveSpot(), seed);
 		return layout;
 	}
 
-	private static double standardWeight(List<BiomeTarget> targets) {
-		return targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD).mapToDouble(BiomeTarget::weight).sum();
+	/** The grid with the feature points the placer moved within their cells. */
+	private static CellGrid withPlacedFeatures(CellGrid grid, List<Integer> islandCells, BiomePlacer.CellTarget[] assigned) {
+		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assigned[i] != null).toArray();
+		return grid.withFeatures(IntStream.of(placed).map(islandCells::get).toArray(),
+				IntStream.of(placed).mapToDouble(i -> assigned[i].featureOffsetX()).toArray(),
+				IntStream.of(placed).mapToDouble(i -> assigned[i].featureOffsetZ()).toArray());
 	}
 
 	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
@@ -308,49 +364,54 @@ public final class BiomeLayout {
 	}
 
 	private CellLookup computeLookup(double x, double z) {
+		Position at = wrap(x, z);
+		CellGrid.Nearest nearest = grid.nearest(at.u(), at.v(), cell -> targets[cell] != null);
+		int climateCell = climateCell(at, nearest);
+		// Land keeps the climate of its island cells, so coastal biomes form areas instead of following the ocean field.
+		double oceanShare = shape.shoreSeaShare(at.x(), at.z());
+		double oceanWarp = OCEAN_WARP_SHARE * grid.cellSize();
+		double oceanU = oceanShare > 0.0 ? at.u() + oceanWarp * signed(warps.oceanX(), at.u(), at.v()) : 0.0;
+		double oceanV = oceanShare > 0.0 ? at.v() + oceanWarp * signed(warps.oceanZ(), at.u(), at.v()) : 0.0;
+		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
+		if (!at.inside()) {
+			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F);
+		}
+		return new CellLookup(nearest.first(), climateCell, terrainStrength(nearest), oceanShare, oceanU, oceanV, seamFactor(at),
+				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()));
+	}
+
+	private Position wrap(double x, double z) {
 		double size = grid.worldSize();
 		double wrappedX = x - size * Math.floor((x + halfSize) / size);
 		double wrappedZ = z - size * Math.floor((z + halfSize) / size);
-		double u = wrappedX + halfSize;
-		double v = wrappedZ + halfSize;
-		CellGrid.Nearest nearest = grid.nearest(u, v, cell -> targets[cell] != null);
-		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
-		boolean inside = wrappedX == x && wrappedZ == z;
-		double strength = 0.0;
-		if (inside && targets[nearest.first()] != null) {
-			double coreDistance = nearest.firstDistance() / coreRadiusScale(nearest.first(), nearest.firstOffsetX(), nearest.firstOffsetZ());
-			double borderDistance = nearest.secondDistance() - nearest.firstDistance();
-			strength = coreStrength(coreDistance, grid.cellSize()) * smoothstep(borderDistance / (CORE_BORDER_SHARE * grid.cellSize()));
+		return new Position(wrappedX, wrappedZ, wrappedX + halfSize, wrappedZ + halfSize, wrappedX == x && wrappedZ == z);
+	}
+
+	/** How strongly the terrain shift of the nearest cell applies: fading out from its irregular core and towards the next cell. */
+	private double terrainStrength(CellGrid.Nearest nearest) {
+		if (targets[nearest.first()] == null) {
+			return 0.0;
 		}
-		// The displacement fades out towards island feature points, so cores keep their climate, and it wraps with the world.
+		double coreDistance = nearest.firstDistance() / coreShapes.radiusScale(nearest.first(), nearest.firstOffsetX(), nearest.firstOffsetZ());
+		double borderDistance = nearest.secondDistance() - nearest.firstDistance();
+		return coreStrength(coreDistance, grid.cellSize()) * smoothstep(borderDistance / (CORE_BORDER_SHARE * grid.cellSize()));
+	}
+
+	/**
+	 * The island cell whose temperature and humidity apply, found from a displaced position so that borders curve. The
+	 * displacement fades out towards island feature points, so cores keep their climate.
+	 */
+	private int climateCell(Position at, CellGrid.Nearest nearest) {
 		double fade = smoothstep(nearest.islandDistance() / (WARP_FADE_SHARE * grid.cellSize()));
 		double warp = BORDER_WARP_SHARE * grid.cellSize() * fade;
 		double fineWarp = FINE_BORDER_WARP_SHARE * grid.cellSize() * fade;
-		int climateCell = nearestIslandCell(u + warp * signed(borderWarpX, u, v) + fineWarp * signed(fineBorderWarpX, u, v),
-				v + warp * signed(borderWarpZ, u, v) + fineWarp * signed(fineBorderWarpZ, u, v));
-		// Land keeps the climate of its island cells, so coastal biomes form areas instead of following the ocean field.
-		double oceanShare = shape.shoreSeaShare(wrappedX, wrappedZ);
-		double oceanWarp = OCEAN_WARP_SHARE * grid.cellSize();
-		double oceanU = oceanShare > 0.0 ? u + oceanWarp * signed(oceanWarpX, u, v) : 0.0;
-		double oceanV = oceanShare > 0.0 ? v + oceanWarp * signed(oceanWarpZ, u, v) : 0.0;
-		double seamFactor = inside ? seamFactor(wrappedX, wrappedZ, u, v) : 1.0;
-		float raise = inside ? depressions.raise(wrappedX, wrappedZ) : 0.0F;
-		float stretch = inside ? valleys.stretch(wrappedX, wrappedZ) : 1.0F;
-		return new CellLookup(nearest.first(), climateCell, strength, oceanShare, oceanU, oceanV, seamFactor, raise, stretch);
+		double u = at.u() + warp * signed(warps.borderX(), at.u(), at.v()) + fineWarp * signed(warps.fineBorderX(), at.u(), at.v());
+		double v = at.v() + warp * signed(warps.borderZ(), at.u(), at.v()) + fineWarp * signed(warps.fineBorderZ(), at.u(), at.v());
+		return nearestIslandCell(u, v);
 	}
 
 	private static double signed(TileableNoise noise, double u, double v) {
 		return 2.0 * noise.sample(u, v) - 1.0;
-	}
-
-	/** Share of the average core radius of a cell in the direction of an offset from its feature point. */
-	private double coreRadiusScale(int cell, double offsetX, double offsetZ) {
-		double angle = Math.atan2(offsetZ, offsetX);
-		double scale = 1.0;
-		for (int i = 0; i < CORE_HARMONICS.length; i++) {
-			scale += coreAmplitudes[cell][i] * Math.cos(CORE_HARMONICS[i] * angle + corePhases[cell][i]);
-		}
-		return scale;
 	}
 
 	/**
@@ -379,14 +440,14 @@ public final class BiomeLayout {
 	 * 1 at the seam, 0 well inside the margin. Where the fade starts varies with noise, so its contours do not run
 	 * parallel to the edge.
 	 */
-	private double seamFactor(double x, double z, double u, double v) {
-		double distanceToEdge = Math.min(halfSize - Math.abs(x), halfSize - Math.abs(z));
+	private double seamFactor(Position at) {
+		double distanceToEdge = Math.min(halfSize - Math.abs(at.x()), halfSize - Math.abs(at.z()));
 		if (distanceToEdge > (MAX_SEAM_FADE_START_SHARE + SEAM_FADE_WIDTH_SHARE) * marginBlocks + 1.0) {
 			return 0.0;
 		}
 		// Transposed, so the variation differs from the border displacement.
-		double start = Math.clamp(SEAM_FADE_START_SHARE + SEAM_FADE_VARIATION_SHARE * signed(oceanWarpX, v, u)
-				+ FINE_SEAM_FADE_VARIATION_SHARE * signed(fineBorderWarpZ, v, u), MIN_SEAM_FADE_START_SHARE, MAX_SEAM_FADE_START_SHARE);
+		double start = Math.clamp(SEAM_FADE_START_SHARE + SEAM_FADE_VARIATION_SHARE * signed(warps.oceanX(), at.v(), at.u())
+				+ FINE_SEAM_FADE_VARIATION_SHARE * signed(warps.fineBorderZ(), at.v(), at.u()), MIN_SEAM_FADE_START_SHARE, MAX_SEAM_FADE_START_SHARE);
 		return 1.0 - smoothstep((distanceToEdge - start * marginBlocks) / (SEAM_FADE_WIDTH_SHARE * marginBlocks));
 	}
 
