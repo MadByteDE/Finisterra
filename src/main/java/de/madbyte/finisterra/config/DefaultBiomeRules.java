@@ -58,19 +58,35 @@ public final class DefaultBiomeRules {
 			// A cell of lava lakes looks unnatural; like vanilla's peaks, only where the terrain is high enough by itself.
 			"biomesoplenty:volcano");
 	/**
-	 * Biomes O' Plenty by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. The two
-	 * rarest steps are raised a little, as an island has far less room than a normal world. Their sum stays near that of
-	 * the default weight, so the mod keeps its share of the island.
+	 * Mod biomes by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. The two rarest
+	 * steps are raised a little, as an island has far less room than a normal world. Their sum stays near that of the
+	 * default weight, so a mod keeps its share of the island.
 	 */
-	private static final Map<String, Integer> MOD_WEIGHTS = biomesOPlenty(Map.of(
-			5, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
-					"bog", "moor"),
-			7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "floodplain", "bayou"),
-			8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
-					"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs"),
-			15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
-					"seasonal_forest", "pumpkin_patch", "wasteland", "cold_desert", "shrubland", "highland", "snowy_fir_clearing"),
-			20, List.of("redwood_forest", "coniferous_forest", "prairie", "lavender_field", "scrubland", "rainforest", "orchard")));
+	private static final Map<String, Integer> MOD_WEIGHTS = new HashMap<>();
+
+	static {
+		modWeights("biomesoplenty", Map.of(
+				5, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
+						"bog", "moor"),
+				7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "floodplain", "bayou"),
+				8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
+						"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs"),
+				15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
+						"seasonal_forest", "pumpkin_patch", "wasteland", "cold_desert", "shrubland", "highland", "snowy_fir_clearing"),
+				20, List.of("redwood_forest", "coniferous_forest", "prairie", "lavender_field", "scrubland", "rainforest", "orchard")));
+		// Biolith mods: their replacements of vanilla biomes, measured with Biolith's own shares.
+		modWeights("terrestria", Map.of(
+				5, List.of("hemlock_treeline", "windswept_redwood_forest"),
+				7, List.of("rainbow_rainforest", "dunes", "cypress_swamp", "snowy_hemlock_treeline"),
+				8, List.of("dense_woodlands", "lush_redwood_forest", "caldera", "canyon", "lush_desert"),
+				15, List.of("outback", "hemlock_rainforest", "snowy_hemlock_forest"),
+				20, List.of("redwood_forest", "cypress_forest", "japanese_maple_forest")));
+		modWeights("promenade", Map.of(
+				7, List.of("glacarian_taiga"),
+				8, List.of("cotton_sakura_grove"),
+				15, List.of("carnelian_treeway"),
+				20, List.of("blush_sakura_grove")));
+	}
 
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();
 	private static final Map<String, Integer> PRIORITIES = new HashMap<>();
@@ -105,10 +121,8 @@ public final class DefaultBiomeRules {
 		return biome.startsWith("minecraft:") ? biome.substring("minecraft:".length()) : null;
 	}
 
-	private static Map<String, Integer> biomesOPlenty(Map<Integer, List<String>> byWeight) {
-		Map<String, Integer> weights = new HashMap<>();
-		byWeight.forEach((weight, biomes) -> biomes.forEach(biome -> weights.put("biomesoplenty:" + biome, weight)));
-		return weights;
+	private static void modWeights(String namespace, Map<Integer, List<String>> byWeight) {
+		byWeight.forEach((weight, biomes) -> biomes.forEach(biome -> MOD_WEIGHTS.put(namespace + ":" + biome, weight)));
 	}
 
 	private static void register(List<String> biomes, BiomeTier tier) {

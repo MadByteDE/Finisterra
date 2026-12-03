@@ -5,6 +5,7 @@
 ### Changed
 
 - **Biomes O' Plenty's volcano** only appears where the terrain happens to fit, no longer as a large field of lava lakes. Existing worlds stay as they are.
+- **Terrestria and Promenade:** their biomes appear about as often as in normal worlds, the common forests more, the rare ones less. Existing worlds keep their weights.
 
 ### Removed
 
