@@ -79,7 +79,7 @@ final class BiomeReport {
 		String share = percent(biomes.share(biome));
 		String namespace = Identifier.parse(biome).getNamespace();
 		Component details = ServerTexts.translatable(KEY + "details", name, biomes.cells(biome), share,
-				Platform.INSTANCE.modName(namespace).orElse(namespace), biome);
+				Platform.INSTANCE.namespaceName(namespace), biome);
 		return Component.empty()
 				.append(ChatLines.suggesting(ChatLines.withDetails(name, details), "/locate biome " + biome))
 				.append(ChatLines.muted(Component.literal(" " + share)));

@@ -3,7 +3,9 @@ package de.madbyte.finisterra.platform;
 import de.madbyte.finisterra.wrap.WrapState;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import net.minecraft.server.level.ServerLevel;
 
@@ -22,8 +24,16 @@ public interface Platform {
 
 	Optional<String> modVersion(String modId);
 
-	/** The display name of a loaded mod, e.g. for the namespace of a biome. */
+	/** The display name of a loaded mod. */
 	Optional<String> modName(String modId);
+
+	/** The name to show for a namespace, e.g. of a biome: its mod's name, else the namespace in words ({@code nova_structures}: Nova Structures). */
+	default String namespaceName(String namespace) {
+		return modName(namespace).orElseGet(() -> Arrays.stream(namespace.split("[_.-]+"))
+				.filter(word -> !word.isEmpty())
+				.map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
+				.collect(Collectors.joining(" ")));
+	}
 
 	Path configDir();
 

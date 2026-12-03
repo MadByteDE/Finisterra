@@ -396,6 +396,6 @@ final class BiomeOptions {
 	}
 
 	private static String modName(String namespace) {
-		return Platform.INSTANCE.modName(namespace).orElse(namespace);
+		return Platform.INSTANCE.namespaceName(namespace);
 	}
 }

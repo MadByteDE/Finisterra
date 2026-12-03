@@ -17,6 +17,7 @@
 - **Bonus chest:** no longer stands on water when players start on a beach.
 - **Worlds without structures:** no longer plan the guaranteed structures, so they load a little faster.
 - **Woodland mansions:** no longer sink into a slope and cut the hill away.
+- **Mod names:** biomes of mods whose data uses another name than the mod itself are listed under a readable name instead of their raw id.
 
 ### Compatibility
 

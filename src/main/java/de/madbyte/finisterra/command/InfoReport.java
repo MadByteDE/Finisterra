@@ -108,7 +108,7 @@ final class InfoReport {
 				.map(BiomeTableModel::namespace)
 				.distinct()
 				.filter(namespace -> !namespace.equals(BiomeTableModel.VANILLA))
-				.map(namespace -> Platform.INSTANCE.modName(namespace).orElse(namespace))
+				.map(Platform.INSTANCE::namespaceName)
 				.collect(Collectors.joining(", "));
 		Component value = ChatLines.withDetails(Component.literal(mods), Component.literal(String.join(", ", regions)));
 		return Optional.of(ChatLines.line(ServerTexts.translatable(KEY + "label.biome_regions"), ChatFormatting.LIGHT_PURPLE, List.of(value)));
