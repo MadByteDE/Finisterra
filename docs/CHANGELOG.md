@@ -10,6 +10,10 @@
 
 - **Faster world start:** a finite world loads about a second faster.
 
+### Fixed
+
+- **F3 in finite worlds:** the terrain values and the biome builder lines show the island's climate instead of that of a normal world.
+
 ### Compatibility
 
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.

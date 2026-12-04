@@ -72,9 +72,10 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 	//? if >=26.1 {
 	@ModifyExpressionValue(
 			// The private buildTerrain reads the climate sampler and the material rule; the public overload only the noise settings.
-			method = {"createNoiseChunk", "getOrigin",
+			// addDebugScreenInfo shows the settings' debug functions on F3.
+			method = {"createNoiseChunk", "getOrigin", "addDebugScreenInfo",
 					"buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;"},
-			require = 4,
+			require = 5,
 	//?} else {
 	/*// 1.21.1 also builds the surface and the carvers from the settings; buildSurface is overloaded, so it needs its descriptor.
 	@ModifyExpressionValue(

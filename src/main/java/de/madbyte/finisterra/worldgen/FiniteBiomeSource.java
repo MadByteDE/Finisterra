@@ -30,15 +30,19 @@ import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+//? if >=26.1
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
@@ -52,7 +56,9 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 import org.jspecify.annotations.Nullable;
@@ -478,14 +484,21 @@ public final class FiniteBiomeSource extends BiomeSource {
 		if (layout == null) {
 			return find(worldParameters(null), TargetBox.VANILLA_REGION, point);
 		}
+		LookupClimate lookup = lookupClimate(layout, quartX, quartY, quartZ, point);
+		return find(worldParameters(layout), lookup.region(), lookup.climate(), lookup.depth());
+	}
+
+	/** The climate and region a biome is chosen with, see {@link #biomeAt}. */
+	private record LookupClimate(int region, float[] climate, float depth) {
+	}
+
+	private static LookupClimate lookupClimate(BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
 		BiomeLayout.CellLookup cell = layout.locate(blockX, blockZ);
-		float[] climate = new float[ClimateParameter.COUNT];
-		long[] quantized = {point.temperature(), point.humidity(), point.continentalness(), point.erosion(), point.weirdness()};
-		for (ClimateParameter parameter : ClimateParameter.values()) {
-			float correction = parameter.shapesTerrain() ? layout.biomeShiftCorrection(parameter, cell) : 0.0F;
-			climate[parameter.ordinal()] = Climate.unquantizeCoord(quantized[parameter.ordinal()]) + correction;
+		float[] climate = unquantized(point);
+		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
+			climate[parameter.ordinal()] += layout.biomeShiftCorrection(parameter, cell);
 		}
 		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
 		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], blockX, blockZ);
@@ -498,6 +511,48 @@ public final class FiniteBiomeSource extends BiomeSource {
 			depth = CaveSpots.apply(spot, climate, depth, blockY);
 			region = spot.box().region();
 		}
-		return find(worldParameters(layout), region, climate, depth);
+		return new LookupClimate(region, climate, depth);
+	}
+
+	private static float[] unquantized(Climate.TargetPoint point) {
+		long[] quantized = {point.temperature(), point.humidity(), point.continentalness(), point.erosion(), point.weirdness()};
+		float[] climate = new float[ClimateParameter.COUNT];
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			climate[parameter.ordinal()] = Climate.unquantizeCoord(quantized[parameter.ordinal()]);
+		}
+		return climate;
+	}
+
+	//? if >=26.1 {
+	@Override
+	public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
+		debugFacts(feetPos, sampler).forEach((label, value) -> addFact.accept("(BB) " + label, value));
+	}
+	//?} else {
+	/*@Override
+	public void addDebugInfo(List<String> result, BlockPos feetPos, Climate.Sampler sampler) {
+		StringBuilder line = new StringBuilder("Biome builder");
+		debugFacts(feetPos, sampler).forEach((label, value) -> line.append(' ').append(label).append(": ").append(value));
+		result.add(line.toString());
+	}
+	*///?}
+
+	/** For F3, as vanilla's multi-noise source, but with the climate the island chooses biomes with. */
+	private Map<String, String> debugFacts(BlockPos feetPos, Climate.Sampler sampler) {
+		int quartX = QuartPos.fromBlock(feetPos.getX());
+		int quartY = QuartPos.fromBlock(feetPos.getY());
+		int quartZ = QuartPos.fromBlock(feetPos.getZ());
+		Climate.TargetPoint point = sampler.sample(quartX, quartY, quartZ);
+		float[] climate = layouts.current().map(layout -> lookupClimate(layout, quartX, quartY, quartZ, point).climate())
+				.orElseGet(() -> unquantized(point));
+		OverworldBiomeBuilder builder = new OverworldBiomeBuilder();
+		Map<String, String> facts = new LinkedHashMap<>();
+		float peaksAndValleys = NoiseRouterData.peaksAndValleys(climate[ClimateParameter.WEIRDNESS.ordinal()]);
+		facts.put("Peaks/Valleys", OverworldBiomeBuilder.getDebugStringForPeaksAndValleys(peaksAndValleys));
+		facts.put("Continents", builder.getDebugStringForContinentalness(climate[ClimateParameter.CONTINENTALNESS.ordinal()]));
+		facts.put("Erosion", builder.getDebugStringForErosion(climate[ClimateParameter.EROSION.ordinal()]));
+		facts.put("Temperature", builder.getDebugStringForTemperature(climate[ClimateParameter.TEMPERATURE.ordinal()]));
+		facts.put("Humidity", builder.getDebugStringForHumidity(climate[ClimateParameter.HUMIDITY.ordinal()]));
+		return facts;
 	}
 }

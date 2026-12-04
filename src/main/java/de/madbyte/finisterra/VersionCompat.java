@@ -415,7 +415,7 @@ public final class VersionCompat {
 				settings.disableMobGeneration(),
 				settings.aquifers().map(aquifers -> rewrite(aquifers, rewrite, aquiferExclusion)),
 				settings.useLegacyRandomSource(),
-				settings.debugFunctions());
+				rewrite(settings.debugFunctions(), router, rewritten, rewrite));
 		//?} else {
 		/*// The spawn search samples the router's climate, so it sees the rewritten functions without further changes.
 		NoiseRouter rewritten = new NoiseRouter(
@@ -458,6 +458,23 @@ public final class VersionCompat {
 				rewrite.apply(aquifers.lavaNoise()),
 				exclusion.apply(rewrite.apply(aquifers.exclusion())),
 				rewrite.apply(aquifers.surfaceLevel()));
+	}
+
+	/** The functions F3 shows, as the world sees them: router functions as rewritten there, others rewritten alike. */
+	private static NoiseGeneratorSettings.DebugFunctions rewrite(NoiseGeneratorSettings.DebugFunctions debug, NoiseRouter vanilla,
+			NoiseRouter rewritten, UnaryOperator<DensityFunction> rewrite) {
+		List<DensityFunction> vanillaFunctions = routerFunctions(vanilla);
+		List<DensityFunction> rewrittenFunctions = routerFunctions(rewritten);
+		return new NoiseGeneratorSettings.DebugFunctions(debug.functions().stream().map(entry -> {
+			int index = vanillaFunctions.indexOf(entry.function());
+			DensityFunction function = index >= 0 ? rewrittenFunctions.get(index) : rewrite.apply(entry.function());
+			return new NoiseGeneratorSettings.DebugFunctionEntry(entry.label(), function);
+		}).toList());
+	}
+
+	private static List<DensityFunction> routerFunctions(NoiseRouter router) {
+		return List.of(router.temperature(), router.vegetation(), router.continents(), router.erosion(), router.depth(), router.ridges(),
+				router.chunkSurfaceLevel(), router.finalDensity());
 	}
 
 	/**
