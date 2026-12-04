@@ -44,6 +44,7 @@ import org.jspecify.annotations.Nullable;
 
 //? if >=26.1 {
 import de.madbyte.finisterra.worldgen.density.CaveAquiferExclusion;
+import de.madbyte.finisterra.worldgen.density.ReplacedReference;
 import net.minecraft.commands.CommandPermissionLevels;
 
 import java.util.LinkedHashMap;
@@ -297,6 +298,18 @@ public final class VersionCompat {
 		return rule.rewrite(function);
 		//?} else {
 		/*return function.mapAll((ReferenceVisitor) replacement::apply);
+		*///?}
+	}
+
+	/**
+	 * A function put where vanilla had a registry reference, which on 26.x hashes as cheaply as one. 1.21.1 hashes every
+	 * node while it wires a chunk, which a wrapper does not shorten.
+	 */
+	public static DensityFunction replacedReference(DensityFunction function) {
+		//? if >=26.1 {
+		return new ReplacedReference(function);
+		//?} else {
+		/*return function;
 		*///?}
 	}
 

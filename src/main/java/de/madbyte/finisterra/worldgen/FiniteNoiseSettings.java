@@ -192,7 +192,7 @@ public final class FiniteNoiseSettings {
 			// Not computeIfAbsent: a replacement may rewrite its own children with this rule.
 			DensityFunction replacement = created.get(key.get());
 			if (replacement == null) {
-				replacement = replacements.get(key.get()).create(reference);
+				replacement = VersionCompat.replacedReference(replacements.get(key.get()).create(reference));
 				created.put(key.get(), replacement);
 			}
 			return replacement;

@@ -6,6 +6,10 @@
 
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 
+### Changed
+
+- **Faster world start:** a finite world loads about a second faster.
+
 ### Compatibility
 
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
