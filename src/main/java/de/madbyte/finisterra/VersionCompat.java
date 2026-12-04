@@ -23,7 +23,9 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -249,6 +251,14 @@ public final class VersionCompat {
 		return firstFreeHeight(generator, x, z, Heightmap.Types.WORLD_SURFACE_WG, height, state);
 		//?} else {
 		/*return SurfaceProbe.height(state, x, z, height.getMinBuildHeight(), height.getMaxBuildHeight(), generator.getSeaLevel());
+		*///?}
+	}
+
+	public static boolean hasTypeTag(Entity entity, TagKey<EntityType<?>> tag) {
+		//? if >=26.1 {
+		return entity.typeHolder().is(tag);
+		//?} else {
+		/*return entity.getType().is(tag);
 		*///?}
 	}
 

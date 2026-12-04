@@ -359,15 +359,15 @@ final class BiomePlacer {
 		return true;
 	}
 
-	/**
-	 * Most guaranteed biomes get one cell, and its terrain decides whether they form a large area or a small patch. The
-	 * cell's share of the shore does not count, so the large cells at the coast are not preferred.
-	 */
 	/** Required biomes may shift the terrain a little to fit; the others take only terrain that fits them naturally. */
 	private static double maxTerrainCost(BiomeTarget target) {
 		return target.tier() == BiomeTier.REQUIRED ? MAX_GUARANTEED_SHIFT : NATURAL_FIT;
 	}
 
+	/**
+	 * Most guaranteed biomes get one cell, and its terrain decides whether they form a large area or a small patch. The
+	 * cell's share of the shore does not count, so the large cells at the coast are not preferred.
+	 */
 	private Option<Integer> largestOwnSurface(BiomeTarget target, List<Option<Integer>> options) {
 		int own = tally.index(target.biome());
 		double lowestCost = options.stream().mapToDouble(option -> option.fit().cost()).min().orElseThrow();

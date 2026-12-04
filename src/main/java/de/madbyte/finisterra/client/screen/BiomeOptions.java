@@ -162,7 +162,7 @@ final class BiomeOptions {
 				.name(Component.translatable(KEY + "single_biome.choose"))
 				.text(Component.empty())
 				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.choose.description")))
-				.action(screen -> ScreenOptions.show(singleBiomeScreen(screen)))
+				.action((screen, button) -> ScreenOptions.show(singleBiomeScreen(screen)))
 				.build();
 	}
 
@@ -173,7 +173,7 @@ final class BiomeOptions {
 			category.option(ButtonOption.createBuilder()
 					.name(biome.equals(singleBiome.pendingValue()) ? Component.literal("\u2714 ").append(name) : name)
 					.text(Component.empty())
-					.action(screen -> {
+					.action((screen, button) -> {
 						singleBiome.requestSet(biome);
 						screen.onClose();
 					})

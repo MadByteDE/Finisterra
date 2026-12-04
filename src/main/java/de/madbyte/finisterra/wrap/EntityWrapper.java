@@ -50,7 +50,7 @@ final class EntityWrapper {
 		// Collected first: teleporting moves entities between sections, which must not happen while iterating them.
 		List<Entity> outside = new ArrayList<>();
 		for (Entity entity : level.getAllEntities()) {
-			if (!entity.isPassenger() && !bounds.contains(entity.getX(), entity.getZ()) && !entity.getType().builtInRegistryHolder().is(NO_WRAP)) {
+			if (!entity.isPassenger() && !bounds.contains(entity.getX(), entity.getZ()) && !VersionCompat.hasTypeTag(entity, NO_WRAP)) {
 				outside.add(entity);
 			}
 		}
