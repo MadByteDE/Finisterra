@@ -7,6 +7,7 @@
 - **Rock formations:** groups of rocks in the sea, mostly near the coast, with arches in warm seas; on land a few rocks on bare ground, and sandstone rocks and hoodoos in deserts. Rocks in the badlands hold gold. Option `rock_formations` (off, fewer, normal, more), normal for new worlds; existing worlds stay without them.
 - **Treasure at sea:** half of the rock groups in the open sea have a buried treasure; treasure maps and dolphins lead there.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
+- **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
 
 ### Changed
 
@@ -20,6 +21,7 @@
 
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
 - Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
+- Worlds created with a Lithostitched biome mod before this version stay without its biomes, which keeps their layout.
 
 ## 1.0.1
 

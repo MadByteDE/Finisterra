@@ -13,6 +13,7 @@
 		"NetherPortalBlockMixin",
 		"NoiseBasedChunkGeneratorMixin",
 		"RandomStateMixin",
+		"RegistryDataLoaderMixin",
 		"ServerGamePacketListenerImplMixin",
 		"StructureCheckMixin",
 		"StructureMixin",

@@ -1,0 +1,155 @@
+package de.madbyte.finisterra.compat;
+
+import static de.madbyte.finisterra.compat.ModInternals.biomeKey;
+import static de.madbyte.finisterra.compat.ModInternals.component;
+import static de.madbyte.finisterra.compat.ModInternals.field;
+
+import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Pair;
+
+import de.madbyte.finisterra.Finisterra;
+import de.madbyte.finisterra.worldgen.BiomeRegion;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.InclusiveRange;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.dimension.LevelStem;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The overworld biomes of Lithostitched mods and data packs as biome regions, read from its biome injectors, as the island
+ * keeps out of Lithostitched's own biome source. They are read by name; if that fails, they are left out with a warning.
+ * Details: docs/agents/mod-compat.md.
+ */
+final class LithostitchedAdapter {
+	private static final String EVENT = "dev.worldgen.lithostitched.api.event.AddBiomeInjectorsEvent";
+	private static final ResourceKey<Registry<Object>> INJECTORS = ResourceKey.createRegistryKey(Identifier.parse("lithostitched:biome_injector"));
+	private static final String REGION = "lithostitched:overworld_";
+	private static final String LAYOUT = "lithostitched:layout/";
+	private static final Climate.Parameter FULL_RANGE = Climate.Parameter.span(-1.0F, 1.0F);
+	/** Injectors already warned about; the regions are built for every biome source. */
+	private static final Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
+
+	private LithostitchedAdapter() {
+	}
+
+	static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, @Nullable RegistryAccess registries) {
+		if (registries == null) {
+			Finisterra.LOGGER.warn("Leaving out the biomes of Lithostitched mods: they were asked for before the world's registries were known");
+			return List.of();
+		}
+		List<Pair<Climate.ParameterPoint, Holder<Biome>>> placed = new ArrayList<>();
+		Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> replaced = new HashMap<>();
+		List<BiomeRegion> layouts = new ArrayList<>();
+		try {
+			for (Map.Entry<String, Object> entry : injectors(registries).entrySet()) {
+				Object injector = entry.getValue();
+				if (!LevelStem.OVERWORLD.equals(component(injector, "dimension"))) {
+					continue;
+				}
+				switch (injector.getClass().getSimpleName()) {
+					case "ReplacePartially", "ReplaceFully" -> {
+						HolderSet<?> targets = (HolderSet<?>) component(injector, "targets");
+						((Holder<?>) component(injector, "replacement")).unwrapKey().ifPresent(replacement -> targets.forEach(target -> target.unwrapKey()
+								.ifPresent(key -> replaced.computeIfAbsent(biomeKey(key), ignored -> new ArrayList<>()).add(biomeKey(replacement)))));
+					}
+					case "AddPoints" -> placed.addAll(entries(biomes, component(injector, "points")));
+					case "DispatchAlternateLayout" -> {
+						List<Pair<Climate.ParameterPoint, Holder<Biome>>> layout = entries(biomes, component(injector, "points"));
+						if (!layout.isEmpty()) {
+							layouts.add(new BiomeRegion(LAYOUT + entry.getKey().replace(':', '/'), new Climate.ParameterList<>(layout)));
+						}
+					}
+					case "ForcePlacement" -> {
+						Optional<Climate.ParameterPoint> point = climatePoint(component(injector, "parameters"));
+						if (point.isEmpty()) {
+							leaveOut(entry.getKey(), "it places by density functions");
+						}
+						Optional<Holder<Biome>> biome = ours(biomes, component(injector, "biome"));
+						point.ifPresent(at -> biome.ifPresent(forced -> placed.add(Pair.of(at, forced))));
+					}
+					default -> leaveOut(entry.getKey(), "its type is unknown");
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			Finisterra.LOGGER.warn("Leaving out the biomes of Lithostitched mods: their biome injectors could not be read", e);
+			return List.of();
+		}
+		Map<ResourceKey<Biome>, List<Holder<Biome>>> replacements = BiomeMods.sortedReplacements(biomes, replaced);
+		List<BiomeRegion> regions = new ArrayList<>(BiomeMods.replacementRegions(REGION, vanilla, Set.of(), placed, replacements));
+		regions.addAll(layouts);
+		return regions;
+	}
+
+	private static void leaveOut(String injector, String reason) {
+		if (LEFT_OUT.add(injector)) {
+			Finisterra.LOGGER.warn("Leaving out the Lithostitched biome injector {}: {}", injector, reason);
+		}
+	}
+
+	/** The injectors of data packs and of mods by id, in their order; like Lithostitched, a data pack's wins over a mod's. */
+	private static Map<String, Object> injectors(RegistryAccess registries) throws ReflectiveOperationException {
+		Map<String, Object> injectors = new TreeMap<>();
+		registries.lookup(INJECTORS).ifPresent(lookup -> lookup.listElements()
+				.forEach(injector -> injectors.put(injector.key().identifier().toString(), injector.value())));
+		Object event = Class.forName(EVENT).getField("EVENT").get(null);
+		Object invoker = event.getClass().getMethod("invoker").invoke(event);
+		BiConsumer<Object, Object> collect = (id, injector) -> injectors.putIfAbsent(id.toString(), injector);
+		for (Method method : Class.forName(EVENT).getMethods()) {
+			if (method.getName().equals("addInjectors")) {
+				method.invoke(invoker, registries, collect);
+			}
+		}
+		return injectors;
+	}
+
+	/** Lithostitched's parameter conditions as a climate point, if they are all on climate parameters; full range otherwise. */
+	private static Optional<Climate.ParameterPoint> climatePoint(Object parameters) throws ReflectiveOperationException {
+		Map<String, Climate.Parameter> spans = new HashMap<>();
+		for (Map.Entry<?, ?> condition : ((Map<?, ?>) field(parameters.getClass(), "parameters", parameters)).entrySet()) {
+			Optional<?> climate = ((Either<?, ?>) condition.getKey()).left();
+			if (climate.isEmpty()) {
+				return Optional.empty();
+			}
+			InclusiveRange<?> range = (InclusiveRange<?>) condition.getValue();
+			float min = ((Number) range.minInclusive()).floatValue();
+			float max = ((Number) range.maxInclusive()).floatValue();
+			spans.put(((Enum<?>) climate.get()).name(), Climate.Parameter.span(min, max));
+		}
+		return Optional.of(new Climate.ParameterPoint(spans.getOrDefault("TEMPERATURE", FULL_RANGE), spans.getOrDefault("HUMIDITY", FULL_RANGE),
+				spans.getOrDefault("CONTINENTALNESS", FULL_RANGE), spans.getOrDefault("EROSION", FULL_RANGE), spans.getOrDefault("DEPTH", FULL_RANGE),
+				spans.getOrDefault("WEIRDNESS", FULL_RANGE), 0L));
+	}
+
+	private static List<Pair<Climate.ParameterPoint, Holder<Biome>>> entries(HolderGetter<Biome> biomes, Object points) {
+		List<Pair<Climate.ParameterPoint, Holder<Biome>>> entries = new ArrayList<>();
+		for (Pair<Climate.ParameterPoint, ?> entry : ((Climate.ParameterList<?>) points).values()) {
+			ours(biomes, entry.getSecond()).ifPresent(biome -> entries.add(Pair.of(entry.getFirst(), biome)));
+		}
+		return entries;
+	}
+
+	/** The world's holder for a biome Lithostitched holds from the registries it was given. */
+	private static Optional<Holder<Biome>> ours(HolderGetter<Biome> biomes, Object holder) {
+		return ((Holder<?>) holder).unwrapKey().flatMap(key -> BiomeMods.holder(biomes, biomeKey(key)));
+	}
+}
