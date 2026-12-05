@@ -5,6 +5,8 @@ import com.mojang.datafixers.util.Pair;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -112,6 +114,24 @@ public final class BiomeMods {
 		} catch (IllegalStateException e) {
 			return Optional.empty();
 		}
+	}
+
+	/** Reads a field of a biome mod that has no API for its requests, with no compile dependency on it. */
+	static Object field(Class<?> owner, String name, Object instance) throws ReflectiveOperationException {
+		Field field = owner.getDeclaredField(name);
+		field.setAccessible(true);
+		return field.get(instance);
+	}
+
+	static Object component(Object record, String name) throws ReflectiveOperationException {
+		Method accessor = record.getClass().getDeclaredMethod(name);
+		accessor.setAccessible(true);
+		return accessor.invoke(record);
+	}
+
+	@SuppressWarnings("unchecked")
+	static ResourceKey<Biome> biomeKey(Object key) {
+		return (ResourceKey<Biome>) key;
 	}
 
 	//? if <26.1 {

@@ -1,0 +1,44 @@
+package de.madbyte.finisterra.worldgen.density;
+
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+
+/**
+ * Lower bounds of the terrain factor, {@code max(factor, floor)}, where vanilla's small factor lets the 3D noise build
+ * floating rocks and needles or tear the land into pillars and cut-off hills. Terrain only. Details:
+ * docs/agents/island-shape.md.
+ */
+public final class FactorFloors {
+	private static final float COAST_MIN_FACTOR = 3.0F;
+	private static final float COAST_FULL_BELOW = 0.03F;
+	private static final float COAST_NONE_ABOVE = 0.08F;
+	private static final float PEAK_MIN_FACTOR = 4.5F;
+	private static final float PEAK_NONE_BELOW = 0.03F;
+	private static final float PEAK_FULL_FROM = 0.05F;
+	private static final float PEAK_FULL_TO = 0.55F;
+	private static final float PEAK_NONE_ABOVE = 0.6F;
+
+	private FactorFloors() {
+	}
+
+	/** At the coast, where vanilla uses 0.6 in erosion band 5 with positive weirdness, which the island's whole coast runs through. */
+	public static DensityFunction coast(DensityFunction factor, DensityFunction continentalness) {
+		return floor(factor, COAST_MIN_FACTOR, ramp(continentalness, COAST_NONE_ABOVE, COAST_FULL_BELOW).clamp(0.0F, 1.0F));
+	}
+
+	/** Across the erosion band where vanilla drops the factor where peaks and valleys reach far, and steps cut hills off as walls. */
+	public static DensityFunction peaks(DensityFunction factor, DensityFunction erosion) {
+		DensityFunction share = DensityFunctions.min(ramp(erosion, PEAK_NONE_BELOW, PEAK_FULL_FROM), ramp(erosion, PEAK_NONE_ABOVE, PEAK_FULL_TO));
+		return floor(factor, PEAK_MIN_FACTOR, share.clamp(0.0F, 1.0F));
+	}
+
+	private static DensityFunction floor(DensityFunction factor, float minFactor, DensityFunction share) {
+		return DensityFunctions.max(factor, DensityFunctions.mul(DensityFunctions.constant(minFactor), share));
+	}
+
+	/** 0 at {@code zero}, 1 at {@code one}, linear beyond both. */
+	private static DensityFunction ramp(DensityFunction input, float zero, float one) {
+		float scale = 1.0F / (one - zero);
+		return DensityFunctions.add(DensityFunctions.constant(-zero * scale), DensityFunctions.mul(DensityFunctions.constant(scale), input));
+	}
+}

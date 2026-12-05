@@ -1,8 +1,8 @@
 package de.madbyte.finisterra.compat;
 
-import static de.madbyte.finisterra.compat.ModInternals.biomeKey;
-import static de.madbyte.finisterra.compat.ModInternals.component;
-import static de.madbyte.finisterra.compat.ModInternals.field;
+import static de.madbyte.finisterra.compat.BiomeMods.biomeKey;
+import static de.madbyte.finisterra.compat.BiomeMods.component;
+import static de.madbyte.finisterra.compat.BiomeMods.field;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;

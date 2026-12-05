@@ -6,10 +6,9 @@ import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CaveRoof;
-import de.madbyte.finisterra.worldgen.density.CoastalFactorFloor;
+import de.madbyte.finisterra.worldgen.density.FactorFloors;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
-import de.madbyte.finisterra.worldgen.density.PeakFactorFloor;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 
 import java.util.EnumSet;
@@ -70,9 +69,9 @@ public final class FiniteNoiseSettings {
 		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
 		DensityFunction shoreContinents = shore.rewrite(continents);
 		rule.replace(DensityKeys.FACTOR, original -> {
-			DensityFunction blended = blend.of(original, factor -> CoastalFactorFloor.apply(factor, shoreContinents));
-			DensityFunction withPeakFloor = PeakFactorFloor.apply(blended, rule.rewrite(router.erosion()));
-			return CoastalFactorFloor.apply(withPeakFloor, rule.rewrite(continents));
+			DensityFunction blended = blend.of(original, factor -> FactorFloors.coast(factor, shoreContinents));
+			DensityFunction withPeakFloor = FactorFloors.peaks(blended, rule.rewrite(router.erosion()));
+			return FactorFloors.coast(withPeakFloor, rule.rewrite(continents));
 		});
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
