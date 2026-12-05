@@ -56,7 +56,9 @@ public final class DefaultBiomeRules {
 	private static final List<String> RARE_MOD_BIOMES = List.of("biomesoplenty:tropics", "biomesoplenty:origin_valley",
 			"biomesoplenty:wintry_origin_valley",
 			// A cell of lava lakes looks unnatural; like vanilla's peaks, only where the terrain is high enough by itself.
-			"biomesoplenty:volcano");
+			"biomesoplenty:volcano",
+			"regions_unexplored:old_growth_bayou", "regions_unexplored:ashen_woodland", "regions_unexplored:tropics", "regions_unexplored:alpha_grove",
+			"regions_unexplored:fungal_fen");
 	/**
 	 * Mod biomes by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. The two rarest
 	 * steps are raised a little, as an island has far less room than a normal world. Their sum stays near that of the
@@ -86,6 +88,17 @@ public final class DefaultBiomeRules {
 				8, List.of("cotton_sakura_grove"),
 				15, List.of("carnelian_treeway"),
 				20, List.of("blush_sakura_grove")));
+		// Lithostitched mods: measured with Lithostitched's own regions.
+		modWeights("regions_unexplored", Map.of(
+				5, List.of("pine_slopes", "magnolia_woodland", "marsh", "windswept_maple_forest", "bayou", "fen", "spires", "towering_cliffs",
+						"chalk_cliffs", "icy_heights"),
+				7, List.of("orchard", "saguaro_desert", "joshua_desert", "sparse_redwoods", "redwoods", "wisteria_grove",
+						"old_growth_golden_boreal_taiga", "old_growth_boreal_taiga", "eucalyptus_forest", "flower_fields"),
+				8, List.of("rainforest", "frozen_pine_taiga", "cold_boreal_taiga", "highland_fields", "sparse_rainforest", "poppy_fields",
+						"baobab_savanna", "bamboo_forest"),
+				15, List.of("willow_forest", "dry_bushland", "pine_taiga", "boreal_taiga", "grassland", "outback", "tundra", "old_growth_forest",
+						"autumnal_maple_forest", "blackwood_taiga", "silver_birch_forest"),
+				20, List.of("shrubland", "clover_plains", "maple_forest", "prairie")));
 	}
 
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();
