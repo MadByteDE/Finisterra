@@ -28,16 +28,23 @@ record WrappingGrid(int points, double spacing, double halfSize, float[] values)
 	}
 
 	float at(int column, int row) {
-		return values[Math.floorMod(column, points) + Math.floorMod(row, points) * points];
+		return at(values, points, column, row);
 	}
 
 	double bilinear(double x, double z) {
-		double gridX = (x + halfSize) / spacing;
-		double gridZ = (z + halfSize) / spacing;
+		return bilinear(values, points, (x + halfSize) / spacing, (z + halfSize) / spacing);
+	}
+
+	/** Values of a square grid that wraps, {@code column + row · points}, interpolated at grid coordinates. */
+	static double bilinear(float[] values, int points, double gridX, double gridZ) {
 		int column = (int) Math.floor(gridX);
 		int row = (int) Math.floor(gridZ);
-		double top = Interpolation.lerp(gridX - column, at(column, row), at(column + 1, row));
-		double bottom = Interpolation.lerp(gridX - column, at(column, row + 1), at(column + 1, row + 1));
+		double top = Interpolation.lerp(gridX - column, at(values, points, column, row), at(values, points, column + 1, row));
+		double bottom = Interpolation.lerp(gridX - column, at(values, points, column, row + 1), at(values, points, column + 1, row + 1));
 		return Interpolation.lerp(gridZ - row, top, bottom);
+	}
+
+	private static float at(float[] values, int points, int column, int row) {
+		return values[Math.floorMod(column, points) + Math.floorMod(row, points) * points];
 	}
 }

@@ -112,15 +112,14 @@ final class BiomePlacer {
 		this.surfaceBiomes = surfaceBiomes;
 		this.surface = terrain.surface();
 		this.coreFadeBlocks = BiomeLayout.coreFadeBlocks(cellSize);
-		double halfSize = grid.worldSize() / 2.0;
 		this.candidateOffsetX = new double[cells.size()][CANDIDATES];
 		this.candidateOffsetZ = new double[cells.size()][CANDIDATES];
 		this.climate = new float[cells.size()][CANDIDATES][];
 		this.stretch = new float[cells.size()][CANDIDATES];
 		this.heights = new float[cells.size()][CANDIDATES];
 		for (int i = 0; i < cells.size(); i++) {
-			double minX = grid.column(cells.get(i)) * cellSize - halfSize;
-			double minZ = grid.row(cells.get(i)) * cellSize - halfSize;
+			double minX = grid.x(cells.get(i), 0.0);
+			double minZ = grid.z(cells.get(i), 0.0);
 			for (int candidate = 0; candidate < CANDIDATES; candidate++) {
 				candidateOffsetX[i][candidate] = CellGrid.featureOffset(random, cellSize);
 				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
@@ -207,9 +206,8 @@ final class BiomePlacer {
 
 	/** Whether land lies anywhere in the grid cell, tested on a 5×5 grid. */
 	private static boolean hasLand(CellGrid grid, int cell, IslandShape shape) {
-		double halfSize = grid.worldSize() / 2.0;
-		double minX = grid.column(cell) * grid.cellSize() - halfSize;
-		double minZ = grid.row(cell) * grid.cellSize() - halfSize;
+		double minX = grid.x(cell, 0.0);
+		double minZ = grid.z(cell, 0.0);
 		for (int i = 0; i <= 4; i++) {
 			for (int j = 0; j <= 4; j++) {
 				if (shape.shoreSeaShare(minX + grid.cellSize() * i / 4.0, minZ + grid.cellSize() * j / 4.0) < 1.0) {
@@ -231,7 +229,6 @@ final class BiomePlacer {
 		if (cells.isEmpty()) {
 			return samples;
 		}
-		double halfSize = grid.worldSize() / 2.0;
 		int c = ClimateParameter.CONTINENTALNESS.ordinal();
 		int e = ClimateParameter.EROSION.ordinal();
 		int w = ClimateParameter.WEIRDNESS.ordinal();
@@ -241,8 +238,8 @@ final class BiomePlacer {
 			}
 			int nearest = nearestIslandCell(grid, islandIndex, cell);
 			for (int sample = 0; sample < CANDIDATES; sample++) {
-				double x = (grid.column(cell) + random.nextDouble()) * grid.cellSize() - halfSize;
-				double z = (grid.row(cell) + random.nextDouble()) * grid.cellSize() - halfSize;
+				double x = grid.x(cell, random.nextDouble());
+				double z = grid.z(cell, random.nextDouble());
 				if (shape.shoreSeaShare(x, z) > 0.0) {
 					continue;
 				}
@@ -371,15 +368,22 @@ final class BiomePlacer {
 	private Option<Integer> largestOwnSurface(BiomeTarget target, List<Option<Integer>> options) {
 		int own = tally.index(target.biome());
 		double lowestCost = options.stream().mapToDouble(option -> option.fit().cost()).min().orElseThrow();
-		Option<Integer> best = null;
-		double bestScore = Double.NEGATIVE_INFINITY;
-		for (Option<Integer> option : options) {
+		return highest(options, option -> {
 			int[] surface = surfaceOf(option.key(), option.fit());
 			long ownSamples = IntStream.range(0, CANDIDATES).filter(sample -> surface[sample] == own).count();
-			double score = (double) ownSamples / CANDIDATES - FILL_COST_PENALTY * (option.fit().cost() - lowestCost);
-			if (score > bestScore) {
+			return (double) ownSamples / CANDIDATES - FILL_COST_PENALTY * (option.fit().cost() - lowestCost);
+		});
+	}
+
+	/** The option with the highest score, the first one on a tie. */
+	private static <K> Option<K> highest(List<Option<K>> options, ToDoubleFunction<Option<K>> score) {
+		Option<K> best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (Option<K> option : options) {
+			double optionScore = score.applyAsDouble(option);
+			if (optionScore > bestScore) {
 				best = option;
-				bestScore = score;
+				bestScore = optionScore;
 			}
 		}
 		return best;
@@ -422,20 +426,11 @@ final class BiomePlacer {
 				.limit(FILL_CANDIDATES)
 				.toList();
 		double lowestCost = cheapestFirst.getFirst().fit().cost();
-		Option<BiomeTarget> best = null;
-		double bestScore = Double.NEGATIVE_INFINITY;
-		for (Option<BiomeTarget> option : cheapestFirst) {
-			double extraCost = option.fit().cost() - lowestCost;
-			if (extraCost > MAX_EXTRA_FILL_COST) {
-				break;
-			}
-			double score = surfaceScore(surfaceOf(cell, option.fit()), desiredSamples) - FILL_COST_PENALTY * extraCost;
-			if (score > bestScore) {
-				best = option;
-				bestScore = score;
-			}
-		}
-		return best;
+		List<Option<BiomeTarget>> affordable = cheapestFirst.stream()
+				.takeWhile(option -> option.fit().cost() - lowestCost <= MAX_EXTRA_FILL_COST)
+				.toList();
+		return highest(affordable, option -> surfaceScore(surfaceOf(cell, option.fit()), desiredSamples)
+				- FILL_COST_PENALTY * (option.fit().cost() - lowestCost));
 	}
 
 	private double surfaceScore(int[] surface, double[] desiredSamples) {

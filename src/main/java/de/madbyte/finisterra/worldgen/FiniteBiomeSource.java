@@ -200,7 +200,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** The biomes of the regions of mods that the world uses, placeholders left out. */
 	public List<String> modRegionBiomeIds() {
-		return entries(modRegions.get().stream().map(BiomeRegion::parameters).toList())
+		return BiomeParameters.entries(modRegions.get().stream().map(BiomeRegion::parameters).toList())
 				.map(entry -> idOf(entry.getSecond())).filter(biome -> !placeholders.contains(biome)).distinct().toList();
 	}
 
@@ -210,13 +210,10 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return storedRegions.orElse(List.of()).stream().filter(region -> !available.contains(region)).toList();
 	}
 
-	private Stream<Pair<Climate.ParameterPoint, Holder<Biome>>> entries(List<Climate.ParameterList<Holder<Biome>>> regions) {
-		return regions.stream().flatMap(region -> region.values().stream());
-	}
-
 	/** All biomes of all regions, disabled ones included. */
 	public List<String> biomeIds() {
-		return entries(regionParameters()).map(entry -> idOf(entry.getSecond())).filter(biome -> !placeholders.contains(biome)).distinct().toList();
+		return BiomeParameters.entries(regionParameters()).map(entry -> idOf(entry.getSecond()))
+				.filter(biome -> !placeholders.contains(biome)).distinct().toList();
 	}
 
 	/** None in a world about to be created. */
@@ -270,7 +267,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 
 	private Optional<Holder<Biome>> holderOf(String id) {
-		return entries(regionParameters()).map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
+		return BiomeParameters.entries(regionParameters()).map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
 	}
 
 	private Optional<Holder<Biome>> resolveSingleBiome() {
@@ -325,7 +322,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	private Set<String> linearBiomes() {
 		Set<String> linear = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
-		entries(regionParameters())
+		BiomeParameters.entries(regionParameters())
 				.map(entry -> entry.getSecond())
 				.filter(biome -> biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER))
 				.forEach(biome -> linear.add(idOf(biome)));
@@ -345,7 +342,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Map<String, BiomeKind> kinds = new HashMap<>();
 		Set<String> atSurface = new HashSet<>();
 		Map<String, List<Climate.ParameterPoint>> climates = new HashMap<>();
-		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : entries(regionParameters()).toList()) {
+		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : BiomeParameters.entries(regionParameters()).toList()) {
 			String biome = idOf(entry.getSecond());
 			climates.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
 			if (BiomeParameters.isAtSurface(entry.getFirst())) {
@@ -367,7 +364,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Set<String> neutral = new HashSet<>(linearBiomes());
 		neutral.addAll(placeholders);
 		Map<String, ModBiomeClimate> climates = new HashMap<>();
-		entries(regionParameters()).filter(entry -> BiomeParameters.isAtSurface(entry.getFirst())).forEach(entry -> {
+		BiomeParameters.entries(regionParameters()).filter(entry -> BiomeParameters.isAtSurface(entry.getFirst())).forEach(entry -> {
 			String biome = idOf(entry.getSecond());
 			if (!BiomeClimateGroup.isVanilla(biome) && !neutral.contains(biome) && !entry.getSecond().is(BiomeTags.IS_OCEAN)) {
 				Biome value = entry.getSecond().value();
@@ -437,7 +434,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return entries(worldParameters.get()).map(entry -> entry.getSecond()).filter(biome -> !placeholders.contains(idOf(biome))).distinct();
+		return BiomeParameters.entries(worldParameters.get()).map(entry -> entry.getSecond()).filter(biome -> !placeholders.contains(idOf(biome))).distinct();
 	}
 
 	//? if >=26.1 {

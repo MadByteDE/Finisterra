@@ -75,6 +75,20 @@ final class CellGrid {
 		return cell / cellsPerAxis;
 	}
 
+	/** The cell at a column and row, across the seam. */
+	int cellAt(int column, int row) {
+		return Math.floorMod(column, cellsPerAxis) + Math.floorMod(row, cellsPerAxis) * cellsPerAxis;
+	}
+
+	/** World coordinates of a point {@code share} of the way across a cell, 0 at its western or northern edge. */
+	double x(int cell, double share) {
+		return (column(cell) + share) * cellSize - worldSize() / 2.0;
+	}
+
+	double z(int cell, double share) {
+		return (row(cell) + share) * cellSize - worldSize() / 2.0;
+	}
+
 	double featureU(int cell) {
 		return column(cell) * cellSize + featureOffsetX[cell];
 	}
@@ -98,7 +112,7 @@ final class CellGrid {
 		Nearest.Builder nearest = new Nearest.Builder();
 		for (int dz = -1; dz <= 1; dz++) {
 			for (int dx = -1; dx <= 1; dx++) {
-				int cell = Math.floorMod(column + dx, cellsPerAxis) + Math.floorMod(row + dz, cellsPerAxis) * cellsPerAxis;
+				int cell = cellAt(column + dx, row + dz);
 				double offsetX = u - ((column + dx) * cellSize + featureOffsetX[cell]);
 				double offsetZ = v - ((row + dz) * cellSize + featureOffsetZ[cell]);
 				nearest.add(cell, offsetX, offsetZ, isIsland.test(cell));
@@ -148,7 +162,7 @@ final class CellGrid {
 				if (Math.max(Math.abs(dx), Math.abs(dz)) < minRing) {
 					continue;
 				}
-				int cell = Math.floorMod(column(center) + dx, cellsPerAxis) + Math.floorMod(row(center) + dz, cellsPerAxis) * cellsPerAxis;
+				int cell = cellAt(column(center) + dx, row(center) + dz);
 				if (include.test(cell) && !cells.contains(cell)) {
 					cells.add(cell);
 				}

@@ -255,7 +255,7 @@ public final class BiomeLayout {
 			}
 		}
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, 0.0);
-		this.ocean = OceanClimate.of(grid.cellsPerAxis(), grid.cellSize(), boxes);
+		this.ocean = OceanClimate.of(grid, boxes);
 		this.coreShapes = CoreShapes.random(cellCount, seed);
 		this.warps = Warps.random(seed, grid.cellSize(), grid.worldSize());
 	}
@@ -419,11 +419,9 @@ public final class BiomeLayout {
 	 * blended temperature and humidity would form thin seams of a third biome.
 	 */
 	private int nearestIslandCell(double u, double v) {
-		int column = Math.floorMod((int) Math.floor(u / grid.cellSize()), grid.cellsPerAxis());
-		int row = Math.floorMod((int) Math.floor(v / grid.cellSize()), grid.cellsPerAxis());
 		int nearest = -1;
 		double nearestDistance = Double.MAX_VALUE;
-		for (int cell : islandCandidates[column + row * grid.cellsPerAxis()]) {
+		for (int cell : islandCandidates[grid.cellAt((int) Math.floor(u / grid.cellSize()), (int) Math.floor(v / grid.cellSize()))]) {
 			// Across the seam, so positions on either side of it find the same cells.
 			double offsetX = grid.wrapOffset(u - grid.featureU(cell));
 			double offsetZ = grid.wrapOffset(v - grid.featureV(cell));

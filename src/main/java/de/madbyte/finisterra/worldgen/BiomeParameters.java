@@ -87,8 +87,7 @@ final class BiomeParameters {
 
 	/** Biomes that cells can be assigned to: with a surface entry, and not among the biomes without cells. */
 	static <T> Set<String> cellBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> withoutCells) {
-		Set<String> biomes = new HashSet<>();
-		entries(regions).filter(entry -> isAtSurface(entry.getFirst())).forEach(entry -> biomes.add(idOf.apply(entry.getSecond())));
+		Set<String> biomes = surfaceBiomes(regions, idOf);
 		biomes.removeAll(withoutCells);
 		return biomes;
 	}
@@ -110,28 +109,48 @@ final class BiomeParameters {
 	 */
 	static <T> List<BiomeTarget> cellTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> withoutCells) {
-		Map<String, Map<Integer, List<ClimateBox>>> boxes = new LinkedHashMap<>();
-		for (int region = 0; region < regions.size(); region++) {
-			Set<String> mountainBiomes = mountainBiomes(regions.get(region), idOf);
-			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
-				String biome = idOf.apply(entry.getSecond());
-				boolean outsideItsMountains = mountainBiomes.contains(biome) && !isInMountains(boxOf(entry.getFirst()));
-				if (isAtSurface(entry.getFirst()) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled() && !outsideItsMountains) {
-					boxes.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(boxOf(entry.getFirst()));
-				}
-			}
-		}
+		List<Set<String>> mountainBiomes = regions.stream().map(parameters -> mountainBiomes(parameters, idOf)).toList();
+		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = byBiomeAndRegion(regions, idOf, (region, biome, point) -> {
+			boolean outsideItsMountains = mountainBiomes.get(region).contains(biome) && !isInMountains(boxOf(point));
+			return isAtSurface(point) && !withoutCells.contains(biome) && settings.ruleFor(biome).enabled() && !outsideItsMountains;
+		});
 		List<BiomeTarget> targets = new ArrayList<>();
-		boxes.forEach((biome, byRegion) -> {
+		points.forEach((biome, byRegion) -> {
 			BiomeRule rule = settings.ruleFor(biome);
-			List<TargetBox> merged = byRegion.entrySet().stream()
-					.flatMap(region -> merged(region.getValue()).stream().map(box -> new TargetBox(region.getKey(), box)))
+			List<TargetBox> merged = targetBoxes(byRegion)
 					.sorted(Comparator.comparingDouble((TargetBox box) -> box.climate().terrainFreedom()).reversed())
 					.toList();
 			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier()));
 		});
 		targets.sort(Comparator.comparing(BiomeTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;
+	}
+
+	/** The points of the entries that pass {@code include}, by biome in the order of the lists, then by region. */
+	private static <T> Map<String, Map<Integer, List<Climate.ParameterPoint>>> byBiomeAndRegion(List<Climate.ParameterList<T>> regions,
+			Function<T, String> idOf, EntryFilter include) {
+		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = new LinkedHashMap<>();
+		for (int region = 0; region < regions.size(); region++) {
+			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
+				String biome = idOf.apply(entry.getSecond());
+				if (include.test(region, biome, entry.getFirst())) {
+					points.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(entry.getFirst());
+				}
+			}
+		}
+		return points;
+	}
+
+	@FunctionalInterface
+	private interface EntryFilter {
+		boolean test(int region, String biome, Climate.ParameterPoint point);
+	}
+
+	/** A biome's points merged into boxes per region. */
+	private static Stream<TargetBox> targetBoxes(Map<Integer, List<Climate.ParameterPoint>> byRegion) {
+		return byRegion.entrySet().stream()
+				.flatMap(region -> merged(region.getValue().stream().map(BiomeParameters::boxOf).toList()).stream()
+						.map(box -> new TargetBox(region.getKey(), box)));
 	}
 
 	private static List<ClimateBox> merged(List<ClimateBox> boxes) {
@@ -158,13 +177,7 @@ final class BiomeParameters {
 	static <T> List<CaveTarget> caveTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> excluded) {
 		Set<String> surface = surfaceBiomes(regions, idOf);
-		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = new LinkedHashMap<>();
-		for (int region = 0; region < regions.size(); region++) {
-			for (Pair<Climate.ParameterPoint, T> entry : regions.get(region).values()) {
-				String biome = idOf.apply(entry.getSecond());
-				points.computeIfAbsent(biome, key -> new TreeMap<>()).computeIfAbsent(region, key -> new ArrayList<>()).add(entry.getFirst());
-			}
-		}
+		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = byBiomeAndRegion(regions, idOf, (region, biome, point) -> true);
 		List<CaveTarget> targets = new ArrayList<>();
 		points.forEach((biome, byRegion) -> {
 			BiomeRule rule = settings.ruleFor(biome);
@@ -173,11 +186,7 @@ final class BiomeParameters {
 			}
 			boolean bottom = byRegion.values().stream().flatMap(List::stream)
 					.allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
-			List<TargetBox> boxes = byRegion.entrySet().stream()
-					.flatMap(region -> merged(region.getValue().stream().map(BiomeParameters::boxOf).toList()).stream()
-							.map(box -> new TargetBox(region.getKey(), box)))
-					.toList();
-			targets.add(new CaveTarget(biome, boxes, rule.tier(), bottom));
+			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), bottom));
 		});
 		targets.sort(Comparator.comparing(CaveTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;
@@ -301,7 +310,7 @@ final class BiomeParameters {
 		return box.erosion().min() >= band.min() && box.erosion().max() <= band.max();
 	}
 
-	private static <T> Stream<Pair<Climate.ParameterPoint, T>> entries(List<Climate.ParameterList<T>> regions) {
+	static <T> Stream<Pair<Climate.ParameterPoint, T>> entries(List<Climate.ParameterList<T>> regions) {
 		return regions.stream().flatMap(parameters -> parameters.values().stream());
 	}
 
