@@ -24,10 +24,7 @@ public final class EntityShift {
 			// Absolute target; the relative flags only make the client keep rotation and velocity.
 			player.teleportTo(level, x, y, z, RelativeMovement.ALL, player.getYRot(), player.getXRot());
 		} else if (acrossSeam && level.isPositionEntityTicking(entity.blockPosition()) && level.isPositionEntityTicking(BlockPos.containing(x, y, z))) {
-			// A client only glides a teleported entity to its new place while it ticks, which stops once the old chunks
-			// unload: it would stay behind unseen, with a riding player stuck in it. So riders track the new chunks right
-			// away, and the entity and its other passengers are sent to the clients anew at their new place (with leash and
-			// seats). Only between ticking chunks, where vanilla's own tracking does not change meanwhile.
+			// Clients only glide a teleported entity while it ticks, so it is sent to them anew at its new place, see docs/agents/wrap.md.
 			List<Entity> resent = new ArrayList<>(List.of(entity));
 			entity.getPassengers().stream().filter(passenger -> !(passenger instanceof ServerPlayer)).forEach(resent::add);
 			resent.forEach(level.getChunkSource()::removeEntity);

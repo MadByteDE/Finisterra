@@ -83,10 +83,8 @@ public final class CaveRoof {
 	}
 
 	/**
-	 * Vanilla's entrances are {@code min(big, spaghetti)}. The big ones open as wide pits where their noise is low; lifted
-	 * just below the base surface, they open as shafts. Spaghetti entrances get rarer with height, as they cut deep slots
-	 * into mountains, and all entrances close high above the base surface, where only overhangs are solid. One instance
-	 * replaces every use, so they share one cache.
+	 * Vanilla's entrances, {@code min(big, spaghetti)}, changed by height (docs/agents/island-shape.md). One instance replaces
+	 * every use, so they share one cache.
 	 */
 	private static final class Entrances {
 		private final DensityFunction depth;

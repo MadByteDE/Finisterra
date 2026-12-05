@@ -73,8 +73,7 @@ public final class CaveSpots {
 	/**
 	 * @param caves      cave targets; those of the random tier never get spots, except bottom ones with {@code bottomSpot}
 	 * @param terrain    the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
-	 * @param bottomSpot whether bottom biomes always get a spot: natural deep dark is often scattered or too deep for the
-	 *                   start of an ancient city, while a spot reaches up to {@link #BOTTOM_TOP_Y}
+	 * @param bottomSpot whether bottom biomes always get a spot, reaching up to {@link #BOTTOM_TOP_Y}
 	 */
 	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, boolean bottomSpot, long seed) {
 		List<CaveTarget> guaranteed = caves.stream().filter(cave -> cave.tier() != BiomeTier.RANDOM || bottomSpot && cave.bottom()).toList();

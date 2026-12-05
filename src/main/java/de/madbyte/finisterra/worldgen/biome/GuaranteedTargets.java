@@ -21,10 +21,9 @@ final class GuaranteedTargets {
 	}
 
 	/**
-	 * All required targets, then standard ones by a weighted draw while the island keeps that many cells per biome, so small
-	 * islands show fewer but larger biomes and each world a different selection. Only biomes whose terrain the island has take
-	 * part, others only up to {@link #MIN_STANDARD}, so none is squeezed in; one place goes to a rare biome. Standard targets
-	 * left out stay off the island.
+	 * All required targets, then standard ones by a weighted draw while the island keeps that many cells per biome; only
+	 * biomes whose terrain the island has take part. Standard targets left out stay off the island. Details:
+	 * docs/agents/biome-layout.md.
 	 *
 	 * @param targets       ordered by tier and priority
 	 * @param fitsNaturally whether the island has terrain for a target

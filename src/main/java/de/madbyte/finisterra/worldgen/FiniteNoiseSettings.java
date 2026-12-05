@@ -201,8 +201,7 @@ public final class FiniteNoiseSettings {
 
 	/**
 	 * The terrain's height or factor blended over the land rise between its values at the shoreline and inland, instead of
-	 * following the profile's continentalness: the rise is short, and vanilla's height jumps at low erosion within a narrow
-	 * band of continentalness, so a coastal mountain broke off as a wall above a flat strip.
+	 * following the profile's continentalness, so coastal mountains do not break off as walls. Details: docs/agents/island-shape.md.
 	 */
 	@FunctionalInterface
 	private interface RiseBlend {

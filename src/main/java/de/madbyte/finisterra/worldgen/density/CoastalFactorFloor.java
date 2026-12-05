@@ -5,9 +5,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 /**
  * Keeps the terrain factor at the coast from getting so small that the 3D noise builds floating rocks and needles:
- * vanilla uses 0.6 for coastal continentalness in erosion band 5 with positive weirdness, which the island's whole coast
- * runs through. The factor becomes {@code max(factor, floor)}, the floor {@link #MIN_FACTOR} up to {@link #FULL_BELOW}
- * continentalness, faded out by {@link #NONE_ABOVE}. Terrain only, not biomes.
+ * {@code max(factor, floor)} at low continentalness. Terrain only. Details: docs/agents/island-shape.md.
  */
 public final class CoastalFactorFloor {
 	private static final float MIN_FACTOR = 3.0F;

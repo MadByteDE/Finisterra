@@ -224,10 +224,9 @@ final class BiomeParameters {
 	}
 
 	/**
-	 * The parameter lists with the climate of every disabled biome handed to the closest enabled surface biome of the same
-	 * region, instead of gaps that the lookup would fill with whatever lies nearest; a region without enabled surface
-	 * biomes of its own hands it to those of all regions. A disabled cave biome keeps its depth. Mountain biomes hand over
-	 * their surface entries outside the mountains the same way, see {@link #mountainBiomes}.
+	 * The parameter lists with the climate of every disabled biome handed to the closest enabled surface biome, instead of
+	 * gaps that the lookup would fill with whatever lies nearest; mountain biomes hand over their surface entries outside the
+	 * mountains the same way. Details: docs/agents/biome-layout.md.
 	 *
 	 * @param noSubstitutes biomes that never take over (linear biomes, placeholders of biome mods)
 	 */
@@ -274,12 +273,7 @@ final class BiomeParameters {
 		return new Climate.ParameterList<>(result);
 	}
 
-	/**
-	 * Mod biomes on land with at least three quarters of their surface entries outside erosion band 5 in the mountains. Mods
-	 * also list such biomes on gentler land, mostly in band 5, which is gentle on the island; there they would stand on flat
-	 * land. Vanilla's biomes stay as vanilla and the mods' regions place them: mod regions list the badlands almost only in
-	 * the mountains, which would keep them off gentler land there.
-	 */
+	/** Mod biomes on land whose surface entries outside erosion band 5 lie mostly in the mountains, see docs/agents/biome-layout.md. */
 	private static <T> Set<String> mountainBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf) {
 		Map<String, List<ClimateBox>> surface = new HashMap<>();
 		parameters.values().stream()

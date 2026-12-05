@@ -6,9 +6,8 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.RandomState;
 
 /**
- * The height above the terrain or the sea at a column on 1.21.1, read from the final density without a noise chunk:
- * {@code getBaseHeight} builds one per column, which wraps the whole router and costs about 5 ms each. The density is
- * wrapped once per thread instead, keeping the per-column parts for the column and the shared parts for the position.
+ * The height above the terrain or the sea at a column on 1.21.1, read from the final density without the noise chunk that
+ * {@code getBaseHeight} builds per column. Details: docs/agents/structures.md.
  */
 public final class SurfaceProbe {
 	private static final int STEP = 16;

@@ -1,10 +1,8 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 /**
- * Narrows rivers where the weirdness stays close to 0 over a wide area. Vanilla's valleys (rivers) lie where |weirdness|
- * is below {@link #VALLEY}; where the noise is flat they become lakes hundreds of blocks wide, which take a large share of
- * a small island. There the weirdness is stretched away from 0, so the valley is about as wide as at the minimum gradient;
- * narrower rivers stay as they are.
+ * Narrows rivers where the weirdness stays close to 0 over a wide area, where vanilla's valleys become lakes hundreds of
+ * blocks wide: there the weirdness is stretched away from 0. Details: docs/agents/biome-layout.md.
  */
 final class ValleyNarrowing {
 	/** Vanilla's valley slice of peaks and valleys: |weirdness| below this. */
