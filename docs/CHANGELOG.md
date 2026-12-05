@@ -8,6 +8,7 @@
 - **Treasure at sea:** some of the rock groups in the open sea have a buried treasure; treasure maps and dolphins lead there.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 - **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
+- **Biome rules from mods and data packs:** biome tags can set the default weight and tier of a biome for new worlds.
 
 ### Changed
 

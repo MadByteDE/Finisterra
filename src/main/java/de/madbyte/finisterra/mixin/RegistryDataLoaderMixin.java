@@ -10,10 +10,15 @@ import net.minecraft.resources.RegistryDataLoader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-//? if >=26.1
+//? if >=26.1 {
 import java.util.concurrent.CompletableFuture;
+//?} else {
+/*import com.llamalad7.mixinextras.sugar.Local;
+import de.madbyte.finisterra.legacy.BiomeTagFiles;
+import net.minecraft.server.packs.resources.ResourceManager;
+*///?}
 
-/** Hands the loaded worldgen registries to the biome mods that need them, before any biome source is decoded with them. */
+/** Hands the loaded worldgen registries and their biome tags to the biome mods and rules, before any biome source is decoded with them. */
 @Mixin(RegistryDataLoader.class)
 abstract class RegistryDataLoaderMixin {
 	//? if >=26.1 {
@@ -23,8 +28,8 @@ abstract class RegistryDataLoaderMixin {
 	}
 	//?} else {
 	/*@ModifyReturnValue(method = "load(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/core/RegistryAccess$Frozen;", at = @At("RETURN"))
-	private static RegistryAccess.Frozen finisterra$useRegistries(RegistryAccess.Frozen loaded) {
-		return BiomeMods.useRegistries(loaded);
+	private static RegistryAccess.Frozen finisterra$useRegistries(RegistryAccess.Frozen loaded, @Local(argsOnly = true) ResourceManager resources) {
+		return BiomeMods.useRegistries(loaded, () -> BiomeTagFiles.read(resources));
 	}
 	*///?}
 }

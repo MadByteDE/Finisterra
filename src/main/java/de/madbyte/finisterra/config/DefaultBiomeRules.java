@@ -103,6 +103,9 @@ public final class DefaultBiomeRules {
 
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();
 	private static final Map<String, Integer> PRIORITIES = new HashMap<>();
+	/** Weights and tiers that biome tags of mods and data packs set, over ours. */
+	private static volatile Map<String, Integer> tagWeights = Map.of();
+	private static volatile Map<String, BiomeTier> tagTiers = Map.of();
 
 	static {
 		register(REQUIRED, BiomeTier.REQUIRED);
@@ -122,7 +125,14 @@ public final class DefaultBiomeRules {
 		} else {
 			weight = RARE_MOD_BIOMES.contains(biome) ? BiomeRule.MIN_WEIGHT : MOD_WEIGHTS.getOrDefault(biome, DEFAULT_WEIGHT);
 		}
-		return new BiomeRule(true, TIERS.getOrDefault(biome, BiomeTier.STANDARD), weight);
+		BiomeTier tier = tagTiers.getOrDefault(biome, TIERS.getOrDefault(biome, BiomeTier.STANDARD));
+		return new BiomeRule(true, tier, tagWeights.getOrDefault(biome, weight));
+	}
+
+	/** The rules of the biome tags loaded last, for new worlds. */
+	public static void useTagRules(Map<String, Integer> weights, Map<String, BiomeTier> tiers) {
+		tagWeights = Map.copyOf(weights);
+		tagTiers = Map.copyOf(tiers);
 	}
 
 	/** Lower comes first when the island lacks room for every required biome. */

@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -42,11 +43,18 @@ public final class BiomeMods {
 	private BiomeMods() {
 	}
 
-	public static <T extends RegistryAccess> T useRegistries(T loaded) {
+	/** @param biomeTags the biome ids of every biome tag of these registries, by tag id, see {@link BiomeRuleTags} */
+	public static <T extends RegistryAccess> T useRegistries(T loaded, Supplier<Map<String, List<String>>> biomeTags) {
 		if (loaded.lookup(Registries.BIOME).isPresent()) {
 			registries = loaded;
+			BiomeRuleTags.use(biomeTags.get());
 		}
 		return loaded;
+	}
+
+	/** {@link #useRegistries} for registries whose tags are bound on loading (26.x). */
+	public static <T extends RegistryAccess> T useRegistries(T loaded) {
+		return useRegistries(loaded, () -> BiomeRuleTags.tagsOf(loaded));
 	}
 
 	/** The regions of the loaded biome mods, without vanilla's list, which the regions of Biolith and Lithostitched build on. */
