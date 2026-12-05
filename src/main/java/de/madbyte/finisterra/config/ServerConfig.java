@@ -65,6 +65,9 @@ public final class ServerConfig {
 		if (!json.has("rock_formations")) {
 			json.addProperty("rock_formations", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
 		}
+		if (!json.has("coastal_cliffs")) {
+			json.addProperty("coastal_cliffs", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.coastalCliffs()));
+		}
 	}
 
 	/**

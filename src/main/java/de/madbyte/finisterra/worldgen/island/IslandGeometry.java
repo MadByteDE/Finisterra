@@ -1,6 +1,8 @@
 package de.madbyte.finisterra.worldgen.island;
 
+import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.worldgen.TileableNoise;
 
 import java.util.Random;
 
@@ -15,9 +17,11 @@ import java.util.Random;
  * @param headlandReachShare how far the strongest headlands reach past the outline, as a share of the bay depth
  * @param indentationScale   share of the radius by which indentations dent the outline at most
  * @param mushroomIslets     how many mushroom islets lie in the margin, see {@link MushroomIslets}
+ * @param coastalCliffs      how often stretches of coast keep vanilla's cliffs
  */
 public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double bayDepthBlocks,
-		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets) {
+		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets,
+		CoastalCliffs coastalCliffs) {
 	/** Bays reach up to this share of the land half-width inland, deep enough for inlets and headlands between them. */
 	private static final double BAY_DEPTH_SHARE = 0.15;
 	private static final double MIN_BAY_DEPTH_BLOCKS = 24.0;
@@ -33,6 +37,8 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 	private static final double HEADLAND_REACH = 2.5;
 	/** Share of the land half-width by which indentations dent the outline at most. */
 	private static final double INDENTATION_DEPTH_SHARE = 0.2;
+	/** Wavelength of the noise that lets cliff faces jut out and recede. */
+	private static final double CLIFF_DETAIL_WAVELENGTH_BLOCKS = 24.0;
 	/** One mushroom islet per started island size of this many chunks. */
 	private static final int CHUNKS_PER_MUSHROOM_ISLET = 128;
 	private static final String MUSHROOM_FIELDS = "minecraft:mushroom_fields";
@@ -50,7 +56,7 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS, MAX_BAY_WAVELENGTH_BLOCKS);
 		int islets = settings.ruleFor(MUSHROOM_FIELDS).enabled() ? Math.ceilDiv(settings.islandChunks(), CHUNKS_PER_MUSHROOM_ISLET) : 0;
 		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, bayDepth, landRise,
-				headlandReach, indentationScale, wavelength, islets);
+				headlandReach, indentationScale, wavelength, islets, settings.coastalCliffs());
 	}
 
 	/** The island with the coast of a world, whose seed is only known once its terrain is compiled. */
@@ -60,7 +66,10 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		Lobes indentations = Lobes.indentations(random.nextLong());
 		Lobes outline = Lobes.outline(random.nextLong());
 		MushroomIslets islets = MushroomIslets.place(this, mushroomIslets, new Random(random.nextLong()));
-		return new IslandShape(this, coast, indentations, outline, islets);
+		// Cliff stretches: half the bay wavelength, so a long coast side is rarely all cliff or all smoothed.
+		TileableNoise cliffs = new TileableNoise(random.nextLong(), bayWavelength / 2.0, 2.0 * halfSize);
+		TileableNoise cliffDetail = new TileableNoise(random.nextLong(), CLIFF_DETAIL_WAVELENGTH_BLOCKS, 2.0 * halfSize);
+		return new IslandShape(this, coast, indentations, outline, islets, cliffs, cliffDetail);
 	}
 
 	/**

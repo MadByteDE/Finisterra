@@ -3,6 +3,7 @@ package de.madbyte.finisterra.client.screen;
 import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
+import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -29,6 +30,7 @@ final class SettingsDraft {
 	boolean wrapping;
 	boolean coastalSpawn;
 	RockFrequency rockFormations;
+	CoastalCliffs coastalCliffs;
 	/** Empty for off. */
 	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
@@ -54,6 +56,7 @@ final class SettingsDraft {
 		wrapping = settings.wrapping();
 		coastalSpawn = settings.coastalSpawn();
 		rockFormations = settings.rockFormations();
+		coastalCliffs = settings.coastalCliffs();
 		singleBiome = settings.singleBiome();
 		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
@@ -68,8 +71,8 @@ final class SettingsDraft {
 
 	/** The guarantee as a whole stays on; the screen switches the structure sets one by one. */
 	FiniteWorldSettings toSettings() {
-		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, biomeCellChunks,
-				climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, true,
+		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, coastalCliffs,
+				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, true,
 				List.copyOf(unguaranteedStructures), singleBiome, biomeRules);
 	}
 }

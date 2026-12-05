@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.worldgen.island;
 
 import de.madbyte.finisterra.worldgen.Interpolation;
+import de.madbyte.finisterra.worldgen.TileableNoise;
 
 /**
  * The island of a world, seeded with its coast: turns continentalness into a superellipse outline with a varied coast,
@@ -49,17 +50,22 @@ public final class IslandShape {
 	private final Lobes indentations;
 	private final Lobes outline;
 	private final MushroomIslets islets;
+	private final TileableNoise cliffs;
+	private final TileableNoise cliffDetail;
 	private final double riseShare;
 	private final double marginShelfBlocks;
 	/** From this distance behind the deformed outline on, the coast changes nothing, whatever the noise and the indentations do. */
 	private final double clearOfCoastBlocks;
 
-	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets) {
+	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets, TileableNoise cliffs,
+			TileableNoise cliffDetail) {
 		this.geometry = geometry;
 		this.coast = coast;
 		this.indentations = indentations;
 		this.outline = outline;
 		this.islets = islets;
+		this.cliffs = cliffs;
+		this.cliffDetail = cliffDetail;
 		this.riseShare = geometry.landRiseBlocks() / COAST_BLOCKS;
 		this.marginShelfBlocks = Math.min(SHELF_SHARE * COAST_BLOCKS, MARGIN_SHELF_SHARE * geometry.marginBlocks());
 		double scale = geometry.indentationScale();
@@ -181,6 +187,16 @@ public final class IslandShape {
 	public float erosion(float erosion, double coastPosition) {
 		double lowering = MAX_COASTAL_LOWERING * (1.0 - landRiseShare(coastPosition));
 		return (float) (erosion + lowering * Math.max(0.0F, COASTAL_EROSION - erosion));
+	}
+
+	/** 0 … 1 along the coast, own seed: where it is high, the coast keeps vanilla's cliffs instead of being smoothed. */
+	public double cliffNoise(double x, double z) {
+		return cliffs.sample(x, z);
+	}
+
+	/** 0 … 1, fine: shifts a cliff's face back and forth along the coast. */
+	public double cliffDetail(double x, double z) {
+		return cliffDetail.sample(x, z);
 	}
 
 	/** 0 on land, 1 seawards of the coast band, smooth over the water in between; along this world's bays and headlands. */

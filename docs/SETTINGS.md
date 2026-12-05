@@ -4,7 +4,7 @@ All settings except wrapping are fixed when the world is created and stored with
 
 ## Settings screen
 
-- **World:** island size and shape, ocean margin, biome size and variety, climate, inland water and mountains; wrapping and the spawn on a beach.
+- **World:** island size and shape, ocean margin, biome size and variety, climate, inland water, mountains and coastal cliffs; wrapping and the spawn on a beach.
 - **Biomes:** a single-biome island, biome profiles such as *Frost island* or *Wasteland*, and a switch for every biome, grouped by mod.
 - **Biome weighting:** tier and weight of each biome.
 - **Structures:** which structures the guarantee covers.
@@ -49,6 +49,7 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | `island_roundness` | 75 | 0–100 | 0 is a square, 100 a circle (about a fifth less land). |
 | `outline_deformation` | 25 | 0–50 | How far bays and headlands deform the shape, in percent of the island's half-width. |
 | `headland_reach` | 100 | 0–200 | How far headlands reach out past the outline, in percent; some break off as small islands. |
+| `coastal_cliffs` | `normal` | `off`, `fewer`, `normal`, `more` | How often stretches of coast break off as steep cliffs instead of sloping gently to the sea; most often where mountains reach the coast. Worlds from before 1.1.0 stay without them. |
 | `biome_cell_size_chunks` | automatic | 4–16 | Every cell gets one biome; smaller cells mean more, but smaller, biomes. Leave it out for automatic (4 up to 64 chunks, 6 at 96, 8 at 128, up to 10 at 512). |
 | `biome_variety` | `normal` | `fewer`, `normal`, `more` | How many biomes the island shows. `fewer` gives each biome more room and leaves more standard biomes out; required biomes always stay. |
 | `climate_layout` | `random` | `random`, `north_south`, `west_east`, `cold_center`, `warm_center`, `cold_heights`, `warm_heights` | Where the island is cold and where warm; `cold_heights` makes high ground cold and lowlands warm, `warm_heights` the reverse. |

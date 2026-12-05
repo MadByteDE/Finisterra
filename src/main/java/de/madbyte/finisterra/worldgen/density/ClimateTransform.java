@@ -18,7 +18,11 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 		/** The layout's climate without the coast. */
 		INLAND,
 		/** {@link IslandShape#riseWeight}, whatever the input. */
-		RISE
+		RISE,
+		/** {@link IslandShape#cliffNoise}, whatever the input. */
+		CLIFF,
+		/** {@link IslandShape#cliffDetail}, whatever the input. */
+		CLIFF_DETAIL
 	}
 
 	@Override
@@ -32,6 +36,14 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 				yield value -> Math.min(profile.apply(value), IslandShape.BEACH_CONTINENTALNESS);
 			}
 			case INLAND -> value -> layout.climate(parameter, value, cell);
+			case CLIFF -> {
+				float noise = (float) shape.cliffNoise(blockX, blockZ);
+				yield value -> noise;
+			}
+			case CLIFF_DETAIL -> {
+				float detail = (float) shape.cliffDetail(blockX, blockZ);
+				yield value -> detail;
+			}
 			case RISE -> {
 				float weight = (float) shape.riseWeight(shape.coastPosition(blockX, blockZ));
 				yield value -> weight;

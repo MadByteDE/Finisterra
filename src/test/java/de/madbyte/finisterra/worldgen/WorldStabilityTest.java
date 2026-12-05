@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
+import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -53,7 +54,7 @@ class WorldStabilityTest {
 			"small 12345", 1070091366222748382L, "small -5784341478279296692", 5488515049506172891L);
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
-	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
+	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of());
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL);
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();

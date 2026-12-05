@@ -5,6 +5,7 @@
 ### Added
 
 - **Rock formations:** groups of rocks in the sea, mostly near the coast, with arches in warm seas; on land a few rocks on bare ground, and sandstone rocks and hoodoos in deserts. Rocks in the badlands hold gold. Option `rock_formations` (off, fewer, normal, more), normal for new worlds; existing worlds stay without them.
+- **Coastal cliffs:** some stretches of coast break off as steep cliffs instead of sloping gently to the sea, most often where mountains reach the coast. Option `coastal_cliffs` (off, fewer, normal, more), normal for new worlds; existing worlds stay without them.
 - **Treasure at sea:** some of the rock groups in the open sea have a buried treasure; treasure maps and dolphins lead there.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 - **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
