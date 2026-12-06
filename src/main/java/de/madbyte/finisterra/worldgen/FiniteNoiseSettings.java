@@ -12,6 +12,7 @@ import de.madbyte.finisterra.worldgen.density.FactorFloors;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
+import de.madbyte.finisterra.worldgen.density.WaterlineGap;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -48,7 +49,7 @@ public final class FiniteNoiseSettings {
 	private FiniteNoiseSettings() {
 	}
 
-	public static NoiseGeneratorSettings apply(NoiseGeneratorSettings vanilla, LayoutProvider layouts) {
+	public static NoiseGeneratorSettings apply(NoiseGeneratorSettings vanilla, LayoutProvider layouts, int worldgenVersion) {
 		NoiseRouter router = vanilla.noiseRouter();
 		DensityFunction continents = router.continents();
 		VanillaTerrain terrain = new VanillaTerrain(Map.of(
@@ -82,7 +83,11 @@ public final class FiniteNoiseSettings {
 			cliff = share;
 		}
 		RiseBlend blend = riseBlend(rise, cliff, rule, shore, inland);
-		rule.replace(DensityKeys.OFFSET, original -> blend.of(original, UnaryOperator.identity()));
+		boolean waterlineGap = worldgenVersion >= WaterlineGap.SINCE_WORLDGEN_VERSION;
+		rule.replace(DensityKeys.OFFSET, original -> {
+			DensityFunction blended = blend.of(original, UnaryOperator.identity());
+			return waterlineGap ? WaterlineGap.apply(blended, rule.rewrite(router.erosion())) : blended;
+		});
 		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
 		DensityFunction shoreContinents = shore.rewrite(continents);
 		rule.replace(DensityKeys.FACTOR, original -> {

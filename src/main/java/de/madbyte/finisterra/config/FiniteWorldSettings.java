@@ -28,11 +28,18 @@ import java.util.Map;
  * @param unguaranteedStructures structure sets left out of the guarantee, which stay vanilla
  * @param singleBiome        land biome that every land biome with cells hands its climate to, empty for off
  * @param biomeRules         rule per biome id, see {@link #ruleFor}
+ * @param worldgenVersion    which changes to the terrain a world has, so that worlds keep theirs across updates; missing when decoded
+ *                           means {@link #FIRST_WORLDGEN_VERSION}, new worlds get {@link #CURRENT_WORLDGEN_VERSION}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
 		CoastalCliffs coastalCliffs, int biomeCellChunks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater,
 		BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures,
-		List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules) {
+		List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
+	/** Worlds created before the field existed (1.0.x). */
+	public static final int FIRST_WORLDGEN_VERSION = 0;
+	/** What new worlds get; raised with every change to the terrain or layout of new worlds (docs/agents/configuration.md). */
+	public static final int CURRENT_WORLDGEN_VERSION = 1;
+	public static final String WORLDGEN_VERSION = "worldgen_version";
 	public static final int MIN_ISLAND_CHUNKS = 48;
 	public static final int MAX_ISLAND_CHUNKS = 512;
 	public static final int MIN_OCEAN_MARGIN_CHUNKS = 2;
@@ -50,7 +57,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, CoastalCliffs.NORMAL, AUTOMATIC, ClimateLayout.RANDOM,
-			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of());
+			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
+			CURRENT_WORLDGEN_VERSION);
 
 	/** Two groups of fields, since a record codec takes at most 16; both write into the same flat object. */
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -62,7 +70,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
 				island.headlandReach, island.coastalCliffs, island.biomeCellChunks, world.climateLayout, world.mountains, world.inlandWater, world.biomeVariety,
 				world.wrapping,
-				world.coastalSpawn, world.rockFormations, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome, world.biomeRules);
+				world.coastalSpawn, world.rockFormations, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome, world.biomeRules,
+				world.worldgenVersion);
 	}
 
 	private record IslandFields(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
@@ -94,7 +103,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private record WorldFields(ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
 			boolean wrapping,
 			boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome,
-			Map<String, BiomeRule> biomeRules) {
+			Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 		static final MapCodec<WorldFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
 						.forGetter(WorldFields::climateLayout),
@@ -117,13 +126,15 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 				SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
 						.forGetter(WorldFields::singleBiome),
 				SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
-						.forGetter(WorldFields::biomeRules)
+						.forGetter(WorldFields::biomeRules),
+				SettingsCodecs.fieldWithDefault(Codec.intRange(FIRST_WORLDGEN_VERSION, Integer.MAX_VALUE), WORLDGEN_VERSION, FIRST_WORLDGEN_VERSION)
+						.forGetter(WorldFields::worldgenVersion)
 		).apply(instance, WorldFields::new));
 
 		static WorldFields of(FiniteWorldSettings settings) {
 			return new WorldFields(settings.climateLayout, settings.mountains, settings.inlandWater, settings.biomeVariety, settings.wrapping,
 					settings.coastalSpawn, settings.rockFormations, settings.guaranteeStructures, settings.unguaranteedStructures,
-					settings.singleBiome, settings.biomeRules);
+					settings.singleBiome, settings.biomeRules, settings.worldgenVersion);
 		}
 	}
 
@@ -194,12 +205,12 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return new FiniteWorldSettings(islandChunks, chunks, islandRoundness, outlineDeformation, headlandReach, coastalCliffs, biomeCellChunks,
 				climateLayout,
 				mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures,
-				singleBiome, biomeRules);
+				singleBiome, biomeRules, worldgenVersion);
 	}
 
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, coastalCliffs,
 				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures,
-				unguaranteedStructures, singleBiome, rules);
+				unguaranteedStructures, singleBiome, rules, worldgenVersion);
 	}
 }

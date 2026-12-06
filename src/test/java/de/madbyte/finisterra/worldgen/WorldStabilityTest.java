@@ -59,7 +59,8 @@ class WorldStabilityTest {
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of());
+			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
+			FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL);
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */

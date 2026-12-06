@@ -73,6 +73,6 @@ final class SettingsDraft {
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach, coastalCliffs,
 				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, true,
-				List.copyOf(unguaranteedStructures), singleBiome, biomeRules);
+				List.copyOf(unguaranteedStructures), singleBiome, biomeRules, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	}
 }

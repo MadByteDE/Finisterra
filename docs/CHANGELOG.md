@@ -14,6 +14,7 @@
 ### Changed
 
 - **Faster world start:** a finite world loads about a second faster.
+- **Land at the water line:** in new worlds, flat land lies less often exactly at or one block below the water surface; swamps keep their flats.
 
 ### Fixed
 
@@ -21,6 +22,7 @@
 
 ### Compatibility
 
+- Existing worlds keep their terrain; new worlds store a `worldgen_version`, so later terrain changes leave them as they are.
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
 - Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
 - Worlds created with a Lithostitched biome mod before this version stay without its biomes, which keeps their layout.

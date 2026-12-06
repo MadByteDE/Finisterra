@@ -60,8 +60,12 @@ public final class ServerConfig {
 		}
 	}
 
-	/** The codec reads fields added after 1.0.0 as off, for existing worlds; the file is only for new ones. */
+	/**
+	 * The codec reads fields added after 1.0.0 as off, for existing worlds; the file is only for new ones, which always get the
+	 * current worldgen, also from a file written before an update.
+	 */
 	static void addMissingDefaults(JsonObject json) {
+		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		if (!json.has("rock_formations")) {
 			json.addProperty("rock_formations", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
 		}
@@ -119,6 +123,7 @@ public final class ServerConfig {
 		if (automaticCellSize) {
 			json.remove(CELL_SIZE);
 		}
+		json.remove(FiniteWorldSettings.WORLDGEN_VERSION);
 		JsonObject sortedRules = new JsonObject();
 		json.getAsJsonObject(BIOMES).entrySet().stream().sorted(Map.Entry.comparingByKey())
 				.forEach(rule -> sortedRules.add(rule.getKey(), rule.getValue()));
