@@ -21,6 +21,7 @@ stonecutter {
 			version("$release-$it", minecraft).buildscript("build.$it.gradle.kts")
 		}
 		match("1.21.1", "1.21.1", "fabric", "neoforge")
+		match("26.3", "26.3", "fabric", "neoforge")
 		// NeoForge follows once it has a build for 26.4.
 		match("26.4", "26.4-rc-1", "fabric")
 		vcsVersion = "26.4-fabric"

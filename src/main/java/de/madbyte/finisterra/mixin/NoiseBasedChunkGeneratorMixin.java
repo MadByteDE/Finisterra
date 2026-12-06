@@ -28,7 +28,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.CarverOutput;
 import net.minecraft.world.level.levelgen.RandomState;
+//? if >26.3 {
 import net.minecraft.world.level.levelgen.VerticalAnchor;
+//?} else {
+/*import net.minecraft.world.level.levelgen.WorldGenerationContext;
+*///?}
 import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 //?}
@@ -69,14 +73,18 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 
 	// Every read whose result depends on density functions; the other reads are the same for both settings. require counts
 	// the reads in all listed methods together, so a method that drops its read fails at load.
-	//? if >=26.1 {
+	//? if >26.3 {
 	@ModifyExpressionValue(
 			// The private buildTerrain reads the climate sampler and the material rule; the public overload only the noise settings.
 			// addDebugScreenInfo shows the settings' debug functions on F3.
 			method = {"createNoiseChunk", "getOrigin", "addDebugScreenInfo",
 					"buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;"},
 			require = 5,
-	//?} else {
+	//?} else if >=26.1 {
+	/*@ModifyExpressionValue(
+			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "debugPreliminarySurfaceLevel", "getOrigin", "addDebugScreenInfo"},
+			require = 10,
+	*///?} else {
 	/*// 1.21.1 also builds the surface and the carvers from the settings; buildSurface is overloaded, so it needs its descriptor.
 	@ModifyExpressionValue(
 			method = {"createNoiseChunk", "iterateNoiseColumn", "doFill", "applyCarvers",
@@ -91,12 +99,21 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 
 	//? if >=26.1 {
 	/** Canyons on the island start low, see {@link SubsurfaceCanyons}; 1.21.1 has {@code CanyonCarverMixin}. */
+	//? if >26.3 {
 	@WrapOperation(
 			method = "generateCarvingMask",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/carver/WorldCarver;carve(Lnet/minecraft/world/level/levelgen/VerticalAnchor$Context;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/CarverOutput;)Z")
 	)
 	private boolean finisterra$keepCanyonsBelowTheSurface(WorldCarver carver, VerticalAnchor.Context context, RandomSource random, ChunkPos chunkPos,
 			ChunkPos sourcePos, CarverOutput output, Operation<Boolean> original) {
+	//?} else {
+	/*@WrapOperation(
+			method = "generateCarvers",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/carver/WorldCarver;carve(Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/CarverOutput;)Z")
+	)
+	private boolean finisterra$keepCanyonsBelowTheSurface(WorldCarver carver, WorldGenerationContext context, RandomSource random, ChunkPos chunkPos,
+			ChunkPos sourcePos, CarverOutput output, Operation<Boolean> original) {
+	*///?}
 		WorldCarver used = finisterra$finiteSettings != null && carver instanceof CanyonWorldCarver canyon ? SubsurfaceCanyons.limit(canyon) : carver;
 		return original.call(used, context, random, chunkPos, sourcePos, output);
 	}

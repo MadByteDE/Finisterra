@@ -27,7 +27,7 @@ neoForge {
 	version = "${sc.properties["deps.neoforge"]}"
 
 	// Kept apart from the Fabric runs, whose mods folder holds Fabric jars.
-	val runRoot = if (sc.current.parsed >= "26.1") "run/neoforge" else "run/$minecraft/neoforge"
+	val runRoot = if (sc.current.parsed > "26.3") "run/neoforge" else "run/$minecraft/neoforge"
 	runs {
 		register("client") {
 			client()

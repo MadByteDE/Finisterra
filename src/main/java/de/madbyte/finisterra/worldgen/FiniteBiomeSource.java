@@ -36,7 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-//? if >=26.1
+//? if >26.3
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -520,7 +520,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return climate;
 	}
 
-	//? if >=26.1 {
+	//? if >26.3 {
 	@Override
 	public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
 		debugFacts(feetPos, sampler).forEach((label, value) -> addFact.accept("(BB) " + label, value));

@@ -20,7 +20,7 @@ loom {
 	fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
 
 	// The newest version shares run/ in the project root with the measurement scripts.
-	val runRoot = if (sc.current.parsed >= "26.1") "run" else "run/$minecraft/fabric"
+	val runRoot = if (sc.current.parsed > "26.3") "run" else "run/$minecraft/fabric"
 	runConfigs.configureEach {
 		runDir = rootProject.file(runRoot).relativeTo(projectDir).path
 	}

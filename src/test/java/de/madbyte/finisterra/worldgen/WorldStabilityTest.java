@@ -43,12 +43,16 @@ import org.junit.jupiter.api.Test;
  * change; from then on only behind a new worldgen version.
  */
 class WorldStabilityTest {
-	/** One set per Minecraft version, as 1.21.1 lacks newer biomes. */
-	//? if >=26.1 {
+	/** One set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
+	//? if >26.3 {
 	private static final Map<String, Long> FINGERPRINTS = Map.of(
 			"default 12345", 105609233496216979L, "default -5784341478279296692", -2045979313266959353L,
 			"small 12345", 6170766382298939199L, "small -5784341478279296692", -5039290700904054767L);
-	//?} else {
+	//?} else if >=26.1 {
+	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
+			"default 12345", 105609233496216979L, "default -5784341478279296692", -2045979313266959353L,
+			"small 12345", -7782066991618931269L, "small -5784341478279296692", -5039290700904054767L);
+	*///?} else {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
 			"default 12345", 752538273126325533L, "default -5784341478279296692", -6763194927909363335L,
 			"small 12345", 1070091366222748382L, "small -5784341478279296692", 5488515049506172891L);

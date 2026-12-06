@@ -1,6 +1,6 @@
 package de.madbyte.finisterra.mixin;
 
-//? if <26.1 {
+//? if <=26.3 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 *///?}
@@ -9,18 +9,18 @@ import com.llamalad7.mixinextras.sugar.Local;
 import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
-//? if <26.1
+//? if <=26.3
 /*import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;*/
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeAccess;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeContext;
 
-//? if <26.1
+//? if <=26.3
 /*import net.minecraft.core.Holder;*/
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.status.WorldGenContext;
-//? if <26.1 {
+//? if <=26.3 {
 /*import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 *///?}
@@ -35,8 +35,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The world's random state learns the world bounds (icebergs); on 1.21.1 it also compiles the finite noise settings here,
- * like the terrain (26.x: {@code RandomStateMixin}).
+ * The world's random state learns the world bounds (icebergs); up to 26.3 it also compiles the finite noise settings here,
+ * like the terrain (26.4: {@code RandomStateMixin}).
  */
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin {
@@ -68,14 +68,14 @@ abstract class ChunkMapMixin {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void finisterra$limitIcebergs(CallbackInfo ci) {
 		FiniteBiomeSource.settingsOf(worldGenContext.generator())
-				//? if >=26.1 {
+				//? if >26.3 {
 				.ifPresent(settings -> ((IcebergLimitAccess) randomState.materialSystem().surfaceExtensions()).finisterra$limitIcebergs(settings));
 				//?} else {
 				/*.ifPresent(settings -> ((IcebergLimitAccess) randomState.surfaceSystem()).finisterra$limitIcebergs(settings));
 				*///?}
 	}
 
-	//? if <26.1 {
+	//? if <=26.3 {
 	/*@WrapOperation(
 			method = "<init>",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;generatorSettings()Lnet/minecraft/core/Holder;")

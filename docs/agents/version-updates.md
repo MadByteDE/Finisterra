@@ -2,6 +2,10 @@
 
 What to check when a new Minecraft version comes in. Most API changes break the build or fail a mixin at load (`defaultRequire: 1`); this file lists the spots where a change can slip through silently or change existing worlds. Add every new spot of that kind here when it is built.
 
+## Support window
+
+The previous version stays a full target in the source tree (all features, built and tested with the others) until the new one is released and the most important mods have followed, about two to three weeks after the release; then it is dropped from the tree and keeps only its release branch for hotfixes. Releases of the new version wait for both loaders. The legacy version (now 1.21.1) is not affected.
+
 ## Steps
 
 1. **Dependencies:** Fabric Loader and API, NeoForge, YACL, TerraBlender for the new version (`stonecutter.properties.toml`); without YACL the settings screen is greyed out, without TerraBlender its adapter stays off, both are no blockers for a test build.

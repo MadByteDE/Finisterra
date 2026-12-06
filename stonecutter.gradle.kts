@@ -24,9 +24,6 @@ stonecutter parameters {
 		string(current.parsed >= "26.1") {
 			// Also covers DensityFunctions.
 			replace("net.minecraft.world.level.levelgen.DensityFunction", "net.minecraft.world.level.levelgen.densityfunction.DensityFunction")
-			// The icebergs of the surface system moved to the surface extensions.
-			replace("import net.minecraft.world.level.levelgen.SurfaceSystem;", "import net.minecraft.world.level.levelgen.SurfaceExtensions;")
-			replace("@Mixin(SurfaceSystem.class)", "@Mixin(SurfaceExtensions.class)")
 			// The exclusion zone moved from every placement to the spreading ones.
 			replace("import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;",
 					"import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;")
@@ -35,6 +32,10 @@ stonecutter parameters {
 			replace("(StructurePlacement.class)", "(AbstractSpreadingStructurePlacement.class)")
 			replace("<StructurePlacement.ExclusionZone>", "<AbstractSpreadingStructurePlacement.ExclusionZone>")
 			replace("instanceof StructurePlacement ", "instanceof AbstractSpreadingStructurePlacement ")
+		}
+		string(current.parsed > "26.3") {
+			replace("import net.minecraft.world.level.biome.BiomeResolver;", "import net.minecraft.world.level.biome.NoiseBiomeResolver;")
+			replace("public BiomeResolver create", "public NoiseBiomeResolver create")
 		}
 	}
 }

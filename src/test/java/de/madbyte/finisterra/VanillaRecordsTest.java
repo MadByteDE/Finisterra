@@ -30,7 +30,11 @@ class VanillaRecordsTest {
 	//? if >=26.1 {
 	private static final Map<Class<?>, List<String>> COMPONENTS = Map.of(
 			NoiseRouter.class, List.of("temperature", "vegetation", "continents", "erosion", "depth", "ridges", "chunkSurfaceLevel", "finalDensity"),
+			//? if >26.3 {
 			NoiseGeneratorSettings.class, List.of("noiseSettings", "defaultFluid", "noiseRouter", "materialRule", "spawnTarget",
+			//?} else {
+			/*NoiseGeneratorSettings.class, List.of("noiseSettings", "defaultBlock", "defaultFluid", "noiseRouter", "materialRule", "spawnTarget",
+			*///?}
 					"seaLevel", "disableMobGeneration", "aquifers", "useLegacyRandomSource", "debugFunctions"),
 			Aquifer.Config.class, List.of("barrierNoise", "fluidLevelFloodednessNoise", "fluidLevelSpreadNoise", "lavaNoise", "exclusion", "surfaceLevel"),
 			SpawnTargetPoint.class, List.of("parameters"),

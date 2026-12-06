@@ -62,23 +62,22 @@ public record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts
 			return spot != null && CaveSpots.isDryBottom(spot, blockY) ? Math.max(value, EXCLUDED) : value;
 		}
 
-		/** The spot once per column; same z, x, y order as the naive volume. */
+		/** The spot once per column; the volume's own index, as the buffer layout differs between versions. */
 		@Override
 		public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume) {
 			input.sampleVolume(context, outputBuffer, volume);
 			if (spots.spots().isEmpty()) {
 				return;
 			}
-			int index = 0;
 			for (int x = 0; x < volume.sizeX(); x++) {
 				int blockX = volume.blockX(x);
 				for (int z = 0; z < volume.sizeZ(); z++) {
 					CaveSpots.Spot spot = spots.spotAt(blockX, volume.blockZ(z));
 					for (int y = 0; y < volume.sizeY(); y++) {
 						if (spot != null && CaveSpots.isDryBottom(spot, volume.blockY(y))) {
+							int index = volume.indexUnchecked(x, y, z);
 							outputBuffer.set(index, Math.max(outputBuffer.get(index), EXCLUDED));
 						}
-						index++;
 					}
 				}
 			}

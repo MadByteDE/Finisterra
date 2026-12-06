@@ -9,11 +9,13 @@ import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProviderType;
 
-//? if >=26.1 {
+//? if >26.3 {
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 //?} else {
 /*import net.minecraft.world.level.levelgen.WorldGenerationContext;
-import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
+*///?}
+//? if <26.1 {
+/*import net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 *///?}
 
@@ -60,7 +62,7 @@ public final class SubsurfaceCanyons {
 			this.original = original;
 		}
 
-		//? if >=26.1 {
+		//? if >26.3 {
 		@Override
 		public int sample(RandomSource random, VerticalAnchor.Context context) {
 			int y = original.sample(random, context);

@@ -11,7 +11,7 @@ import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.CustomTabProvider;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.gui.YACLScreen;
-//? if >=26.1
+//? if >26.3
 import dev.isxander.yacl3.gui.tab.TabExt;
 
 import net.minecraft.client.Minecraft;
@@ -19,10 +19,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
-//? if >=26.1
+//? if >26.3
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-//? if <26.1
+//? if <=26.3
 /*import net.minecraft.client.gui.components.tabs.Tab;*/
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -52,7 +52,7 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 		return Component.empty();
 	}
 
-	//? if >=26.1 {
+	//? if >26.3 {
 	@Override
 	public TabExt createTab(YACLScreen screen, ScreenRectangle area) {
 	//?} else {
@@ -62,7 +62,7 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 		return new Content(name, Math.min(area.width() - 40, MAX_TEXT_WIDTH));
 	}
 
-	//? if >=26.1 {
+	//? if >26.3 {
 	private static final class Content extends GridLayoutTab implements TabExt {
 		private final Component name;
 	//?} else {
@@ -70,7 +70,7 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 	*///?}
 
 		Content(Component name, int textWidth) {
-			//? if >=26.1 {
+			//? if >26.3 {
 			this.name = name;
 			//?} else {
 			/*super(name);
@@ -88,7 +88,7 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 			rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(MUTED), font),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
 		}
-		//? if >=26.1 {
+		//? if >26.3 {
 
 		@Override
 		public Component getTabTitle() {
