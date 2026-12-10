@@ -121,10 +121,29 @@ public final class IslandShape {
 		double headland = (BAY_THRESHOLD - noise) / BAY_THRESHOLD;
 		double refill = MAX_REFILL * Math.min(1.0, headland / FULL_REFILL_HEADLAND)
 				* Math.max(0.0, baseDistance - distanceIntoLand);
-		double band = COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
+		double band = bandBlocks(noise);
 		double headroom = Math.max(0.0, regularDistance - distanceIntoLand - refill);
 		double reach = headroomReach(geometry.headlandReachShare() * geometry.bayDepthBlocks() * headland, headroom);
 		return (distanceIntoLand + refill + reach) / band;
+	}
+
+	/** Width of the coast band in blocks: headlands narrow it. */
+	private static double bandBlocks(double coastNoise) {
+		double headland = Math.max(0.0, (BAY_THRESHOLD - coastNoise) / BAY_THRESHOLD);
+		return COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
+	}
+
+	/**
+	 * Along cliff stretches the terrain's upper bound behind the shoreline, as an offset ({@code (y − 128) / 128}), see
+	 * {@link CliffCurve}.
+	 */
+	public double cliffOffset(int blockX, int blockZ) {
+		double x = blockX + 0.5;
+		double z = blockZ + 0.5;
+		double blocks = Math.max(0.0, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
+		double y = CliffCurve.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), geometry.coastalCliffs(),
+				geometry.landRiseBlocks());
+		return (y - 128.0) / 128.0;
 	}
 
 	/** The reach, levelling off smoothly below the headroom instead of being cut there. */

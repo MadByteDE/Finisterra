@@ -22,7 +22,9 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 		/** {@link IslandShape#cliffNoise}, whatever the input. */
 		CLIFF,
 		/** {@link IslandShape#cliffDetail}, whatever the input. */
-		CLIFF_DETAIL
+		CLIFF_DETAIL,
+		/** {@link IslandShape#cliffOffset}, whatever the input. */
+		CLIFF_OFFSET
 	}
 
 	@Override
@@ -43,6 +45,10 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 			case CLIFF_DETAIL -> {
 				float detail = (float) shape.cliffDetail(blockX, blockZ);
 				yield value -> detail;
+			}
+			case CLIFF_OFFSET -> {
+				float offset = (float) shape.cliffOffset(blockX, blockZ);
+				yield value -> offset;
 			}
 			case RISE -> {
 				float weight = (float) shape.riseWeight(shape.coastPosition(blockX, blockZ));
