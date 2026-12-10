@@ -13,6 +13,7 @@ import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
 /*import de.madbyte.finisterra.worldgen.TerrainSettingsAccess;*/
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeAccess;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeContext;
+import de.madbyte.finisterra.worldgen.structure.TemplateFixer;
 
 //? if <=26.3
 /*import net.minecraft.core.Holder;*/
@@ -63,6 +64,13 @@ abstract class ChunkMapMixin {
 				.filter(settings -> settings.guaranteeStructures() && VersionCompat.generatesStructures(level.getServer()))
 				.ifPresent(settings -> ((StructureGuaranteeAccess) chunkGeneratorState).finisterra$guaranteeStructures(
 						new StructureGuaranteeContext(level.registryAccess(), worldGenContext.generator(), structureManager, level)));
+	}
+
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void finisterra$prepareTemplateFixer(CallbackInfo ci) {
+		if (FiniteBiomeSource.settingsOf(worldGenContext.generator()).isPresent() && VersionCompat.generatesStructures(level.getServer())) {
+			TemplateFixer.prepare();
+		}
 	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
