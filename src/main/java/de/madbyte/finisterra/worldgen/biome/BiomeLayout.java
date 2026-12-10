@@ -277,7 +277,9 @@ public final class BiomeLayout {
 		List<Integer> islandCells = islandCells(grid, shape);
 		TerrainShaping shaping = TerrainShaping.measure(vanilla, shape, config, worldSize);
 
-		BiomePlacer placer = new BiomePlacer(grid, islandCells, shaping.shaped(), shaping.valleys(), shape, lookup, config.climateLayout(), random);
+		boolean groupCells = config.worldgenVersion() >= BiomePlacer.GROUPED_CELLS_SINCE_WORLDGEN_VERSION;
+		BiomePlacer placer = new BiomePlacer(grid, islandCells, shaping.shaped(), shaping.valleys(), shape, lookup, config.climateLayout(), groupCells,
+				random);
 		IslandBiomes biomes = IslandBiomes.choose(targets, islandCells.size(), config.biomeVariety(), placer, seed);
 		BiomePlacer.Assignment assignment = placer.assign(biomes.guaranteed(), biomes.onIsland(), biomes.standardScale(), random);
 

@@ -4,6 +4,7 @@ import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +40,8 @@ final class BiomePlacer {
 	record Assignment(CellTarget[] cells, Map<String, Double> surfaceShares, int temperatureConflicts, List<BiomeTarget> unfittingGuarantees) {
 	}
 
+	/** From this {@code worldgen_version} on, cells are filled outwards from the assigned ones and prefer their neighbours' targets. */
+	static final int GROUPED_CELLS_SINCE_WORLDGEN_VERSION = 1;
 	/** Candidate feature points per cell; the best fitting one becomes the feature point. They also sample the cell's surface. */
 	private static final int CANDIDATES = 16;
 	/** Terrain cost below which a cell counts as a natural spot for a target. */
@@ -51,6 +54,8 @@ final class BiomePlacer {
 	private static final double MAX_EXTRA_FILL_COST = 0.3;
 	/** How much additional cost outweighs making up a missing share (1 = a whole cell of a biome that has none yet). */
 	private static final double FILL_COST_PENALTY = 3.0;
+	/** Score for a target that all assigned neighbours have and that still misses part of its share (1 = a whole cell of a biome that has none yet). */
+	private static final double NEIGHBOUR_BONUS = 1.0;
 	/** A biome that covers this many times its share too much counts no further against a target adding more of it. */
 	private static final double MAX_EXCESS = 3.0;
 	/**
@@ -93,6 +98,7 @@ final class BiomePlacer {
 	private final BiomeLookup surfaceBiomes;
 	/** Per island cell, the others whose areas can meet it. */
 	private final int[][] neighbours;
+	private final boolean groupCells;
 	private final SurfaceTally tally = new SurfaceTally();
 	private final Map<SurfaceKey, int[]> surfaces = new HashMap<>();
 	/** Identity keys: hashing a target would hash all of its boxes. */
@@ -103,10 +109,12 @@ final class BiomePlacer {
 
 	/**
 	 * @param terrain the normalized climate at the terrain window, and the surface height that follows from it
-	 * @param valleys the narrowing of the weirdness, which follows the shift
+	 * @param valleys    the narrowing of the weirdness, which follows the shift
+	 * @param groupCells whether a biome's cells lie together, see {@link #GROUPED_CELLS_SINCE_WORLDGEN_VERSION}
 	 */
 	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, ValleyNarrowing valleys, IslandShape shape,
-			BiomeLookup surfaceBiomes, ClimateLayout climateLayout, Random random) {
+			BiomeLookup surfaceBiomes, ClimateLayout climateLayout, boolean groupCells, Random random) {
+		this.groupCells = groupCells;
 		this.cells = List.copyOf(islandCells);
 		this.cellSize = grid.cellSize();
 		this.surfaceBiomes = surfaceBiomes;
@@ -305,14 +313,51 @@ final class BiomePlacer {
 		if (fillTargets.isEmpty()) {
 			fillTargets = available;
 		}
-		List<Integer> order = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
-		Collections.shuffle(order, random);
-		for (int cell : order) {
+		for (int cell : fillOrder(assigned, random)) {
 			if (assigned[cell] == null && !fillTargets.isEmpty()) {
 				fill(assigned, fillTargets, cell, desiredSamples);
 			}
 		}
 		return new Assignment(assigned, tally.shares(totalSamples), temperatureConflicts, List.copyOf(unfittingGuarantees));
+	}
+
+	/**
+	 * The free cells outwards from the assigned ones, ring by ring, so that biomes grow from their cells instead of starting
+	 * anew at random spots; cells out of reach follow in random order, each starting a ring of its own. Without
+	 * {@link #groupCells} all in random order.
+	 */
+	private List<Integer> fillOrder(CellTarget[] assigned, Random random) {
+		List<Integer> shuffled = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
+		Collections.shuffle(shuffled, random);
+		if (!groupCells) {
+			return shuffled;
+		}
+		boolean[] reached = new boolean[cells.size()];
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		shuffled.stream().filter(cell -> assigned[cell] != null).forEach(cell -> {
+			reached[cell] = true;
+			queue.add(cell);
+		});
+		List<Integer> order = new ArrayList<>();
+		for (int start : shuffled) {
+			if (!reached[start]) {
+				reached[start] = true;
+				queue.add(start);
+			}
+			while (!queue.isEmpty()) {
+				int cell = queue.poll();
+				if (assigned[cell] == null) {
+					order.add(cell);
+				}
+				for (int neighbour : neighbours[cell]) {
+					if (!reached[neighbour]) {
+						reached[neighbour] = true;
+						queue.add(neighbour);
+					}
+				}
+			}
+		}
+		return order;
 	}
 
 	/**
@@ -415,12 +460,15 @@ final class BiomePlacer {
 			List<Option<BiomeTarget>> withoutCell = fitting.stream().filter(option -> !placedTargets.contains(option.key())).toList();
 			options = withoutCell.isEmpty() ? fitting : withoutCell;
 		}
-		Option<BiomeTarget> best = bestBySurface(options, cell, desiredSamples);
+		Option<BiomeTarget> best = bestBySurface(options, cell, assigned, desiredSamples);
 		place(assigned, best.key(), cell, best.fit());
 	}
 
-	/** Among the cheapest options, the one whose estimated surface makes up most for the shares still missing. */
-	private Option<BiomeTarget> bestBySurface(List<Option<BiomeTarget>> options, int cell, double[] desiredSamples) {
+	/**
+	 * Among the cheapest options, the one whose estimated surface makes up most for the shares still missing, with a bonus
+	 * for the targets of assigned neighbours, so that a biome's cells lie together.
+	 */
+	private Option<BiomeTarget> bestBySurface(List<Option<BiomeTarget>> options, int cell, CellTarget[] assigned, double[] desiredSamples) {
 		List<Option<BiomeTarget>> cheapestFirst = options.stream()
 				.sorted(Comparator.comparingDouble(option -> option.fit().cost()))
 				.limit(FILL_CANDIDATES)
@@ -430,7 +478,27 @@ final class BiomePlacer {
 				.takeWhile(option -> option.fit().cost() - lowestCost <= MAX_EXTRA_FILL_COST)
 				.toList();
 		return highest(affordable, option -> surfaceScore(surfaceOf(cell, option.fit()), desiredSamples)
+				+ neighbourBonus(option.key(), cell, assigned, desiredSamples)
 				- FILL_COST_PENALTY * (option.fit().cost() - lowestCost));
+	}
+
+	/**
+	 * {@link #NEIGHBOUR_BONUS} times the share of the cell's assigned neighbours that have the target, only while its biome
+	 * still misses part of its share: the bonus groups a biome's cells but does not grow it beyond its weight.
+	 */
+	private double neighbourBonus(BiomeTarget target, int cell, CellTarget[] assigned, double[] desiredSamples) {
+		if (!groupCells || missingShare(tally.index(target.biome()), desiredSamples) <= 0.0) {
+			return 0.0;
+		}
+		int withTarget = 0;
+		int withAny = 0;
+		for (int neighbour : neighbours[cell]) {
+			if (assigned[neighbour] != null) {
+				withAny++;
+				withTarget += assigned[neighbour].target() == target ? 1 : 0;
+			}
+		}
+		return withAny == 0 ? 0.0 : NEIGHBOUR_BONUS * withTarget / withAny;
 	}
 
 	private double surfaceScore(int[] surface, double[] desiredSamples) {
