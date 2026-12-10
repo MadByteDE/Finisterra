@@ -25,7 +25,13 @@ public record SeededVisitor(DensityFunction.Visitor delegate, PositionalRandomFa
 	 */
 	@SuppressWarnings("unchecked")
 	public <T> T shared(Object key, Supplier<T> create) {
-		return (T) shared.computeIfAbsent(key, k -> create.get());
+		// Not computeIfAbsent: creating a part may wire nested shared parts.
+		Object value = shared.get(key);
+		if (value == null) {
+			value = create.get();
+			shared.put(key, value);
+		}
+		return (T) value;
 	}
 
 	/** A seed derived from the world seed, the same as 26.x's {@code createRandom(id).nextLong()}. */

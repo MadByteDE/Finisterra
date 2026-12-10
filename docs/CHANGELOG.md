@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- **Slow generation on Minecraft 1.21.1:** worlds start in seconds instead of minutes, and chunks no longer stall for a while near villages and other large structures.
 - **F3 in finite worlds:** the terrain values and the biome builder lines show the island's climate instead of that of a normal world.
 
 ### Compatibility

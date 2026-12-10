@@ -65,6 +65,7 @@ import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction
 /*import de.madbyte.finisterra.compat.BiomeMods;
 import de.madbyte.finisterra.legacy.ReferenceVisitor;
 import de.madbyte.finisterra.legacy.SurfaceProbe;
+import de.madbyte.finisterra.legacy.WiredOnce;
 import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
 import de.madbyte.finisterra.legacy.mixin.RangeChoiceAccessor;
 import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
@@ -315,14 +316,14 @@ public final class VersionCompat {
 	}
 
 	/**
-	 * A function put where vanilla had a registry reference, which on 26.x hashes as cheaply as one. 1.21.1 hashes every
-	 * node while it wires a chunk, which a wrapper does not shorten.
+	 * A function put where vanilla had a registry reference, which on 26.x hashes as cheaply as one. 1.21.1 copies and
+	 * hashes the router for every chunk, at each use of a shared function again; there it is wired once per chunk.
 	 */
 	public static DensityFunction replacedReference(DensityFunction function) {
 		//? if >=26.1 {
 		return new ReplacedReference(function);
 		//?} else {
-		/*return function;
+		/*return new WiredOnce(function);
 		*///?}
 	}
 
