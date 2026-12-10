@@ -17,6 +17,8 @@ import java.util.Random;
  */
 public final class CaveSpots {
 	public static final CaveSpots NONE = new CaveSpots(List.of(), Map.of());
+	/** From this {@code worldgen_version} on, a spot's temperature counts towards its cost. */
+	public static final int TEMPERATURE_COST_SINCE_WORLDGEN_VERSION = 1;
 	/** Vanilla's cave biomes begin at this depth; the surface lies around 0. */
 	public static final float CAVE_DEPTH = 0.2F;
 	/** Vanilla's depth of the bottom biomes (deep dark). */
@@ -73,9 +75,12 @@ public final class CaveSpots {
 	/**
 	 * @param caves      cave targets; those of the random tier never get spots, except bottom ones with {@code bottomSpot}
 	 * @param terrain    the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
-	 * @param bottomSpot whether bottom biomes always get a spot, reaching up to {@link #BOTTOM_TOP_Y}
+	 * @param config     whether bottom biomes always get a spot, reaching up to {@link #BOTTOM_TOP_Y}, and the worldgen version
 	 */
-	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, boolean bottomSpot, long seed) {
+	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, BiomeLayout.Config config,
+			long seed) {
+		boolean bottomSpot = config.bottomCaveSpot();
+		boolean temperatureCost = config.worldgenVersion() >= TEMPERATURE_COST_SINCE_WORLDGEN_VERSION;
 		List<CaveTarget> guaranteed = caves.stream().filter(cave -> cave.tier() != BiomeTier.RANDOM || bottomSpot && cave.bottom()).toList();
 		if (guaranteed.isEmpty()) {
 			return NONE;
@@ -86,7 +91,7 @@ public final class CaveSpots {
 			return NONE;
 		}
 		Map<String, Integer> natural = naturalCover(samples, guaranteed, lookup);
-		return assignSpots(guaranteed, samples, natural, spacing, lookup, bottomSpot, seed);
+		return assignSpots(guaranteed, samples, natural, spacing, lookup, bottomSpot, temperatureCost, seed);
 	}
 
 	/** Samples on a grid over the land, without the shore. */
@@ -123,7 +128,7 @@ public final class CaveSpots {
 
 	/** Spots for each guaranteed cave biome that covers too little of the land; bottom biomes get one with {@code bottomSpot}. */
 	private static CaveSpots assignSpots(List<CaveTarget> guaranteed, List<Sample> samples, Map<String, Integer> natural, double spacing,
-			BiomeLookup lookup, boolean bottomSpot, long seed) {
+			BiomeLookup lookup, boolean bottomSpot, boolean temperatureCost, long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
 		double spotSamples = Math.PI * SPOT_RADIUS * SPOT_RADIUS / (spacing * spacing);
 		double wantedSamples = Math.max(spotSamples, MIN_LAND_SHARE * samples.size());
@@ -138,7 +143,7 @@ public final class CaveSpots {
 			}
 			for (int i = 0; i < missing; i++) {
 				double[] phases = random.doubles(HARMONICS.length, 0.0, 2.0 * Math.PI).toArray();
-				Spot spot = bestSpot(cave, samples, spots, lookup, phases);
+				Spot spot = bestSpot(cave, samples, spots, lookup, phases, temperatureCost);
 				if (spot == null) {
 					break;
 				}
@@ -166,11 +171,12 @@ public final class CaveSpots {
 
 	/**
 	 * The inland sample whose climate needs the least shift into one of the cave's boxes and then gives the cave, at least
-	 * two radii from all spots so far; without inland samples any land sample. Temperature counts too, so a cold cave lies
-	 * under cold land. Vanilla's cave boxes can overlap (on 1.21.1, lush caves take any humid climate), so the lookup
+	 * two radii from all spots so far; without inland samples any land sample. With {@code temperatureCost} temperature counts
+	 * too, so a cold cave lies under cold land. Vanilla's cave boxes can overlap (on 1.21.1, lush caves take any humid climate), so the lookup
 	 * checks the result.
 	 */
-	private static Spot bestSpot(CaveTarget cave, List<Sample> samples, List<Spot> spots, BiomeLookup lookup, double[] phases) {
+	private static Spot bestSpot(CaveTarget cave, List<Sample> samples, List<Spot> spots, BiomeLookup lookup, double[] phases,
+			boolean temperatureCost) {
 		boolean anyInland = samples.stream().anyMatch(Sample::inland);
 		float depth = cave.bottom() ? BOTTOM_DEPTH : ESTIMATE_DEPTH;
 		Spot best = null;
@@ -193,7 +199,7 @@ public final class CaveSpots {
 						cost += Math.abs(shift[index]);
 					} else {
 						float clamped = range.clamp(shifted[index]);
-						if (parameter == ClimateParameter.TEMPERATURE) {
+						if (temperatureCost && parameter == ClimateParameter.TEMPERATURE) {
 							cost += Math.abs(clamped - shifted[index]);
 						}
 						shifted[index] = clamped;

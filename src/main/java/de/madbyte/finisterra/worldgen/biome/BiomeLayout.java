@@ -30,10 +30,11 @@ public final class BiomeLayout {
 	/**
 	 * What the settings decide about the layout.
 	 *
-	 * @param bottomCaveSpot whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots})
+	 * @param bottomCaveSpot  whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots})
+	 * @param worldgenVersion the world's {@code worldgen_version}; older worlds keep the layout they were created with
 	 */
 	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
-			boolean bottomCaveSpot) {
+			boolean bottomCaveSpot, int worldgenVersion) {
 	}
 
 	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
@@ -283,7 +284,7 @@ public final class BiomeLayout {
 		Statistics statistics = Statistics.of(biomes, requiredCount, islandCells.size(), assignment);
 		CellGrid placedGrid = withPlacedFeatures(grid, islandCells, assignment.cells());
 		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
-		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config.bottomCaveSpot(), seed);
+		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
 		return layout;
 	}
 
