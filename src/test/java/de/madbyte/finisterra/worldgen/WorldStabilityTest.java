@@ -3,6 +3,8 @@ package de.madbyte.finisterra.worldgen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.madbyte.finisterra.VersionCompat;
+import de.madbyte.finisterra.config.BiomeRule;
+import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.CoastalCliffs;
@@ -46,20 +48,20 @@ class WorldStabilityTest {
 	/** One set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
 	//? if >26.3 {
 	private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", 5213074730265514080L, "default -5784341478279296692", 2244274511635318955L,
-			"small 12345", -6427398603684941829L, "small -5784341478279296692", -5925161318130910972L,
+			"default 12345", 5213074730265514080L, "default -5784341478279296692", 5953508641197729733L,
+			"small 12345", -6427398603684941829L, "small -5784341478279296692", 94718703389619042L,
 			"1.0 default 12345", 105609233496216979L, "1.0 default -5784341478279296692", -2045979313266959353L,
 			"1.0 small 12345", 6170766382298939199L, "1.0 small -5784341478279296692", -5039290700904054767L);
 	//?} else if >=26.1 {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", 5213074730265514080L, "default -5784341478279296692", 1999458699094012718L,
-			"small 12345", 6572927215604540090L, "small -5784341478279296692", -5925161318130910972L,
+			"default 12345", 5213074730265514080L, "default -5784341478279296692", -1789973522734123186L,
+			"small 12345", 6572927215604540090L, "small -5784341478279296692", 94718703389619042L,
 			"1.0 default 12345", 105609233496216979L, "1.0 default -5784341478279296692", -2045979313266959353L,
 			"1.0 small 12345", -7782066991618931269L, "1.0 small -5784341478279296692", -5039290700904054767L);
 	*///?} else {
 	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", -7513813283647783519L, "default -5784341478279296692", -1825380742387128090L,
-			"small 12345", 8298815069195211319L, "small -5784341478279296692", -3235618490085913437L,
+			"default 12345", -1141550129461167234L, "default -5784341478279296692", -4114534010367001627L,
+			"small 12345", 8298815069195211319L, "small -5784341478279296692", -3546815927810837137L,
 			"1.0 default 12345", 752538273126325533L, "1.0 default -5784341478279296692", -6763194927909363335L,
 			"1.0 small 12345", 1070091366222748382L, "1.0 small -5784341478279296692", 5488515049506172891L);
 	*///?}
@@ -68,14 +70,16 @@ class WorldStabilityTest {
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	/**
-	 * Worlds of 1.0.x as they decode now: missing fields keep the old behavior. Their values on 26.3 and 1.21.1 are those of
-	 * 1.0.1 and never change; on 26.4 vanilla measures climate distances differently.
+	 * Worlds of 1.0.x as they decode now: missing fields keep the old behavior, and the rules they stored keep the weights of
+	 * then. Their values on 26.3 and 1.21.1 are those of 1.0.1 and never change; on 26.4 vanilla measures climate distances
+	 * differently.
 	 */
+	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
 	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.RANDOM, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true, List.of(), "", Map.of(),
+			ClimateLayout.RANDOM, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", Map.of(),
+			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,
 			"1.0 default", DEFAULT_1_0, "1.0 small", SMALL_1_0);

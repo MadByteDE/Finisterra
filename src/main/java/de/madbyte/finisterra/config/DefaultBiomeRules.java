@@ -44,7 +44,7 @@ public final class DefaultBiomeRules {
 			Map.entry("old_growth_spruce_taiga", 15), Map.entry("dappled_forest", 15), Map.entry("swamp", 40), Map.entry("badlands", 15),
 			Map.entry("savanna_plateau", 12), Map.entry("mangrove_swamp", 30), Map.entry("sunflower_plains", 15),
 			Map.entry("flower_forest", 15), Map.entry("grove", 8), Map.entry("snowy_slopes", 8), Map.entry("old_growth_pine_taiga", 8),
-			Map.entry("cherry_grove", 8), Map.entry("eroded_badlands", 8), Map.entry("frozen_peaks", 5), Map.entry("ice_spikes", 5),
+			Map.entry("cherry_grove", 8), Map.entry("eroded_badlands", 8), Map.entry("frozen_peaks", 5), Map.entry("ice_spikes", 2),
 			Map.entry("windswept_forest", 5), Map.entry("jagged_peaks", 4), Map.entry("stony_peaks", 3), Map.entry("windswept_hills", 2),
 			Map.entry("windswept_savanna", 2), Map.entry("windswept_gravelly_hills", 2), Map.entry("mushroom_fields", 1));
 
