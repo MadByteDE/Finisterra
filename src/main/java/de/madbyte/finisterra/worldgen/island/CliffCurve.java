@@ -10,6 +10,8 @@ import de.madbyte.finisterra.worldgen.Interpolation;
  */
 final class CliffCurve {
 	private static final double WATER_Y = 62.0;
+	/** Seawards the face ends on vanilla's sea floor near the coast (offset −0.62), so it never digs into the sea floor. */
+	private static final double SEA_FLOOR_Y = 48.0;
 	/** The land rises on behind the face's top, as a slope. */
 	private static final double RISE_BEHIND = 0.5;
 	/** Blocks the face moves back and forth along the fine coast noise. */
@@ -21,7 +23,7 @@ final class CliffCurve {
 	}
 
 	/**
-	 * @param blocks     distance behind the shoreline
+	 * @param blocks     distance behind the shoreline, negative seawards (the face goes on below the water line)
 	 * @param detail     the coast's fine noise, 0 to 1: moves the face and sets its top
 	 * @param riseBlocks length of the land rise
 	 */
@@ -30,7 +32,7 @@ final class CliffCurve {
 		double top = Interpolation.lerp(detail, cliffs.minTopY(), cliffs.maxTopY());
 		double face = WATER_Y + cliffs.faceFall() * shifted;
 		double behind = top + RISE_BEHIND * (shifted - (top - WATER_Y) / cliffs.faceFall());
-		double share = blocks / riseBlocks;
-		return Math.min(face, behind) + LAND_CLIMB * share * share;
+		double share = Math.max(0.0, blocks) / riseBlocks;
+		return Math.max(SEA_FLOOR_Y, Math.min(face, behind)) + LAND_CLIMB * share * share;
 	}
 }

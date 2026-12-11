@@ -128,7 +128,13 @@ public final class FiniteNoiseSettings {
 			// Along cliff stretches the profile stays, kept below the cliff's curve: a face of limited height with a slope behind it.
 			DensityFunction steep = cliffCap == null ? profile : DensityFunctions.min(cliffCap, profile);
 			DensityFunction overRise = cliff == null ? smoothed : DensityFunctions.lerp(cliff, smoothed, steep);
-			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, profile));
+			DensityFunction blended = DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, profile);
+			if (cliff == null || cliffCap == null) {
+				return VersionCompat.cachePerColumn(blended);
+			}
+			// Seawards (rise -1) the curve caps the profile too, or the mountain's foot stands in front of the face as walls and spikes.
+			DensityFunction seaward = DensityFunctions.lerp(cliff, profile, steep);
+			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, -1.0F, 0.0F, seaward, blended));
 		};
 	}
 

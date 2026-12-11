@@ -28,6 +28,8 @@ public final class IslandShape {
 	private static final double COAST_BLOCKS = 64.0;
 	/** Where the shoreline lies across the coast band. */
 	private static final double SHORE_POSITION = 0.5;
+	/** How far seawards the cliff curve counts the distance; it reaches the sea floor well before, and the open ocean lies infinitely far. */
+	private static final double CLIFF_SEA_BLOCKS = 32.0;
 	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
 	private static final double INLAND_BLOCKS = 32.0;
 	private static final double FULL_INLAND_BLOCKS = 96.0;
@@ -134,13 +136,13 @@ public final class IslandShape {
 	}
 
 	/**
-	 * Along cliff stretches the terrain's upper bound behind the shoreline, as an offset ({@code (y − 128) / 128}), see
+	 * Along cliff stretches the terrain's upper bound around the shoreline, as an offset ({@code (y − 128) / 128}), see
 	 * {@link CliffCurve}.
 	 */
 	public double cliffOffset(int blockX, int blockZ) {
 		double x = blockX + 0.5;
 		double z = blockZ + 0.5;
-		double blocks = Math.max(0.0, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
+		double blocks = Math.max(-CLIFF_SEA_BLOCKS, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
 		double y = CliffCurve.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), geometry.coastalCliffs(),
 				geometry.landRiseBlocks());
 		return (y - 128.0) / 128.0;
