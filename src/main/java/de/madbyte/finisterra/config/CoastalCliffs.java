@@ -12,9 +12,9 @@ import com.mojang.serialization.Codec;
  */
 public enum CoastalCliffs {
 	OFF(Float.NaN, 0.0, 0.0, 0.0),
-	FEWER(0.7F, 68.0, 80.0, 1.2),
-	NORMAL(0.55F, 74.0, 96.0, 2.0),
-	MORE(0.4F, 80.0, 110.0, 3.0);
+	FEWER(0.7F, 66.0, 76.0, 1.0),
+	NORMAL(0.55F, 70.0, 86.0, 1.6),
+	MORE(0.4F, 76.0, 98.0, 2.4);
 
 	public static final Codec<CoastalCliffs> CODEC = SettingsCodecs.enumCodec(CoastalCliffs.class);
 
