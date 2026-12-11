@@ -33,7 +33,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -49,8 +48,6 @@ public final class SettingsScreen {
 	private static final int AUTOMATIC_CELL_SIZE = FiniteWorldSettings.MIN_BIOME_CELL_CHUNKS - 1;
 	private static final int ISLAND_SIZE_STEP = 16;
 	private static final int ROUNDNESS_STEP = 5;
-	/** Mushroom islets need about 11 chunks of margin, so the default margin stays above that at short render distances. */
-	private static final int MIN_DEFAULT_MARGIN_CHUNKS = 12;
 
 	private final Drafts drafts;
 	private final List<String> guaranteedStructures;
@@ -64,15 +61,9 @@ public final class SettingsScreen {
 
 	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures) {
 		this.drafts = new Drafts(new SettingsDraft(settings, catalog.biomes(), guaranteedStructures),
-				new SettingsDraft(FiniteWorldSettings.DEFAULT.withOceanMarginChunks(defaultMarginChunks()), catalog.biomes(), guaranteedStructures));
+				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
-	}
-
-	/** The player's render distance, so the seam stays out of sight; config files and servers keep the fixed default. */
-	public static int defaultMarginChunks() {
-		int renderDistance = Minecraft.getInstance().options.renderDistance().get();
-		return Math.clamp(renderDistance, MIN_DEFAULT_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS);
 	}
 
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,

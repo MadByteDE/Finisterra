@@ -9,7 +9,7 @@ All settings except wrapping are fixed when the world is created and stored with
 - **Biome weighting:** tier and weight of each biome.
 - **Structures:** which structures the guarantee covers.
 
-The ocean margin of a new world starts at your render distance (at least 12 chunks), so wrapping stays invisible. **Save as config** writes the settings to `config/finisterra.json` for a dedicated server; an existing file is kept as `finisterra.json.bak`.
+The ocean margin defaults to 12 chunks; with a larger render distance, land on the opposite side can come into view (most distance mods draw far terrain anyway). **Save as config** writes the settings to `config/finisterra.json` for a dedicated server; an existing file is kept as `finisterra.json.bak`.
 
 ## Dedicated server
 
@@ -45,7 +45,7 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `island_size_chunks` | 96 | 48–512 | Width and length of the island, without the ocean margin. |
-| `ocean_margin_chunks` | 16 | 2–64 | Open ocean between the island and the edge; at least the render distance keeps wrapping invisible. |
+| `ocean_margin_chunks` | 12 | 2–64 | Open ocean between the island and the edge; at least the render distance keeps wrapping invisible. |
 | `island_roundness` | 75 | 0–100 | 0 is a square, 100 a circle (about a fifth less land). |
 | `outline_deformation` | 25 | 0–50 | How far bays and headlands deform the shape, in percent of the island's half-width. |
 | `headland_reach` | 100 | 0–200 | How far headlands reach out past the outline, in percent; some break off as small islands. |

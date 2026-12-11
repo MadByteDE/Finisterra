@@ -56,7 +56,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private static final int EIGHT_CHUNK_CELLS_AT = 128;
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
-	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 16, 75, 25, 100, CoastalCliffs.NORMAL, AUTOMATIC, ClimateLayout.RANDOM,
+	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 25, 100, CoastalCliffs.NORMAL, AUTOMATIC, ClimateLayout.RANDOM,
 			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
 
@@ -198,14 +198,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		Map<String, BiomeRule> rules = new LinkedHashMap<>(biomeRules);
 		biomes.forEach(biome -> rules.put(biome, ruleFor(biome).withEnabled(false)));
 		return withBiomeRules(rules);
-	}
-
-	/** With another ocean margin, other fields kept. */
-	public FiniteWorldSettings withOceanMarginChunks(int chunks) {
-		return new FiniteWorldSettings(islandChunks, chunks, islandRoundness, outlineDeformation, headlandReach, coastalCliffs, biomeCellChunks,
-				climateLayout,
-				mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures,
-				singleBiome, biomeRules, worldgenVersion);
 	}
 
 	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {

@@ -18,7 +18,7 @@ Internal development reference for the mod. It applies to everyone working on th
 ## Context
 
 Mod for Minecraft 26.4, 26.3 and 1.21.1 on Fabric and NeoForge (one jar per version and loader; NeoForge 26.4 once it exists). Generates a **finite island world** in the overworld:
-- adjustable island size (48–512 chunks, default 96), base shape a deformed superellipse, plus an ocean margin (default 16 chunks) on each side
+- adjustable island size (48–512 chunks, default 96), base shape a deformed superellipse, plus an ocean margin (default 12 chunks) on each side
 - **wraps**: whoever crosses the border at one edge comes out on the opposite side
 - configurable biomes: by default the biomes important for play appear at least once; single biomes can be disabled or weighted
 - important structures are guaranteed at least once

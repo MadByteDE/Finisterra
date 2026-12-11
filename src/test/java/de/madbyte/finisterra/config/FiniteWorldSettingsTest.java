@@ -45,7 +45,7 @@ class FiniteWorldSettingsTest {
 
 	@Test
 	void theWorldGrowsByHalfTheDeformationOnEachSide() {
-		assertEquals(120 + 2 * 16, FiniteWorldSettings.DEFAULT.worldChunks());
+		assertEquals(120 + 2 * 12, FiniteWorldSettings.DEFAULT.worldChunks());
 	}
 
 	private static FiniteWorldSettings decode(String json) {
