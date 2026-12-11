@@ -30,6 +30,8 @@ public final class IslandShape {
 	private static final double SHORE_POSITION = 0.5;
 	/** How far seawards the cliff curve counts the distance; it reaches the sea floor well before, and the open ocean lies infinitely far. */
 	private static final double CLIFF_SEA_BLOCKS = 32.0;
+	/** {@link #cliffOffset} on mushroom islets, which keep their height: surface y 320. */
+	private static final double NO_CAP = 1.5;
 	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
 	private static final double INLAND_BLOCKS = 32.0;
 	private static final double FULL_INLAND_BLOCKS = 96.0;
@@ -142,6 +144,10 @@ public final class IslandShape {
 	public double cliffOffset(int blockX, int blockZ) {
 		double x = blockX + 0.5;
 		double z = blockZ + 0.5;
+		// The cliff noise reaches out to sea; mushroom islets there keep their height.
+		if (isletDepth(blockX, blockZ) > 0.0) {
+			return NO_CAP;
+		}
 		double blocks = Math.max(-CLIFF_SEA_BLOCKS, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
 		double y = CliffCurve.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), geometry.coastalCliffs(),
 				geometry.landRiseBlocks());
