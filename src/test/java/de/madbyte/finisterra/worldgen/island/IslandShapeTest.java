@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
-import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -41,7 +40,7 @@ class IslandShapeTest {
 	/** Every ray from the center crosses the shoreline once, in the land part of the world. */
 	@Test
 	void everyRayReachesTheSea() {
-		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, CoastalCliffs.NORMAL, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
+		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
 				Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 				FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
@@ -75,7 +74,7 @@ class IslandShapeTest {
 	void mushroomIsletsRiseInTheMarginOnlyWithTheirBiome() {
 		FiniteWorldSettings settings = FiniteWorldSettings.DEFAULT;
 		FiniteWorldSettings without = new FiniteWorldSettings(settings.islandChunks(), settings.oceanMarginChunks(), settings.islandRoundness(),
-				settings.outlineDeformation(), settings.headlandReach(), settings.coastalCliffs(), settings.biomeCellChunks(), settings.climateLayout(),
+				settings.outlineDeformation(), settings.headlandReach(), settings.biomeCellChunks(), settings.climateLayout(),
 				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), true, true, RockFrequency.NORMAL, true, List.of(), "",
 				Map.of("minecraft:mushroom_fields", settings.ruleFor("minecraft:mushroom_fields").withEnabled(false)), settings.worldgenVersion());
 

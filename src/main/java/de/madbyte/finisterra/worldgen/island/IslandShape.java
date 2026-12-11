@@ -1,7 +1,6 @@
 package de.madbyte.finisterra.worldgen.island;
 
 import de.madbyte.finisterra.worldgen.Interpolation;
-import de.madbyte.finisterra.worldgen.TileableNoise;
 
 /**
  * The island of a world, seeded with its coast: turns continentalness into a superellipse outline with a varied coast,
@@ -22,20 +21,12 @@ public final class IslandShape {
 	private static final double MAX_COASTAL_LOWERING = 0.8;
 	/** {@link #riseWeight} inland of the land rise; within the climate range, so density ranges stay true. */
 	public static final double BEYOND_RISE = 1.1;
-	/** {@link #riseWeight} seawards of the coast band, where cliffs change nothing. */
-	public static final double BEYOND_BAND = -1.1;
 	/** The top of vanilla's coast band, where its beaches end and the land starts to rise. */
 	public static final float BEACH_CONTINENTALNESS = -0.11F;
 	/** Width of the coast band; {@link #coastPosition} counts in this unit. */
 	private static final double COAST_BLOCKS = 64.0;
 	/** Where the shoreline lies across the coast band. */
 	private static final double SHORE_POSITION = 0.5;
-	/** How far seawards the cliff face counts the distance; buttresses end well before, and the open ocean lies infinitely far. */
-	private static final double CLIFF_SEA_BLOCKS = 32.0;
-	/** {@link #cliffOffset} on mushroom islets, which keep their height: surface y 320. */
-	public static final double NO_CAP = 1.5;
-	/** {@link #cliffOffset} in front of a cliff's wall: it caps the terrain there, but never raises it. */
-	public static final double CLIFF_SEA_FLOOR = offsetOf(CliffFace.SEA_FLOOR_Y);
 	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
 	private static final double INLAND_BLOCKS = 32.0;
 	private static final double FULL_INLAND_BLOCKS = 96.0;
@@ -58,26 +49,17 @@ public final class IslandShape {
 	private final Lobes indentations;
 	private final Lobes outline;
 	private final MushroomIslets islets;
-	private final TileableNoise cliffs;
-	private final TileableNoise cliffDetail;
-	private final TileableNoise buttresses;
-	private final TileableNoise coarseCliff;
 	private final double riseShare;
 	private final double marginShelfBlocks;
 	/** From this distance behind the deformed outline on, the coast changes nothing, whatever the noise and the indentations do. */
 	private final double clearOfCoastBlocks;
 
-	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets, TileableNoise cliffs,
-			TileableNoise cliffDetail, TileableNoise buttresses, TileableNoise coarseCliff) {
+	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets) {
 		this.geometry = geometry;
 		this.coast = coast;
 		this.indentations = indentations;
 		this.outline = outline;
 		this.islets = islets;
-		this.cliffs = cliffs;
-		this.cliffDetail = cliffDetail;
-		this.buttresses = buttresses;
-		this.coarseCliff = coarseCliff;
 		this.riseShare = geometry.landRiseBlocks() / COAST_BLOCKS;
 		this.marginShelfBlocks = Math.min(SHELF_SHARE * COAST_BLOCKS, MARGIN_SHELF_SHARE * geometry.marginBlocks());
 		double scale = geometry.indentationScale();
@@ -133,37 +115,10 @@ public final class IslandShape {
 		double headland = (BAY_THRESHOLD - noise) / BAY_THRESHOLD;
 		double refill = MAX_REFILL * Math.min(1.0, headland / FULL_REFILL_HEADLAND)
 				* Math.max(0.0, baseDistance - distanceIntoLand);
-		double band = bandBlocks(noise);
+		double band = COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
 		double headroom = Math.max(0.0, regularDistance - distanceIntoLand - refill);
 		double reach = headroomReach(geometry.headlandReachShare() * geometry.bayDepthBlocks() * headland, headroom);
 		return (distanceIntoLand + refill + reach) / band;
-	}
-
-	/** Width of the coast band in blocks: headlands narrow it. */
-	private static double bandBlocks(double coastNoise) {
-		double headland = Math.max(0.0, (BAY_THRESHOLD - coastNoise) / BAY_THRESHOLD);
-		return COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
-	}
-
-	/**
-	 * Along cliff stretches the terrain's bound around the shoreline, as an offset ({@code (y − 128) / 128}), see
-	 * {@link CliffFace}: above {@link #CLIFF_SEA_FLOOR} it also raises the terrain towards the land's own height.
-	 */
-	public double cliffOffset(int blockX, int blockZ) {
-		double x = blockX + 0.5;
-		double z = blockZ + 0.5;
-		// The cliff noise reaches out to sea; mushroom islets there keep their height.
-		if (isletDepth(blockX, blockZ) > 0.0) {
-			return NO_CAP;
-		}
-		double blocks = Math.max(-CLIFF_SEA_BLOCKS, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
-		double y = CliffFace.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), coarseCliff.sample(x, z),
-				buttresses.sample(x, z), geometry.coastalCliffs(), geometry.landRiseBlocks());
-		return offsetOf(y);
-	}
-
-	private static double offsetOf(double surfaceY) {
-		return (surfaceY - 128.0) / 128.0;
 	}
 
 	/** The reach, levelling off smoothly below the headroom instead of being cut there. */
@@ -190,11 +145,11 @@ public final class IslandShape {
 
 	/**
 	 * Where a column lies in the land rise: 0 at the shoreline rising smoothly to 1 at its end, as the profile; -1 seawards
-	 * in the coast band, {@link #BEYOND_BAND} beyond it and {@link #BEYOND_RISE} inland of the rise, all outside 0 to 1.
+	 * and {@link #BEYOND_RISE} inland of it, both outside 0 to 1.
 	 */
 	public double riseWeight(double coastPosition) {
 		if (coastPosition < SHORE_POSITION) {
-			return coastPosition >= 0.0 ? -1.0 : BEYOND_BAND;
+			return -1.0;
 		}
 		return isClearOfCoast(coastPosition) ? BEYOND_RISE : landRiseShare(coastPosition);
 	}
@@ -226,16 +181,6 @@ public final class IslandShape {
 	public float erosion(float erosion, double coastPosition) {
 		double lowering = MAX_COASTAL_LOWERING * (1.0 - landRiseShare(coastPosition));
 		return (float) (erosion + lowering * Math.max(0.0F, COASTAL_EROSION - erosion));
-	}
-
-	/** 0 … 1 along the coast, own seed: where it is high, the coast keeps vanilla's cliffs instead of being smoothed. */
-	public double cliffNoise(double x, double z) {
-		return cliffs.sample(x, z);
-	}
-
-	/** 0 … 1, fine: shifts a cliff's face back and forth along the coast. */
-	public double cliffDetail(double x, double z) {
-		return cliffDetail.sample(x, z);
 	}
 
 	/** 0 on land, 1 seawards of the coast band, smooth over the water in between; along this world's bays and headlands. */

@@ -1,20 +1,17 @@
 package de.madbyte.finisterra.worldgen;
 
 import de.madbyte.finisterra.VersionCompat;
-import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CaveRoof;
-import de.madbyte.finisterra.worldgen.density.CliffStretches;
 import de.madbyte.finisterra.worldgen.density.FactorFloors;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 import de.madbyte.finisterra.worldgen.density.WaterlineGap;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,6 +43,7 @@ public final class FiniteNoiseSettings {
 	 * vanilla's whole range, ocean values included, onto land.
 	 */
 	public static final float CAVE_CONTINENTALNESS_SHIFT = 0.25F;
+
 	private FiniteNoiseSettings() {
 	}
 
@@ -67,30 +65,7 @@ public final class FiniteNoiseSettings {
 		ReplaceReferences shore = ReplaceReferences.of(climates.continentalness(Role.SHORE), rule::rewrite, rule::rewrite);
 		ReplaceReferences inland = ReplaceReferences.of(climates.continentalness(Role.INLAND), climates.erosion(Role.INLAND), rule::rewrite);
 		DensityFunction rise = climates.ofColumn(Role.RISE);
-		CoastalCliffs cliffs = layouts.geometry().coastalCliffs();
-		@Nullable DensityFunction cliff = null;
-		@Nullable DensityFunction cliffBound = null;
-		if (cliffs != CoastalCliffs.OFF) {
-			DensityFunction noise = climates.ofColumn(Role.CLIFF);
-			DensityFunction share = CliffStretches.share(noise, cliffs.threshold(),
-					offsetReference(router).map(offset -> inland.rewrite(body(offset))), rise);
-			// Along cliff stretches the face juts out and recedes, and the coastal lowland gives way to the erosion without the coast.
-			DensityFunction detail = climates.ofColumn(Role.CLIFF_DETAIL);
-			DensityFunction jitter = CliffStretches.jitter(share, detail, rise);
-			cliffBound = climates.ofColumn(Role.CLIFF_OFFSET);
-			// Behind the wall the land's own continentalness, so the plateau gets the biomes of the land instead of a shore.
-			DensityFunction land = DensityFunctions.mul(share, CliffStretches.behindWall(cliffBound));
-			Replacement profileContinentalness = climates.continentalness(Role.PROFILE);
-			Replacement inlandContinentalness = climates.continentalness(Role.INLAND);
-			Replacement profileErosion = climates.erosion(Role.PROFILE);
-			Replacement inlandErosion = climates.erosion(Role.INLAND);
-			rule.replace(DensityKeys.CONTINENTS, original -> DensityFunctions.lerp(land,
-					DensityFunctions.add(profileContinentalness.create(original), jitter), inlandContinentalness.create(original)));
-			rule.replace(DensityKeys.EROSION, original -> DensityFunctions.lerp(share, profileErosion.create(original), inlandErosion.create(original)));
-			cliff = share;
-		}
-		RiseBlend blend = riseBlend(rise, cliff, cliffBound, rule, shore, inland);
-		RiseBlend factorBlend = riseBlend(rise, cliff, null, rule, shore, inland);
+		RiseBlend blend = riseBlend(rise, rule, shore, inland);
 		boolean waterlineGap = worldgenVersion >= WaterlineGap.SINCE_WORLDGEN_VERSION;
 		rule.replace(DensityKeys.OFFSET, original -> {
 			DensityFunction blended = blend.of(original, UnaryOperator.identity());
@@ -99,7 +74,7 @@ public final class FiniteNoiseSettings {
 		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
 		DensityFunction shoreContinents = shore.rewrite(continents);
 		rule.replace(DensityKeys.FACTOR, original -> {
-			DensityFunction blended = factorBlend.of(original, factor -> FactorFloors.coast(factor, shoreContinents));
+			DensityFunction blended = blend.of(original, factor -> FactorFloors.coast(factor, shoreContinents));
 			DensityFunction withPeakFloor = FactorFloors.peaks(blended, rule.rewrite(router.erosion()));
 			return FactorFloors.coast(withPeakFloor, rule.rewrite(continents));
 		});
@@ -111,35 +86,14 @@ public final class FiniteNoiseSettings {
 				exclusion -> VersionCompat.withDryCaveSpots(exclusion, layouts, terrain));
 	}
 
-	/** The reference to vanilla's offset that the router's depth reaches (surface y ≈ 128 · offset + 128). */
-	private static Optional<DensityFunctions.HolderHolder> offsetReference(NoiseRouter router) {
-		List<DensityFunctions.HolderHolder> found = new ArrayList<>();
-		VersionCompat.rewriteReferences(router.depth(), reference -> {
-			reference.function().unwrapKey().filter(DensityKeys.OFFSET::contains).ifPresent(key -> found.add(reference));
-			return null;
-		});
-		return found.stream().findFirst();
-	}
-
 	/** Over the land rise between its shoreline and inland values; elsewhere as the rule for the whole router has it. */
-	private static RiseBlend riseBlend(DensityFunction rise, @Nullable DensityFunction cliff, @Nullable DensityFunction cliffBound,
-			ReplaceReferences rule, ReplaceReferences shore, ReplaceReferences inland) {
+	private static RiseBlend riseBlend(DensityFunction rise, ReplaceReferences rule, ReplaceReferences shore, ReplaceReferences inland) {
 		return (original, atShore) -> {
 			DensityFunction body = body(original);
 			DensityFunction atShoreline = atShore.apply(shore.rewrite(body));
 			DensityFunction atInland = inland.rewrite(body);
-			DensityFunction profile = rule.rewrite(body);
-			DensityFunction smoothed = DensityFunctions.lerp(rise, atShoreline, atInland);
-			// Along cliff stretches a wall: the land keeps its own height up to the shore, then drops to the sea floor.
-			DensityFunction steep = cliffBound == null ? profile : CliffStretches.wall(cliffBound, profile, atInland);
-			DensityFunction overRise = cliff == null ? smoothed : DensityFunctions.lerp(cliff, smoothed, steep);
-			DensityFunction blended = DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, profile);
-			if (cliff == null || cliffBound == null) {
-				return VersionCompat.cachePerColumn(blended);
-			}
-			// Seawards (rise -1) too: the wall line moves past the shoreline, and the mountain's foot would stand in front of it.
-			DensityFunction seaward = DensityFunctions.lerp(cliff, profile, steep);
-			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, -1.0F, 0.0F, seaward, blended));
+			DensityFunction overRise = DensityFunctions.lerp(rise, atShoreline, atInland);
+			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, rule.rewrite(body)));
 		};
 	}
 

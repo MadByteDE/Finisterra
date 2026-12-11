@@ -7,7 +7,6 @@ import static de.madbyte.finisterra.client.screen.ScreenOptions.option;
 import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
-import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -122,8 +121,6 @@ public final class SettingsScreen {
 				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,
 						value -> drafts.target.inlandWater = value))
 				.option(steps("mountains", Mountains.values(), defaults.mountains, () -> saved.mountains, value -> drafts.target.mountains = value))
-				.option(steps("coastal_cliffs", CoastalCliffs.values(), defaults.coastalCliffs, () -> saved.coastalCliffs,
-						value -> drafts.target.coastalCliffs = value))
 				.option(steps("rock_formations", RockFrequency.values(), defaults.rockFormations, () -> saved.rockFormations,
 						value -> drafts.target.rockFormations = value))
 				.build();

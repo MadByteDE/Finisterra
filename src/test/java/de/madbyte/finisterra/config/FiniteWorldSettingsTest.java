@@ -16,7 +16,7 @@ class FiniteWorldSettingsTest {
 
 		FiniteWorldSettings expected = FiniteWorldSettings.DEFAULT;
 		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), expected.outlineDeformation(),
-				expected.headlandReach(), CoastalCliffs.OFF, FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(),
+				expected.headlandReach(), FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(),
 				expected.mountains(), expected.inlandWater(), expected.biomeVariety(), expected.wrapping(), expected.coastalSpawn(), RockFrequency.OFF,
 				expected.guaranteeStructures(), expected.unguaranteedStructures(), expected.singleBiome(), expected.biomeRules(),
 				FiniteWorldSettings.FIRST_WORLDGEN_VERSION), settings);
@@ -26,7 +26,7 @@ class FiniteWorldSettingsTest {
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertEquals(19, json.size());
+		assertEquals(18, json.size());
 		assertEquals(6, json.get("biome_cell_size_chunks").getAsInt());
 	}
 

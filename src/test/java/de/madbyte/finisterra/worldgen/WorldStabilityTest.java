@@ -7,7 +7,6 @@ import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
-import de.madbyte.finisterra.config.CoastalCliffs;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
@@ -66,7 +65,7 @@ class WorldStabilityTest {
 			"1.0 small 12345", 1070091366222748382L, "1.0 small -5784341478279296692", 5488515049506172891L);
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
-	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
+	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	/**
@@ -75,10 +74,10 @@ class WorldStabilityTest {
 	 * differently.
 	 */
 	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
-	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
+	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.RANDOM, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
-	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, CoastalCliffs.OFF, FiniteWorldSettings.AUTOMATIC,
+	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,

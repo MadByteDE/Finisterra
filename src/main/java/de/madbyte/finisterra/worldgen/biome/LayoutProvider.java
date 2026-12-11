@@ -53,10 +53,6 @@ public final class LayoutProvider {
 		return seeded.layout();
 	}
 
-	public IslandGeometry geometry() {
-		return geometry;
-	}
-
 	/** The layout created last, empty before the terrain is compiled. */
 	public Optional<BiomeLayout> current() {
 		Seeded seeded = current;
