@@ -22,6 +22,8 @@ public final class IslandShape {
 	private static final double MAX_COASTAL_LOWERING = 0.8;
 	/** {@link #riseWeight} inland of the land rise; within the climate range, so density ranges stay true. */
 	public static final double BEYOND_RISE = 1.1;
+	/** {@link #riseWeight} seawards of the coast band, where cliffs change nothing. */
+	public static final double BEYOND_BAND = -1.1;
 	/** The top of vanilla's coast band, where its beaches end and the land starts to rise. */
 	public static final float BEACH_CONTINENTALNESS = -0.11F;
 	/** Width of the coast band; {@link #coastPosition} counts in this unit. */
@@ -178,11 +180,11 @@ public final class IslandShape {
 
 	/**
 	 * Where a column lies in the land rise: 0 at the shoreline rising smoothly to 1 at its end, as the profile; -1 seawards
-	 * and {@link #BEYOND_RISE} inland of it, both outside 0 to 1.
+	 * in the coast band, {@link #BEYOND_BAND} beyond it and {@link #BEYOND_RISE} inland of the rise, all outside 0 to 1.
 	 */
 	public double riseWeight(double coastPosition) {
 		if (coastPosition < SHORE_POSITION) {
-			return -1.0;
+			return coastPosition >= 0.0 ? -1.0 : BEYOND_BAND;
 		}
 		return isClearOfCoast(coastPosition) ? BEYOND_RISE : landRiseShare(coastPosition);
 	}

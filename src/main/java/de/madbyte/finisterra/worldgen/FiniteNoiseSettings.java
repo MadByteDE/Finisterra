@@ -66,23 +66,24 @@ public final class FiniteNoiseSettings {
 		// Height and factor at the shoreline and inland, for the land rise; the shore keeps the profile's erosion.
 		ReplaceReferences shore = ReplaceReferences.of(climates.continentalness(Role.SHORE), rule::rewrite, rule::rewrite);
 		ReplaceReferences inland = ReplaceReferences.of(climates.continentalness(Role.INLAND), climates.erosion(Role.INLAND), rule::rewrite);
-		DensityFunction rise = climates.of(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.RISE);
+		DensityFunction rise = climates.ofColumn(Role.RISE);
 		CoastalCliffs cliffs = layouts.geometry().coastalCliffs();
 		@Nullable DensityFunction cliff = null;
 		@Nullable DensityFunction cliffCap = null;
 		if (cliffs != CoastalCliffs.OFF) {
-			DensityFunction noise = climates.of(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.CLIFF);
-			DensityFunction share = CliffStretches.share(noise, cliffs.threshold(), offsetReference(router).map(offset -> inland.rewrite(body(offset))));
+			DensityFunction noise = climates.ofColumn(Role.CLIFF);
+			DensityFunction share = CliffStretches.share(noise, cliffs.threshold(),
+					offsetReference(router).map(offset -> inland.rewrite(body(offset))), rise);
 			// Along cliff stretches the face juts out and recedes, and the coastal lowland gives way to the erosion without the coast.
-			DensityFunction detail = climates.of(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.CLIFF_DETAIL);
-			DensityFunction jitter = CliffStretches.jitter(share, detail);
+			DensityFunction detail = climates.ofColumn(Role.CLIFF_DETAIL);
+			DensityFunction jitter = CliffStretches.jitter(share, detail, rise);
 			Replacement profileContinentalness = climates.continentalness(Role.PROFILE);
 			Replacement profileErosion = climates.erosion(Role.PROFILE);
 			Replacement inlandErosion = climates.erosion(Role.INLAND);
 			rule.replace(DensityKeys.CONTINENTS, original -> DensityFunctions.add(profileContinentalness.create(original), jitter));
 			rule.replace(DensityKeys.EROSION, original -> DensityFunctions.lerp(share, profileErosion.create(original), inlandErosion.create(original)));
 			cliff = share;
-			cliffCap = climates.of(withLandBias(continents), ClimateParameter.CONTINENTALNESS, Role.CLIFF_OFFSET);
+			cliffCap = climates.ofColumn(Role.CLIFF_OFFSET);
 		}
 		RiseBlend blend = riseBlend(rise, cliff, cliffCap, rule, shore, inland);
 		RiseBlend factorBlend = riseBlend(rise, cliff, null, rule, shore, inland);
@@ -184,6 +185,11 @@ public final class FiniteNoiseSettings {
 	private record Climates(LayoutProvider layouts, VanillaTerrain terrain) {
 		DensityFunction of(DensityFunction input, ClimateParameter parameter, Role role) {
 			return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
+		}
+
+		/** A role that ignores its input: reads no vanilla noise, which it would sample again at the window, past vanilla's caches. */
+		DensityFunction ofColumn(Role role) {
+			return of(DensityFunctions.zero(), ClimateParameter.CONTINENTALNESS, role);
 		}
 
 		Replacement continentalness(Role role) {

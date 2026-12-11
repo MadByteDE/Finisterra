@@ -21,24 +21,33 @@ public final class CliffStretches {
 	private static final float TALL_SPAN = 32.0F / 128.0F;
 	/** How far the detail noise moves the continentalness along a cliff stretch. */
 	private static final float JITTER = 0.04F;
+	/** Rise weights over which the shift fades out, so it ends with the land rise instead of at its border. */
+	private static final float JITTER_FADE_START = 0.5F;
+	private static final float JITTER_FADE_END = 1.0F;
 
 	private CliffStretches() {
 	}
 
-	/** 1 along cliff stretches, 0 where the coast is smoothed; the threshold falls where the inland terrain stands tall. */
-	public static DensityFunction share(DensityFunction noise, float threshold, Optional<DensityFunction> inlandOffset) {
+	/**
+	 * 1 along cliff stretches, 0 where the coast is smoothed; the threshold falls where the inland terrain stands tall. Only
+	 * from the coast band's seaward edge to the end of the land rise (rise weight -1 to 1), 0 elsewhere.
+	 */
+	public static DensityFunction share(DensityFunction noise, float threshold, Optional<DensityFunction> inlandOffset, DensityFunction rise) {
 		DensityFunction tall = inlandOffset.map(offset -> ramp(offset, TALL_FROM, TALL_SPAN)).orElse(DensityFunctions.zero());
 		DensityFunction shifted = DensityFunctions.add(noise, DensityFunctions.mul(DensityFunctions.constant(TALL_BONUS), tall));
-		return VersionCompat.cachePerColumn(ramp(shifted, threshold, SPAN));
+		DensityFunction aroundCoast = DensityFunctions.rangeChoice(rise, -1.0F, 1.0F, ramp(shifted, threshold, SPAN), DensityFunctions.zero());
+		return VersionCompat.cachePerColumn(aroundCoast);
 	}
 
-	/** The continentalness shift along cliff stretches, from the detail noise (0 … 1). */
-	public static DensityFunction jitter(DensityFunction share, DensityFunction detail) {
+	/** The continentalness shift along cliff stretches, from the detail noise (0 … 1); fades out over the land rise's back half. */
+	public static DensityFunction jitter(DensityFunction share, DensityFunction detail, DensityFunction rise) {
 		DensityFunction centered = DensityFunctions.add(detail, DensityFunctions.constant(-0.5F));
-		return DensityFunctions.mul(share, DensityFunctions.mul(DensityFunctions.constant(2.0F * JITTER), centered));
+		DensityFunction fade = ramp(rise, JITTER_FADE_END, JITTER_FADE_START - JITTER_FADE_END);
+		DensityFunction scaled = DensityFunctions.mul(fade, DensityFunctions.mul(DensityFunctions.constant(2.0F * JITTER), centered));
+		return DensityFunctions.mul(share, scaled);
 	}
 
-	/** 0 at {@code from}, 1 at {@code from + span}, clamped. */
+	/** 0 at {@code from}, 1 at {@code from + span}, clamped; a negative span falls. */
 	private static DensityFunction ramp(DensityFunction input, float from, float span) {
 		DensityFunction scaled = DensityFunctions.mul(DensityFunctions.constant(1.0F / span), input);
 		return DensityFunctions.add(DensityFunctions.constant(-from / span), scaled).clamp(0.0F, 1.0F);
