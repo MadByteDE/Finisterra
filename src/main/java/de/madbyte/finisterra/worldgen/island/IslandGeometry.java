@@ -39,6 +39,10 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 	private static final double INDENTATION_DEPTH_SHARE = 0.2;
 	/** Wavelength of the noise that lets cliff faces jut out and recede. */
 	private static final double CLIFF_DETAIL_WAVELENGTH_BLOCKS = 24.0;
+	/** Buttresses in front of cliff walls, a few per stretch. */
+	private static final double BUTTRESS_WAVELENGTH_BLOCKS = 40.0;
+	/** Coves and protruding sections of cliff walls, and the depth of the plateau behind them. */
+	private static final double COARSE_CLIFF_WAVELENGTH_BLOCKS = 48.0;
 	/** One mushroom islet per started island size of this many chunks. */
 	private static final int CHUNKS_PER_MUSHROOM_ISLET = 128;
 	private static final String MUSHROOM_FIELDS = "minecraft:mushroom_fields";
@@ -69,7 +73,9 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		// Cliff stretches: half the bay wavelength, so a long coast side is rarely all cliff or all smoothed.
 		TileableNoise cliffs = new TileableNoise(random.nextLong(), bayWavelength / 2.0, 2.0 * halfSize);
 		TileableNoise cliffDetail = new TileableNoise(random.nextLong(), CLIFF_DETAIL_WAVELENGTH_BLOCKS, 2.0 * halfSize);
-		return new IslandShape(this, coast, indentations, outline, islets, cliffs, cliffDetail);
+		TileableNoise buttresses = new TileableNoise(random.nextLong(), BUTTRESS_WAVELENGTH_BLOCKS, 2.0 * halfSize);
+		TileableNoise coarseCliff = new TileableNoise(random.nextLong(), COARSE_CLIFF_WAVELENGTH_BLOCKS, 2.0 * halfSize);
+		return new IslandShape(this, coast, indentations, outline, islets, cliffs, cliffDetail, buttresses, coarseCliff);
 	}
 
 	/**

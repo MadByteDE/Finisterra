@@ -30,10 +30,12 @@ public final class IslandShape {
 	private static final double COAST_BLOCKS = 64.0;
 	/** Where the shoreline lies across the coast band. */
 	private static final double SHORE_POSITION = 0.5;
-	/** How far seawards the cliff curve counts the distance; it reaches the sea floor well before, and the open ocean lies infinitely far. */
+	/** How far seawards the cliff face counts the distance; buttresses end well before, and the open ocean lies infinitely far. */
 	private static final double CLIFF_SEA_BLOCKS = 32.0;
 	/** {@link #cliffOffset} on mushroom islets, which keep their height: surface y 320. */
-	private static final double NO_CAP = 1.5;
+	public static final double NO_CAP = 1.5;
+	/** {@link #cliffOffset} in front of a cliff's wall: it caps the terrain there, but never raises it. */
+	public static final double CLIFF_SEA_FLOOR = offsetOf(CliffFace.SEA_FLOOR_Y);
 	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
 	private static final double INLAND_BLOCKS = 32.0;
 	private static final double FULL_INLAND_BLOCKS = 96.0;
@@ -58,13 +60,15 @@ public final class IslandShape {
 	private final MushroomIslets islets;
 	private final TileableNoise cliffs;
 	private final TileableNoise cliffDetail;
+	private final TileableNoise buttresses;
+	private final TileableNoise coarseCliff;
 	private final double riseShare;
 	private final double marginShelfBlocks;
 	/** From this distance behind the deformed outline on, the coast changes nothing, whatever the noise and the indentations do. */
 	private final double clearOfCoastBlocks;
 
 	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets, TileableNoise cliffs,
-			TileableNoise cliffDetail) {
+			TileableNoise cliffDetail, TileableNoise buttresses, TileableNoise coarseCliff) {
 		this.geometry = geometry;
 		this.coast = coast;
 		this.indentations = indentations;
@@ -72,6 +76,8 @@ public final class IslandShape {
 		this.islets = islets;
 		this.cliffs = cliffs;
 		this.cliffDetail = cliffDetail;
+		this.buttresses = buttresses;
+		this.coarseCliff = coarseCliff;
 		this.riseShare = geometry.landRiseBlocks() / COAST_BLOCKS;
 		this.marginShelfBlocks = Math.min(SHELF_SHARE * COAST_BLOCKS, MARGIN_SHELF_SHARE * geometry.marginBlocks());
 		double scale = geometry.indentationScale();
@@ -140,8 +146,8 @@ public final class IslandShape {
 	}
 
 	/**
-	 * Along cliff stretches the terrain's upper bound around the shoreline, as an offset ({@code (y − 128) / 128}), see
-	 * {@link CliffCurve}.
+	 * Along cliff stretches the terrain's bound around the shoreline, as an offset ({@code (y − 128) / 128}), see
+	 * {@link CliffFace}: above {@link #CLIFF_SEA_FLOOR} it also raises the terrain towards the land's own height.
 	 */
 	public double cliffOffset(int blockX, int blockZ) {
 		double x = blockX + 0.5;
@@ -151,9 +157,13 @@ public final class IslandShape {
 			return NO_CAP;
 		}
 		double blocks = Math.max(-CLIFF_SEA_BLOCKS, (coastPosition(x, z) - SHORE_POSITION) * bandBlocks(coast.sample(x, z)));
-		double y = CliffCurve.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), geometry.coastalCliffs(),
-				geometry.landRiseBlocks());
-		return (y - 128.0) / 128.0;
+		double y = CliffFace.surfaceY(Math.min(blocks, geometry.landRiseBlocks()), cliffDetail(x, z), coarseCliff.sample(x, z),
+				buttresses.sample(x, z), geometry.coastalCliffs(), geometry.landRiseBlocks());
+		return offsetOf(y);
+	}
+
+	private static double offsetOf(double surfaceY) {
+		return (surfaceY - 128.0) / 128.0;
 	}
 
 	/** The reach, levelling off smoothly below the headroom instead of being cut there. */

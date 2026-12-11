@@ -102,7 +102,7 @@
 	"finisterra.screen.mountains.more": "Mehr",
 	"finisterra.screen.mountains.most": "Viel mehr",
 	"finisterra.screen.coastal_cliffs": "Küstenklippen",
-	"finisterra.screen.coastal_cliffs.description": "Wie oft Küstenabschnitte als steile Klippen abbrechen, statt sanft zum Meer abzufallen; am häufigsten, wo Berge an die Küste reichen.",
+	"finisterra.screen.coastal_cliffs.description": "Wie oft Küstenabschnitte als steile Wände mit ebener Oberkante abbrechen, statt sanft zum Meer abzufallen; am häufigsten an Hügeln, selten an hohen Bergen.",
 	"finisterra.screen.coastal_cliffs.off": "Aus",
 	"finisterra.screen.coastal_cliffs.fewer": "Weniger",
 	"finisterra.screen.coastal_cliffs.normal": "Normal",
