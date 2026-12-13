@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Your own defaults:** **Save as default** in the settings screen (formerly *Save as config*) stores your settings, and every new finite world starts with them, in singleplayer too. If you saved a config before, new worlds now start with it.
+
 ### Fixed
 
 - **Too much inland water:** new worlds have fewer and narrower rivers and lakes at every `inland_water` level; `normal` now lies between the old `normal` and `less`.

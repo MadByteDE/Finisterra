@@ -16,10 +16,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * {@code config/finisterra.json}: the settings of worlds that a dedicated server creates. Read only when a new world is
- * created; existing worlds keep the settings stored with them.
+ * {@code config/finisterra.json}: the settings of new worlds, those a dedicated server creates and the starting values of the
+ * world creation screen. Read only when a new world is created; existing worlds keep the settings stored with them.
  */
 public final class ServerConfig {
 	/** Left out of a written file with an automatic cell size, so that it follows the island size until an admin sets it. */
@@ -37,6 +38,11 @@ public final class ServerConfig {
 		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + ".json");
 	}
 
+	/** A reference with every setting and biome rule at its default; written, never read. */
+	private static Path referencePath() {
+		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + "-defaults.json");
+	}
+
 	/** Reads the file, or first writes the defaults with a rule for every biome, so that admins see all they can change. */
 	public static FiniteWorldSettings load(Collection<String> biomes) {
 		Path path = path();
@@ -46,17 +52,31 @@ public final class ServerConfig {
 			writtenThisRun = true;
 			return defaults;
 		}
+		return read(path, true).orElse(FiniteWorldSettings.DEFAULT);
+	}
+
+	/** The settings a new singleplayer world starts with, if there is a file; never writes one. */
+	public static Optional<FiniteWorldSettings> loadIfPresent() {
+		Path path = path();
+		return Files.exists(path) ? read(path, false) : Optional.empty();
+	}
+
+	/** @param reportCorrections whether {@code /finisterra info} shows what was corrected (only for the world of a dedicated server) */
+	private static Optional<FiniteWorldSettings> read(Path path, boolean reportCorrections) {
 		try {
 			JsonElement json = JsonParser.parseString(Files.readString(path));
 			if (json.isJsonObject()) {
-				corrections = List.copyOf(ConfigCorrections.apply(json.getAsJsonObject()));
-				corrections.forEach(message -> Finisterra.LOGGER.warn("{}: {}", path.getFileName(), message));
+				List<String> found = List.copyOf(ConfigCorrections.apply(json.getAsJsonObject()));
+				found.forEach(message -> Finisterra.LOGGER.warn("{}: {}", path.getFileName(), message));
+				if (reportCorrections) {
+					corrections = found;
+				}
 				addMissingDefaults(json.getAsJsonObject());
 			}
-			return FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
+			return Optional.of(FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new));
 		} catch (IOException | RuntimeException e) {
 			Finisterra.LOGGER.error("Could not read {}, using the default settings", path, e);
-			return FiniteWorldSettings.DEFAULT;
+			return Optional.empty();
 		}
 	}
 
@@ -72,8 +92,9 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * Saves settings from the world creation screen as the file, for a dedicated server or later worlds; an existing file
-	 * is kept as {@code finisterra.json.bak}.
+	 * Saves settings from the world creation screen as the file, for later worlds and a dedicated server; an existing file
+	 * is kept as {@code finisterra.json.bak}. Only what differs from the defaults is written, so that later changes to them
+	 * still reach new worlds.
 	 *
 	 * @param automaticCellSize whether to leave out the cell size, so that it follows the island size
 	 * @return whether the file was written
@@ -84,7 +105,9 @@ public final class ServerConfig {
 			if (Files.exists(path)) {
 				Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
 			}
-			writeFile(path, settings, automaticCellSize);
+			JsonObject json = toJson(settings, automaticCellSize);
+			keepChangesOnly(json, settings);
+			writeFile(path, json);
 			return true;
 		} catch (IOException e) {
 			Finisterra.LOGGER.error("Could not write {}", path, e);
@@ -93,13 +116,15 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * Rewrites a file that {@link #load} created in this run with the biomes of the started world: TerraBlender loads its data
-	 * driven regions only when the server starts, after the file was written.
+	 * Writes the reference file and rewrites a file that {@link #load} created in this run with the biomes of the started world:
+	 * TerraBlender loads its data driven regions only when the server starts, after the file was written.
 	 */
 	public static void completeBiomeRules(Collection<String> biomes) {
+		FiniteWorldSettings defaults = FiniteWorldSettings.DEFAULT.withExplicitRules(biomes);
+		write(referencePath(), defaults);
 		if (writtenThisRun) {
 			writtenThisRun = false;
-			write(path(), FiniteWorldSettings.DEFAULT.withExplicitRules(biomes));
+			write(path(), defaults);
 		}
 	}
 
@@ -109,13 +134,30 @@ public final class ServerConfig {
 
 	private static void write(Path path, FiniteWorldSettings settings) {
 		try {
-			writeFile(path, settings, true);
+			writeFile(path, toJson(settings, true));
 		} catch (IOException e) {
 			Finisterra.LOGGER.error("Could not write {}", path, e);
 		}
 	}
 
-	private static void writeFile(Path path, FiniteWorldSettings settings, boolean automaticCellSize) throws IOException {
+	/** Removes the biome rules and fields that equal the defaults; {@link #addMissingDefaults} restores those the codec reads as off. */
+	private static void keepChangesOnly(JsonObject json, FiniteWorldSettings settings) {
+		JsonObject rules = json.getAsJsonObject(BIOMES);
+		settings.biomeRules().forEach((biome, rule) -> {
+			if (rule.equals(DefaultBiomeRules.ruleFor(biome))) {
+				rules.remove(biome);
+			}
+		});
+		JsonObject defaults = toJson(FiniteWorldSettings.DEFAULT, false);
+		defaults.keySet().stream().filter(key -> defaults.get(key).equals(json.get(key))).toList().forEach(json::remove);
+	}
+
+	private static void writeFile(Path path, JsonObject json) throws IOException {
+		Files.createDirectories(path.getParent());
+		Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(json));
+	}
+
+	private static JsonObject toJson(FiniteWorldSettings settings, boolean automaticCellSize) {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, settings).getOrThrow().getAsJsonObject();
 		if (automaticCellSize) {
 			json.remove(CELL_SIZE);
@@ -125,7 +167,6 @@ public final class ServerConfig {
 		json.getAsJsonObject(BIOMES).entrySet().stream().sorted(Map.Entry.comparingByKey())
 				.forEach(rule -> sortedRules.add(rule.getKey(), rule.getValue()));
 		json.add(BIOMES, sortedRules);
-		Files.createDirectories(path.getParent());
-		Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(json));
+		return json;
 	}
 }

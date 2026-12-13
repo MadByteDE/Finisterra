@@ -9,7 +9,9 @@ All settings except wrapping are fixed when the world is created and stored with
 - **Biome weighting:** tier and weight of each biome.
 - **Structures:** which structures the guarantee covers. Unlike vanilla, swamp huts also appear in mangrove swamps.
 
-The ocean margin defaults to 12 chunks; with a larger render distance, land on the opposite side can come into view (most distance mods draw far terrain anyway). **Save as config** writes the settings to `config/finisterra.json` for a dedicated server; an existing file is kept as `finisterra.json.bak`.
+The ocean margin defaults to 12 chunks; with a larger render distance, land on the opposite side can come into view (most distance mods draw far terrain anyway).
+
+**Your own defaults:** **Save as default** writes the settings to `config/finisterra.json`; an existing file is kept as `finisterra.json.bak`. Every new finite world then starts with them, in singleplayer as on a dedicated server, also without YACL. Only settings that differ from the Finisterra defaults are saved, so the others follow updates of the mod; to go back to the defaults, press **Reset** and save again. Every start of a finite world also writes `config/finisterra-defaults.json`, a reference with every setting and a rule for every installed biome at its default; it is never read.
 
 ## Dedicated server
 
@@ -22,7 +24,7 @@ The ocean margin defaults to 12 chunks; with a larger render distance, land on t
 2. Start the server once. It creates `config/finisterra.json` with the defaults and an entry for every biome.
 3. Edit the file, then delete the world folder. The file is only read when a new world is created.
 
-The file keeps its values when the mod is updated; delete it to get new defaults. Missing settings take the defaults, so a short file is enough. Numbers outside their range are set to the nearest allowed value, and other invalid entries fall back to their default; the server log and `/finisterra info` list every correction.
+The file keeps its values when the mod is updated; delete it to get new defaults. `config/finisterra-defaults.json` always lists every setting and biome at the defaults of the installed version, to copy from. Missing settings take the defaults, so a short file is enough. Numbers outside their range are set to the nearest allowed value, and other invalid entries fall back to their default; the server log and `/finisterra info` list every correction.
 
 Example:
 
