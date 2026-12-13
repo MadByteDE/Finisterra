@@ -47,6 +47,7 @@ public final class SettingsScreen {
 	private static final int AUTOMATIC_CELL_SIZE = FiniteWorldSettings.MIN_BIOME_CELL_CHUNKS - 1;
 	private static final int ISLAND_SIZE_STEP = 16;
 	private static final int ROUNDNESS_STEP = 5;
+	private static final int HEADLAND_REACH_STEP = 10;
 
 	private final Drafts drafts;
 	private final List<String> guaranteedStructures;
@@ -108,11 +109,15 @@ public final class SettingsScreen {
 		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> saved.islandRoundness,
 				value -> drafts.target.islandRoundness = value,
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
+		Option<Integer> headlands = option("headland_reach", defaults.headlandReach, () -> saved.headlandReach,
+				value -> drafts.target.headlandReach = value,
+				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, HEADLAND_REACH_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
 				.option(islandSize)
 				.option(margin)
 				.option(roundness)
+				.option(headlands)
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> saved.biomeVariety,
 						value -> drafts.target.biomeVariety = value))

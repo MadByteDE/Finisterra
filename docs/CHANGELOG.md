@@ -9,6 +9,7 @@
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 - **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
 - **Biome rules from mods and data packs:** biome tags can set the default weight and tier of a biome for new worlds.
+- **Headlands in the settings screen:** a slider for how far headlands reach out into the sea, so far only in the config file.
 
 ### Changed
 

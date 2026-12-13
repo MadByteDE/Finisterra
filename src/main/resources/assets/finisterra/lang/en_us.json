@@ -72,6 +72,8 @@
 	"finisterra.screen.rock_formations.more": "More",
 	"finisterra.screen.island_roundness": "Island roundness",
 	"finisterra.screen.island_roundness.description": "Basic shape of the island: 0 % is a square, 100 % a circle with about a fifth less land.",
+	"finisterra.screen.headland_reach": "Headlands",
+	"finisterra.screen.headland_reach.description": "How far headlands reach out into the sea; some break off as small islands. 0 % keeps the coast close to the outline.",
 	"finisterra.screen.biome_cell_size": "Biome size",
 	"finisterra.screen.biome_cell_size.description": "Every cell gets one biome. Smaller cells mean more, but smaller biomes. Automatic (far left) depends on the island size.",
 	"finisterra.screen.biome_cell_size.automatic": "Automatic (%s chunks)",

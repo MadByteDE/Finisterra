@@ -20,6 +20,7 @@ final class SettingsDraft {
 	int islandChunks;
 	int oceanMarginChunks;
 	int islandRoundness;
+	int headlandReach;
 	/** {@link FiniteWorldSettings#AUTOMATIC} while the cell size follows the island size. */
 	int biomeCellChunks;
 	ClimateLayout climateLayout;
@@ -33,9 +34,8 @@ final class SettingsDraft {
 	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
-	/** Not in the screen; kept as they came. */
+	/** Not in the screen; kept as it came. */
 	private final int outlineDeformation;
-	private final int headlandReach;
 
 	/**
 	 * @param guaranteedStructures the structure sets the screen lists; those the settings leave out of the guarantee stay out
@@ -44,6 +44,7 @@ final class SettingsDraft {
 		islandChunks = settings.islandChunks();
 		oceanMarginChunks = settings.oceanMarginChunks();
 		islandRoundness = settings.islandRoundness();
+		headlandReach = settings.headlandReach();
 		biomeCellChunks = settings.biomeCellChunks() == FiniteWorldSettings.automaticBiomeCellChunks(settings.islandChunks())
 				? FiniteWorldSettings.AUTOMATIC
 				: settings.biomeCellChunks();
@@ -59,7 +60,6 @@ final class SettingsDraft {
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
 		biomes.forEach(biome -> biomeRules.put(biome, settings.ruleFor(biome)));
 		outlineDeformation = settings.outlineDeformation();
-		headlandReach = settings.headlandReach();
 	}
 
 	boolean automaticCellSize() {

@@ -72,6 +72,8 @@
 	"finisterra.screen.rock_formations.more": "Mehr",
 	"finisterra.screen.island_roundness": "Rundheit der Insel",
 	"finisterra.screen.island_roundness.description": "Grundform der Insel: 0 % ist ein Quadrat, 100 % ein Kreis mit etwa einem Fünftel weniger Land.",
+	"finisterra.screen.headland_reach": "Landzungen",
+	"finisterra.screen.headland_reach.description": "Wie weit Landzungen ins Meer hinausreichen; manche brechen als kleine Inseln ab. Bei 0 % bleibt die Küste nah am Umriss.",
 	"finisterra.screen.biome_cell_size": "Biomgröße",
 	"finisterra.screen.biome_cell_size.description": "Jede Zelle bekommt ein Biom. Kleinere Zellen ergeben mehr, aber kleinere Biome. Automatisch (ganz links) richtet sich nach der Inselgröße.",
 	"finisterra.screen.biome_cell_size.automatic": "Automatisch (%s Chunks)",
