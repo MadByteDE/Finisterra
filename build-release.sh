@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 version=$(sed -n 's/^mod.version = "\(.*\)"/\1/p' stonecutter.properties.toml)
-minecraft_versions=(26.3 1.21.1)
+minecraft_versions=(26.4 26.3 1.21.1)
 commit=$(git rev-parse --short HEAD)
 if [ -n "$(git status --porcelain)" ]; then
 	commit="${commit}-dirty"

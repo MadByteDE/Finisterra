@@ -2,7 +2,7 @@
 
 ## Modules and versions
 
-- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `build.fabric.gradle.kts`, `build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
+- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `build.fabric.gradle.kts`, `build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
 - `src/` holds the active version 26.4 (`stonecutter.gradle.kts`; a pre-release passes its full version in `settings.gradle.kts`). Differences between versions, in this order of preference:
   - code only 1.21.1 needs lives in the package `de.madbyte.finisterra.legacy` (left out of the 26.x builds);
   - small API differences used by general code go into `VersionCompat` as helpers;
@@ -13,7 +13,7 @@
 - Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
 - Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` (`-dirty` with uncommitted changes, no commit id before the first commit). The license texts and the additional terms ship in every jar with the suffix `_finisterra`.
 - Tests run in the Fabric projects (JUnit, plain Minecraft classes). `worldgen/WorldStabilityTest` pins a fingerprint per Minecraft version of the island shape, coastal profile, biome layout (placements, shares, cave spots, climate on a grid), stronghold, spawn candidates and structure planner, for two seeds and four settings, built from vanilla's biome list on a synthetic terrain (vanilla's own terrain is not covered). Two settings are the current ones (defaults and a small island); their values are re-recorded with every intended change for new worlds until that worldgen version is released (the failure message shows the new ones). The other two (`1.0 default`, `1.0 small`) are worlds of 1.0.x as they decode now (`worldgen_version` 0, missing fields off); on 26.3 and 1.21.1 they keep the values of 1.0.1. A change there means existing worlds change: terrain and layout go behind `worldgen_version`, a change of the structure planner alone is noted under "Compatibility" (see AGENTS.md).
-- Dev runs: `./gradlew :26.4-fabric:runServer` (folder `run/`), older versions in `run/<mc>/<loader>` (`run/26.3/fabric`, `run/26.3/neoforge`, `run/1.21.1/<loader>`). Client: `runClient`.
+- Dev runs: `./gradlew :26.4-fabric:runServer` (folder `run/`), older versions in `run/<mc>/<loader>` (`run/26.3/fabric`, `run/26.3/neoforge`, `run/1.21.1/<loader>`); NeoForge 26.4 in `run/neoforge`. Client: `runClient`.
 
 ## Packages
 

@@ -19,15 +19,13 @@ deps.fabric_api = "0.165.0+26.3"
 deps.yacl = "3.9.7+26.3-fabric"
 deps.terrablender = "26.3.0.0.9"
 
-[fabric."26.4-rc-1"]
-# The trailing dash admits the pre-releases.
-mod.mc_compat = ">=26.4- <26.5-"
+[fabric."26.4"]
+mod.mc_compat = "~26.4"
 # Quilt Loader reports a 0.19.x fabricloader version; Fabric API itself needs 0.19.3.
 mod.loader_compat = ">=0.19.3"
-deps.fabric_api = "0.168.1+26.4"
-deps.yacl = "3.9.11+26.4-fabric"
-# Compile only; no build for 26.4 yet.
-deps.terrablender = "26.3.0.0.9"
+deps.fabric_api = "0.169.3+26.4"
+deps.yacl = "3.9.12+26.4-fabric"
+deps.terrablender = "26.3.0.0.10"
 
 [neoforge."1.21.1"]
 mod.mc_compat = "[1.21.1,1.21.2)"
@@ -42,3 +40,10 @@ mod.neo_compat = "[26.3,)"
 deps.neoforge = "26.3.0.101"
 deps.yacl = "3.9.7+26.3-neoforge"
 deps.terrablender = "26.3.0.0.9"
+
+[neoforge."26.4"]
+mod.mc_compat = "[26.4,26.5)"
+mod.neo_compat = "[26.4,)"
+deps.neoforge = "26.4.0.25-beta"
+deps.yacl = "3.9.12+26.4-neoforge"
+deps.terrablender = "26.3.0.0.10"

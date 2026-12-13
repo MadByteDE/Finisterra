@@ -18,7 +18,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /** The wrap state is a NeoForge data attachment of the overworld, saved with the level. */
 public final class NeoForgePlatform implements Platform {
-	static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Finisterra.MOD_ID);
+	static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Finisterra.MOD_ID);
 	// The default is never read: the state counts as unset until a level has data, see wrapState.
 	//? if >=26.1 {
 	private static final Supplier<AttachmentType<WrapState>> WRAP_STATE = ATTACHMENT_TYPES.register(WorldWrap.STATE.getPath(),

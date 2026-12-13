@@ -17,7 +17,7 @@ Internal development reference for the mod. It applies to everyone working on th
 
 ## Context
 
-Mod for Minecraft 26.4, 26.3 and 1.21.1 on Fabric and NeoForge (one jar per version and loader; NeoForge 26.4 once it exists). Generates a **finite island world** in the overworld:
+Mod for Minecraft 26.4, 26.3 and 1.21.1 on Fabric and NeoForge (one jar per version and loader). Generates a **finite island world** in the overworld:
 - adjustable island size (48–512 chunks, default 96), base shape a deformed superellipse, plus an ocean margin (default 12 chunks) on each side
 - **wraps**: whoever crosses the border at one edge comes out on the opposite side
 - configurable biomes: by default the biomes important for play appear at least once; single biomes can be disabled or weighted
@@ -48,7 +48,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Modules
 
-- One source tree `src/` for all Minecraft versions and loaders, built with Stonecutter (projects `26.4-fabric`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`). `src/` holds 26.4; 1.21.1-only code goes into the package `legacy`, small API differences into `VersionCompat`, inline Stonecutter blocks only where nothing else works. Plan the code so that all versions fit from the start (no 26.x-only shortcuts that 1.21.1 cannot follow). The previous version stays a full target until about two to three weeks after the newest one is released (`docs/agents/version-updates.md`).
+- One source tree `src/` for all Minecraft versions and loaders, built with Stonecutter (projects `26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`). `src/` holds 26.4; 1.21.1-only code goes into the package `legacy`, small API differences into `VersionCompat`, inline Stonecutter blocks only where nothing else works. Plan the code so that all versions fit from the start (no 26.x-only shortcuts that 1.21.1 cannot follow). The previous version stays a full target until about two to three weeks after the newest one is released (`docs/agents/version-updates.md`).
 - Everything outside the loader packages (`fabric`, `neoforge`) works against plain Minecraft, no Fabric or NeoForge API; all JUnit tests (they run in the Fabric projects). No access widener/transformer.
 - The newest Minecraft version gets all features, 1.21.1 selected ones; options a version lacks are greyed out with a hint, not hidden.
 
