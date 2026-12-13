@@ -21,6 +21,7 @@
 
 - **Slow generation on Minecraft 1.21.1:** worlds start in seconds instead of minutes, and chunks no longer stall for a while near villages and other large structures.
 - **F3 in finite worlds:** the terrain values and the biome builder lines show the island's climate instead of that of a normal world.
+- **Structures at the coast:** shipwrecks and ocean ruins no longer stand on land, villages and temples no longer under water.
 
 ### Compatibility
 
@@ -28,6 +29,7 @@
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
 - Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
 - Worlds created with a Lithostitched biome mod before this version stay without its biomes, which keeps their layout.
+- Existing worlds: a structure at the coast not generated yet may be left out or appear at another place.
 
 ## 1.0.1
 

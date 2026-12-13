@@ -39,6 +39,7 @@ import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.Vec3;
 
@@ -165,6 +166,15 @@ public final class VersionCompat {
 		return biomes instanceof Registry<Biome> registry ? registry : new LookupBiomeRegistry(biomes);
 		//?} else {
 		/*return new LookupBiomeRegistry(biomes);
+		*///?}
+	}
+
+	/** The climate sampler a structure checks its biome with. */
+	public static Climate.Sampler climateSampler(Structure.GenerationContext context) {
+		//? if >=26.1 {
+		return context.climateSampler();
+		//?} else {
+		/*return context.randomState().sampler();
 		*///?}
 	}
 
