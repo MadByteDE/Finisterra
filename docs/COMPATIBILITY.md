@@ -6,15 +6,15 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 
 | Mod | Status |
 |---|---|
-| **Biome mods** using TerraBlender (e.g. Biomes O' Plenty, Nyctophobia, Oh The Biomes We've Gone on 1.21.1) | Supported. The biome weights replace TerraBlender's region weights. |
+| **Biome mods** using TerraBlender (e.g. Biomes O' Plenty, Nyctophobia, Oh The Biomes We've Gone) | Supported. The biome weights replace TerraBlender's region weights. |
 | **Biome mods** using Biolith (e.g. Terrestria, Promenade) | Supported. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Biolith's shares. Biolith's sub-biomes do not appear. |
 | **Terralith** and other projects of Stardust Labs | Not supported. The license of Stardust Labs does not allow their works to be used in AI-assisted projects such as this one ([license](https://github.com/Stardust-Labs-MC/Terralith)), so Finisterra is neither tested nor tuned with them. |
 | **Biome mods** using Lithostitched (e.g. Regions Unexplored) | Supported from Finisterra 1.1.0. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Lithostitched's regions. Biomes it places by noise of their own (Regions Unexplored's prismachasm and redstone caves) do not appear. |
 | **Biome Replacer** | Incompatible: no effect on the island. Use the biome tab instead. |
 | **Tectonic** and other mods that replace the overworld terrain | Not supported; `/finisterra info` warns about them. |
-| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the margin in chunks (default 92, see `/finisterra info`), 0 for other worlds; its mode `FEATURES` leaves out distant structures and rocks. Voxy: pre-generate, then `/voxy import world`. |
+| **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the margin in chunks (default 84, see `/finisterra info`), 0 for other worlds; its mode `FEATURES` leaves out distant structures and rocks. Voxy: pre-generate, then `/voxy import world`. |
 | **Turbo for Distant Horizons** | Incompatible: its distant terrain lacks the island. Set `enabled = false` or exclude `minecraft:overworld` in `config/dhturbo-common.toml`. |
-| **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing). |
+| **Fast Noise** | Works on 1.21.1; incompatible on 26.3 (the island's terrain is missing), not checked on 26.4. |
 | **C2ME** | Works. |
 | **FerriteCore** | Works. |
 | **ModernFix** | Works from Finisterra 1.0.1. Before, `/locate` could miss guaranteed structures; set `mixin.perf.cache_strongholds=false` in `config/modernfix-mixins.properties`. |
@@ -25,7 +25,7 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **Chunk pre-generators** ([Chunksmith](https://modrinth.com/mod/chunksmith), Chunky, …) | Work; Chunksmith is recommended for singleplayer. See [Pre-generating the world](#pre-generating-the-world). |
 | **Random teleport** plugins | Use a radius within the island. |
 
-A world keeps the TerraBlender and Biolith biome mods it was created with: mods installed later do not change it. If one of them is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones. Mods that add their biomes to vanilla's own biome list are read anew on every start: adding or removing one changes the biomes of new chunks without a warning.
+A world keeps the TerraBlender, Biolith and Lithostitched biome mods it was created with: mods installed later do not change it. If one of them is missing, the log, `/finisterra info` and a message on joining warn that new chunks will not match the existing ones. Mods that add their biomes to vanilla's own biome list are read anew on every start: adding or removing one changes the biomes of new chunks without a warning.
 
 ## Pre-generating the world
 
@@ -40,7 +40,7 @@ For other pre-generators: the world is a square centred on 0/0; `/finisterra inf
 /chunky start
 ```
 
-Do not use `/chunky worldborder`: on 26.3 with wrapping on, Finisterra keeps a safety border well beyond the world, and Chunky would pre-generate several times the area, almost all of it ocean.
+Do not use `/chunky worldborder`: on 26.x with wrapping on, Finisterra keeps a safety border well beyond the world, and Chunky would pre-generate several times the area, almost all of it ocean.
 
 ## For mod and data pack authors
 

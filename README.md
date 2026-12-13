@@ -1,6 +1,6 @@
 # Finisterra
 
-![Minecraft 26.3 | 1.21.1](https://img.shields.io/badge/Minecraft-26.3%20%7C%201.21.1-62B47A)
+![Minecraft 26.4 | 26.3 | 1.21.1](https://img.shields.io/badge/Minecraft-26.4%20%7C%2026.3%20%7C%201.21.1-62B47A)
 ![Fabric](https://img.shields.io/badge/loader-Fabric-DBD0B4)
 ![NeoForge](https://img.shields.io/badge/loader-NeoForge-D7742F)
 ![Quilt](https://img.shields.io/badge/loader-Quilt-8B5CF6)
@@ -10,7 +10,7 @@
 [![Modrinth](https://img.shields.io/modrinth/dt/finisterra?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/finisterra)
 -->
 
-Finisterra is a world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge) that generates a finite island world: one island of 48 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. The Nether and the End stay vanilla.
+Finisterra is a world type for Minecraft 26.4, 26.3 and 1.21.1 (Fabric and NeoForge) that generates a finite island world: one island of 48 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. The Nether and the End stay vanilla.
 
 > Finisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.
 
@@ -35,10 +35,10 @@ Finisterra is a world type for Minecraft 26.3 and 1.21.1 (Fabric and NeoForge) t
 
 ## Building
 
-Requires a Java 25 JDK. One source tree builds every Minecraft version and loader with [Stonecutter](https://codeberg.org/stonecutter/stonecutter) (projects such as `26.3-fabric` or `1.21.1-neoforge`):
+Requires a Java 25 JDK. One source tree builds every Minecraft version and loader with [Stonecutter](https://codeberg.org/stonecutter/stonecutter) (projects such as `26.4-fabric` or `1.21.1-neoforge`):
 
 - `./gradlew build` builds all jars and runs the tests.
-- `./gradlew :26.3-fabric:runClient` (or `runServer`, other projects) starts a dev run.
+- `./gradlew :26.4-fabric:runClient` (or `runServer`, other projects) starts a dev run.
 - `./build-release.sh` builds the release jars with their checksums into `dist/`.
 
 ## Credits

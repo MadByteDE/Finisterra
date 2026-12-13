@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 ### Added
 
+- **Minecraft 26.4** on Fabric and NeoForge, besides 26.3 and 1.21.1.
 - **Rock formations:** groups of rocks in the sea, mostly near the coast, with arches in warm seas; on land a few rocks on bare ground, and sandstone rocks and hoodoos in deserts. Rocks in the badlands hold gold. Option `rock_formations` (off, fewer, normal, more), normal for new worlds; existing worlds stay without them.
 - **Treasure at sea:** some of the rock groups in the open sea have a buried treasure; treasure maps and dolphins lead there.
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
-- **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
+- **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island, those of Regions Unexplored about as often as in normal worlds.
 - **Biome rules from mods and data packs:** biome tags can set the default weight and tier of a biome for new worlds.
 - **Swamp huts in mangrove swamps:** in finite islands they also appear in mangrove swamps, which vanilla leaves without them; small islands often have mangroves but no swamp. Mangrove roots can grow into a hut.
 - **Headlands in the settings screen:** a slider for how far headlands reach out into the sea, so far only in the config file.
@@ -18,17 +19,20 @@
 - **Ocean margin:** new worlds start with a margin of 12 chunks, in the settings screen and in config files alike, instead of following the render distance.
 - **Land at the water line:** in new worlds, flat land lies less often exactly at or one block below the water surface; swamps keep their flats.
 - **Sea floor off the coast:** in new worlds, fewer steep plates and hills under water that reach up to or through the surface.
+- **Biome areas:** in new worlds, the cells of a biome lie together more often, so the island has fewer but larger biome areas.
+- **Ice spikes** are rarer in new worlds.
 
 ### Fixed
 
 - **Slow generation on Minecraft 1.21.1:** worlds start in seconds instead of minutes, and chunks no longer stall for a while near villages and other large structures.
 - **F3 in finite worlds:** the terrain values and the biome builder lines show the island's climate instead of that of a normal world.
 - **Structures at the coast:** shipwrecks and ocean ruins no longer stand on land, villages and temples no longer under water.
+- **Worlds from an older Minecraft version:** new chunks next to old ones keep the island's terrain, instead of vanilla blending them into straight-edged biome patches and trenches.
+- **Hang on world creation:** a new world with several structures near the spawn could hang while preparing it.
 
 ### Compatibility
 
 - Existing worlds keep their terrain; new worlds store a `worldgen_version`, so later terrain changes leave them as they are.
-- Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
 - Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
 - Worlds created with a Lithostitched biome mod before this version stay without its biomes, which keeps their layout.
 - Existing worlds: a structure at the coast not generated yet may be left out or appear at another place; swamp huts may appear in mangrove swamps not generated yet.
