@@ -16,6 +16,7 @@
 - **Faster world start:** a finite world loads about a second faster.
 - **Ocean margin:** new worlds start with a margin of 12 chunks, in the settings screen and in config files alike, instead of following the render distance.
 - **Land at the water line:** in new worlds, flat land lies less often exactly at or one block below the water surface; swamps keep their flats.
+- **Sea floor off the coast:** in new worlds, fewer steep plates and hills under water that reach up to or through the surface.
 
 ### Fixed
 

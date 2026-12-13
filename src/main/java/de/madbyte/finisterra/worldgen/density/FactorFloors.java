@@ -17,6 +17,14 @@ public final class FactorFloors {
 	private static final float PEAK_FULL_FROM = 0.05F;
 	private static final float PEAK_FULL_TO = 0.55F;
 	private static final float PEAK_NONE_ABOVE = 0.6F;
+	/** The first worldgen version with the floor at sea. */
+	public static final int SEA_SINCE_WORLDGEN_VERSION = 1;
+	private static final float SEA_MIN_FACTOR = 8.0F;
+	/** Seawards of the shore's shallows, faded out before the mushroom islets' climb from -1.02 to -1.1. */
+	private static final float SEA_NONE_ABOVE = -0.17F;
+	private static final float SEA_FULL_FROM = -0.20F;
+	private static final float SEA_FULL_TO = -0.85F;
+	private static final float SEA_NONE_BELOW = -0.95F;
 
 	private FactorFloors() {
 	}
@@ -30,6 +38,15 @@ public final class FactorFloors {
 	public static DensityFunction peaks(DensityFunction factor, DensityFunction erosion) {
 		DensityFunction share = DensityFunctions.min(ramp(erosion, PEAK_NONE_BELOW, PEAK_FULL_FROM), ramp(erosion, PEAK_NONE_ABOVE, PEAK_FULL_TO));
 		return floor(factor, PEAK_MIN_FACTOR, share.clamp(0.0F, 1.0F));
+	}
+
+	/**
+	 * Off the coast, where the outline makes no land: vanilla's factor of 3.95 lets the 3D noise raise the shelf into steep
+	 * plates up to the water line.
+	 */
+	public static DensityFunction sea(DensityFunction factor, DensityFunction continentalness) {
+		DensityFunction share = DensityFunctions.min(ramp(continentalness, SEA_NONE_ABOVE, SEA_FULL_FROM), ramp(continentalness, SEA_NONE_BELOW, SEA_FULL_TO));
+		return floor(factor, SEA_MIN_FACTOR, share.clamp(0.0F, 1.0F));
 	}
 
 	private static DensityFunction floor(DensityFunction factor, float minFactor, DensityFunction share) {
