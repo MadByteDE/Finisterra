@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Too much inland water:** new worlds have fewer and narrower rivers and lakes at every `inland_water` level; `normal` now lies between the old `normal` and `less`.
+
+### Compatibility
+
+- Worlds created with 1.1.0 keep their rivers and lakes (`worldgen_version` 1); new worlds get `worldgen_version` 2.
+
 ## 1.1.0
 
 ### Added

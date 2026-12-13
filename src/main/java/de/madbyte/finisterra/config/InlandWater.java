@@ -4,29 +4,36 @@ import com.mojang.serialization.Codec;
 
 /** How much of the island lakes and rivers take: which inland depressions are raised to land, and where valleys are narrowed. */
 public enum InlandWater {
-	LESS(-0.03F, 0.007),
-	NORMAL(-0.11F, 0.0035),
-	MORE(-0.3F, 0.00175);
+	LESS(-0.03F, 0.007, -0.01F, 0.009),
+	NORMAL(-0.11F, 0.0035, -0.06F, 0.0055),
+	MORE(-0.3F, 0.00175, -0.13F, 0.003);
 
 	public static final Codec<InlandWater> CODEC = SettingsCodecs.enumCodec(InlandWater.class);
+	/** From this {@code worldgen_version} on, every level leaves less inland water (1.1.0 had too much). */
+	public static final int TUNED_SINCE_WORLDGEN_VERSION = 2;
 
+	private final float firstDepressionsBelow;
+	private final double firstValleyGradient;
 	private final float depressionsBelow;
 	private final double valleyGradient;
 
 	/**
-	 * @param depressionsBelow smoothed continentalness below which large depressions inland are raised to land
-	 * @param valleyGradient   weirdness change per block below which river valleys are narrowed
+	 * @param firstDepressionsBelow smoothed continentalness below which large depressions inland are raised to land, before
+	 *                              {@link #TUNED_SINCE_WORLDGEN_VERSION}
+	 * @param firstValleyGradient   weirdness change per block below which river valleys are narrowed, likewise
 	 */
-	InlandWater(float depressionsBelow, double valleyGradient) {
+	InlandWater(float firstDepressionsBelow, double firstValleyGradient, float depressionsBelow, double valleyGradient) {
+		this.firstDepressionsBelow = firstDepressionsBelow;
+		this.firstValleyGradient = firstValleyGradient;
 		this.depressionsBelow = depressionsBelow;
 		this.valleyGradient = valleyGradient;
 	}
 
-	public float depressionsBelow() {
-		return depressionsBelow;
+	public float depressionsBelow(int worldgenVersion) {
+		return worldgenVersion >= TUNED_SINCE_WORLDGEN_VERSION ? depressionsBelow : firstDepressionsBelow;
 	}
 
-	public double valleyGradient() {
-		return valleyGradient;
+	public double valleyGradient(int worldgenVersion) {
+		return worldgenVersion >= TUNED_SINCE_WORLDGEN_VERSION ? valleyGradient : firstValleyGradient;
 	}
 }

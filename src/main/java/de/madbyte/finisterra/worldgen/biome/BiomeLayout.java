@@ -170,8 +170,8 @@ public final class BiomeLayout {
 			TerrainSampler windowed = window.applyTo(vanilla.climate());
 			TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
 			TerrainSampler normalized = normalization.applyTo(windowed);
-			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow());
-			ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient());
+			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow(config.worldgenVersion()));
+			ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient(config.worldgenVersion()));
 			TerrainModel shaped = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
 			return new TerrainShaping(window, normalization, depressions, valleys, windowed, shaped);
 		}

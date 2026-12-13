@@ -41,28 +41,34 @@ import org.junit.jupiter.api.Test;
  * Worlds keep generating the same terrain once released (AGENTS.md). This pins the island shape, the coastal profile,
  * the biome layout with its cave spots and climate, the stronghold, the spawn candidates and the structure planner,
  * built from vanilla's biome list on a synthetic terrain. The entries with current settings follow intended changes until
- * their worldgen version is released; those of released versions (1.0) never change.
+ * their worldgen version is released; those of released versions (1.0, 1.1) never change.
  */
 class WorldStabilityTest {
-	/** One set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
+	/** Per settings, for both {@link #SEEDS}; one set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
 	//? if >26.3 {
-	private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", -9209953678953708745L, "default -5784341478279296692", -529794020852331099L,
-			"small 12345", -6427398603684941829L, "small -5784341478279296692", 94718703389619042L,
-			"1.0 default 12345", 105609233496216979L, "1.0 default -5784341478279296692", -2045979313266959353L,
-			"1.0 small 12345", 6170766382298939199L, "1.0 small -5784341478279296692", -5039290700904054767L);
+	private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
+			Map.entry("default", List.of(-2398732452004313819L, 6714942677333643002L)),
+			Map.entry("small", List.of(8172977835367270464L, 5281266643410489257L)),
+			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
+			Map.entry("1.0 small", List.of(6170766382298939199L, -5039290700904054767L)),
+			Map.entry("1.1 default", List.of(-9209953678953708745L, -529794020852331099L)),
+			Map.entry("1.1 small", List.of(-6427398603684941829L, 94718703389619042L)));
 	//?} else if >=26.1 {
-	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", -6420219434959204671L, "default -5784341478279296692", -7659004517633729723L,
-			"small 12345", 6572927215604540090L, "small -5784341478279296692", 94718703389619042L,
-			"1.0 default 12345", 105609233496216979L, "1.0 default -5784341478279296692", -2045979313266959353L,
-			"1.0 small 12345", -7782066991618931269L, "1.0 small -5784341478279296692", -5039290700904054767L);
+	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
+			Map.entry("default", List.of(5642071591627552078L, -6069342169636599369L)),
+			Map.entry("small", List.of(8172977835367270464L, 5281266643410489257L)),
+			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
+			Map.entry("1.0 small", List.of(-7782066991618931269L, -5039290700904054767L)),
+			Map.entry("1.1 default", List.of(-6420219434959204671L, -7659004517633729723L)),
+			Map.entry("1.1 small", List.of(6572927215604540090L, 94718703389619042L)));
 	*///?} else {
-	/*private static final Map<String, Long> FINGERPRINTS = Map.of(
-			"default 12345", -7755299486010713957L, "default -5784341478279296692", 5515710435563204036L,
-			"small 12345", 8298815069195211319L, "small -5784341478279296692", -3546815927810837137L,
-			"1.0 default 12345", 752538273126325533L, "1.0 default -5784341478279296692", -6763194927909363335L,
-			"1.0 small 12345", 1070091366222748382L, "1.0 small -5784341478279296692", 5488515049506172891L);
+	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
+			Map.entry("default", List.of(-2635744701745931878L, -3268713489398046907L)),
+			Map.entry("small", List.of(7032747082403506066L, 119622519120339355L)),
+			Map.entry("1.0 default", List.of(752538273126325533L, -6763194927909363335L)),
+			Map.entry("1.0 small", List.of(1070091366222748382L, 5488515049506172891L)),
+			Map.entry("1.1 default", List.of(-7755299486010713957L, 5515710435563204036L)),
+			Map.entry("1.1 small", List.of(8298815069195211319L, -3546815927810837137L)));
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
@@ -80,8 +86,9 @@ class WorldStabilityTest {
 	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
-	private static final Map<String, FiniteWorldSettings> SETTINGS = Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,
-			"1.0 default", DEFAULT_1_0, "1.0 small", SMALL_1_0);
+	/** Released worldgen versions after 1.0, by release: today's default and small settings with that version. */
+	private static final Map<String, Integer> RELEASED = Map.of("1.1", 1);
+	private static final Map<String, FiniteWorldSettings> SETTINGS = settings();
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */
 	private static final TerrainModel TERRAIN = new TerrainModel(
@@ -90,13 +97,26 @@ class WorldStabilityTest {
 
 	@Test
 	void worldsGenerateTheSame() {
-		Map<String, Long> fingerprints = new TreeMap<>();
-		SETTINGS.forEach((name, settings) -> {
-			for (long seed : SEEDS) {
-				fingerprints.put(name + " " + seed, fingerprint(settings, seed));
-			}
-		});
+		Map<String, List<Long>> fingerprints = new TreeMap<>();
+		SETTINGS.forEach((name, settings) -> fingerprints.put(name, Arrays.stream(SEEDS).mapToObj(seed -> fingerprint(settings, seed)).toList()));
 		assertEquals(new TreeMap<>(FINGERPRINTS), fingerprints);
+	}
+
+	/** If a default changes later, the released versions need their settings of then here instead of today's. */
+	private static Map<String, FiniteWorldSettings> settings() {
+		Map<String, FiniteWorldSettings> settings = new TreeMap<>(Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,
+				"1.0 default", DEFAULT_1_0, "1.0 small", SMALL_1_0));
+		RELEASED.forEach((release, version) -> {
+			settings.put(release + " default", withWorldgenVersion(FiniteWorldSettings.DEFAULT, version));
+			settings.put(release + " small", withWorldgenVersion(SMALL, version));
+		});
+		return settings;
+	}
+
+	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version) {
+		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), s.outlineDeformation(), s.headlandReach(),
+				s.biomeCellChunks(), s.climateLayout(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
+				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.biomeRules(), version);
 	}
 
 	private static long fingerprint(FiniteWorldSettings settings, long seed) {
