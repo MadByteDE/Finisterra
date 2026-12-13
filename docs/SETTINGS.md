@@ -7,7 +7,7 @@ All settings except wrapping are fixed when the world is created and stored with
 - **World:** island size and shape (roundness, headlands), ocean margin, biome size and variety, climate, inland water and mountains; wrapping and the spawn on a beach.
 - **Biomes:** a single-biome island, biome profiles such as *Frost island* or *Wasteland*, and a switch for every biome, grouped by mod.
 - **Biome weighting:** tier and weight of each biome.
-- **Structures:** which structures the guarantee covers.
+- **Structures:** which structures the guarantee covers. Unlike vanilla, swamp huts also appear in mangrove swamps.
 
 The ocean margin defaults to 12 chunks; with a larger render distance, land on the opposite side can come into view (most distance mods draw far terrain anyway). **Save as config** writes the settings to `config/finisterra.json` for a dedicated server; an existing file is kept as `finisterra.json.bak`.
 

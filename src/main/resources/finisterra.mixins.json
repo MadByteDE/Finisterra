@@ -15,6 +15,7 @@
 		"RandomStateMixin",
 		"RegistryDataLoaderMixin",
 		"ServerGamePacketListenerImplMixin",
+		"StructureAccessor",
 		"StructureCheckMixin",
 		"StructureMixin",
 		"StructurePlacementAccessor",

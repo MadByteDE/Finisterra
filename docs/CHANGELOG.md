@@ -9,6 +9,7 @@
 - **Ice caves (Minecraft 26.4):** required in new worlds, under cold land where possible.
 - **Biome mods using Lithostitched** (e.g. Regions Unexplored): their biomes now appear on the island.
 - **Biome rules from mods and data packs:** biome tags can set the default weight and tier of a biome for new worlds.
+- **Swamp huts in mangrove swamps:** in finite islands they also appear in mangrove swamps, which vanilla leaves without them; small islands often have mangroves but no swamp. Mangrove roots can grow into a hut.
 - **Headlands in the settings screen:** a slider for how far headlands reach out into the sea, so far only in the config file.
 
 ### Changed
@@ -30,7 +31,7 @@
 - Existing worlds: a cave biome of a mod that is bound to a temperature may get its guaranteed spot at another place, under land of its climate.
 - Worlds created before Minecraft 26.4 get ice caves only where vanilla places them; so do biomes of mods installed after a world was created, which keeps the world's layout.
 - Worlds created with a Lithostitched biome mod before this version stay without its biomes, which keeps their layout.
-- Existing worlds: a structure at the coast not generated yet may be left out or appear at another place.
+- Existing worlds: a structure at the coast not generated yet may be left out or appear at another place; swamp huts may appear in mangrove swamps not generated yet.
 
 ## 1.0.1
 

@@ -1,10 +1,13 @@
 package de.madbyte.finisterra.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
+
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.StrongholdRings;
 import de.madbyte.finisterra.worldgen.structure.GuaranteedPlacement;
+import de.madbyte.finisterra.worldgen.structure.MangroveSwampHuts;
 import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
 import de.madbyte.finisterra.worldgen.structure.RockFormations;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeAccess;
@@ -16,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -36,8 +40,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Leaves out the rock formations where they are off or scales their frequency, plans the structure guarantee before vanilla derives its placements, and
- * gives concentric ring sets (strongholds) a single start inside the world, see {@link StrongholdRings}.
+ * Leaves out the rock formations where they are off or scales their frequency, lets swamp huts into mangrove swamps, plans the
+ * structure guarantee before vanilla derives its placements, and gives concentric ring sets (strongholds) a single start inside
+ * the world, see {@link StrongholdRings}.
  */
 @Mixin(ChunkGeneratorStructureState.class)
 abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAccess {
@@ -63,6 +68,15 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 
 	@Unique
 	private @Nullable List<StructureGuaranteePlanner.Outcome> finisterra$outcomes;
+
+	// Before vanilla leaves out the sets without a biome of the world.
+	@Inject(method = "createForNormal", at = @At("HEAD"))
+	private static void finisterra$allowMangroveSwampHuts(CallbackInfoReturnable<ChunkGeneratorStructureState> cir,
+			@Local(argsOnly = true) BiomeSource biomeSource, @Local(argsOnly = true) HolderLookup<StructureSet> structureSets) {
+		if (biomeSource instanceof FiniteBiomeSource) {
+			MangroveSwampHuts.allow(structureSets, biomeSource);
+		}
+	}
 
 	@Override
 	public void finisterra$guaranteeStructures(StructureGuaranteeContext context) {
