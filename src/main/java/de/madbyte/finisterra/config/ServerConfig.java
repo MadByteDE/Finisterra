@@ -26,6 +26,7 @@ public final class ServerConfig {
 	/** Left out of a written file with an automatic cell size, so that it follows the island size until an admin sets it. */
 	private static final String CELL_SIZE = "biome_cell_size_chunks";
 	private static final String BIOMES = "biomes";
+	private static final List<String> EXAMPLE_BIOMES = List.of("minecraft:plains");
 	/** Set when {@link #load} wrote the defaults, until {@link #completeBiomeRules} adds the biomes known only later. */
 	private static volatile boolean writtenThisRun;
 	/** What {@link #load} corrected in the file, for {@code /finisterra info}. */
@@ -38,7 +39,7 @@ public final class ServerConfig {
 		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + ".json");
 	}
 
-	/** A reference with every setting and biome rule at its default; written, never read. */
+	/** A reference with every setting at its default and one biome rule as an example; written, never read. */
 	private static Path referencePath() {
 		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + "-defaults.json");
 	}
@@ -120,11 +121,10 @@ public final class ServerConfig {
 	 * TerraBlender loads its data driven regions only when the server starts, after the file was written.
 	 */
 	public static void completeBiomeRules(Collection<String> biomes) {
-		FiniteWorldSettings defaults = FiniteWorldSettings.DEFAULT.withExplicitRules(biomes);
-		write(referencePath(), defaults);
+		write(referencePath(), FiniteWorldSettings.DEFAULT.withExplicitRules(EXAMPLE_BIOMES));
 		if (writtenThisRun) {
 			writtenThisRun = false;
-			write(path(), defaults);
+			write(path(), FiniteWorldSettings.DEFAULT.withExplicitRules(biomes));
 		}
 	}
 
