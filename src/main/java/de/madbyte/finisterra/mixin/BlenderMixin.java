@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class BlenderMixin {
 	@Inject(method = "of", at = @At("HEAD"), cancellable = true)
 	private static void finisterra$noBlending(@Nullable WorldGenRegion region, CallbackInfoReturnable<Blender> cir) {
+		// As a WorldGenLevel: the region's own getLevel is deprecated.
 		WorldGenLevel level = region;
 		if (level != null && FiniteBiomeSource.settingsOf(level.getLevel().getChunkSource().getGenerator()).isPresent()) {
 			cir.setReturnValue(Blender.empty());

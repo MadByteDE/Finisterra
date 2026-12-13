@@ -81,11 +81,11 @@ final class LithostitchedAdapter {
 					}
 					case "ForcePlacement" -> {
 						Optional<Climate.ParameterPoint> point = climatePoint(component(injector, "parameters"));
-						if (point.isEmpty()) {
+						if (point.isPresent()) {
+							ours(biomes, component(injector, "biome")).ifPresent(biome -> placed.add(Pair.of(point.get(), biome)));
+						} else {
 							leaveOut(entry.getKey(), "it places by density functions");
 						}
-						Optional<Holder<Biome>> biome = ours(biomes, component(injector, "biome"));
-						point.ifPresent(at -> biome.ifPresent(forced -> placed.add(Pair.of(at, forced))));
 					}
 					default -> leaveOut(entry.getKey(), "its type is unknown");
 				}
@@ -111,10 +111,11 @@ final class LithostitchedAdapter {
 		Map<String, Object> injectors = new TreeMap<>();
 		registries.lookup(INJECTORS).ifPresent(lookup -> lookup.listElements()
 				.forEach(injector -> injectors.put(injector.key().identifier().toString(), injector.value())));
-		Object event = Class.forName(EVENT).getField("EVENT").get(null);
+		Class<?> eventType = Class.forName(EVENT);
+		Object event = eventType.getField("EVENT").get(null);
 		Object invoker = event.getClass().getMethod("invoker").invoke(event);
 		BiConsumer<Object, Object> collect = (id, injector) -> injectors.putIfAbsent(id.toString(), injector);
-		for (Method method : Class.forName(EVENT).getMethods()) {
+		for (Method method : eventType.getMethods()) {
 			if (method.getName().equals("addInjectors")) {
 				method.invoke(invoker, registries, collect);
 			}

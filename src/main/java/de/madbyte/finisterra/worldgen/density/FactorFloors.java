@@ -9,6 +9,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
  * docs/agents/island-shape.md.
  */
 public final class FactorFloors {
+	/** The first worldgen version with the floor at sea. */
+	public static final int SEA_SINCE_WORLDGEN_VERSION = 1;
 	private static final float COAST_MIN_FACTOR = 3.0F;
 	private static final float COAST_FULL_BELOW = 0.03F;
 	private static final float COAST_NONE_ABOVE = 0.08F;
@@ -17,8 +19,6 @@ public final class FactorFloors {
 	private static final float PEAK_FULL_FROM = 0.05F;
 	private static final float PEAK_FULL_TO = 0.55F;
 	private static final float PEAK_NONE_ABOVE = 0.6F;
-	/** The first worldgen version with the floor at sea. */
-	public static final int SEA_SINCE_WORLDGEN_VERSION = 1;
 	private static final float SEA_MIN_FACTOR = 8.0F;
 	/** Seawards of the shore's shallows, faded out before the mushroom islets' climb from -1.02 to -1.1. */
 	private static final float SEA_NONE_ABOVE = -0.17F;
@@ -54,7 +54,7 @@ public final class FactorFloors {
 	}
 
 	/** 0 at {@code zero}, 1 at {@code one}, linear beyond both. */
-	private static DensityFunction ramp(DensityFunction input, float zero, float one) {
+	static DensityFunction ramp(DensityFunction input, float zero, float one) {
 		float scale = 1.0F / (one - zero);
 		return DensityFunctions.add(DensityFunctions.constant(-zero * scale), DensityFunctions.mul(DensityFunctions.constant(scale), input));
 	}

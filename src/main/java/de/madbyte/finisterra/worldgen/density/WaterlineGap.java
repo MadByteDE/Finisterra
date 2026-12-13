@@ -29,15 +29,9 @@ public final class WaterlineGap {
 		DensityFunction direction = DensityFunctions.mul(DensityFunctions.constant(1.0F / TURN_BLOCKS), blocksAboveCenter).clamp(-1.0F, 1.0F);
 		DensityFunction fade = DensityFunctions.max(DensityFunctions.constant(0.0F), DensityFunctions.add(DensityFunctions.constant(1.0F),
 				DensityFunctions.mul(DensityFunctions.constant(-1.0F / FADE_BLOCKS), blocksAboveCenter.abs())));
-		DensityFunction outsideSwamps = ramp(erosion, SWAMP_EROSION, SWAMP_FADE_EROSION).clamp(0.0F, 1.0F);
+		DensityFunction outsideSwamps = FactorFloors.ramp(erosion, SWAMP_EROSION, SWAMP_FADE_EROSION).clamp(0.0F, 1.0F);
 		DensityFunction blocks = DensityFunctions.mul(DensityFunctions.constant(PUSH_BLOCKS),
 				DensityFunctions.mul(outsideSwamps, DensityFunctions.mul(direction, fade)));
 		return DensityFunctions.add(offset, DensityFunctions.mul(DensityFunctions.constant(1.0F / 128.0F), blocks));
-	}
-
-	/** 0 at {@code zero}, 1 at {@code one}, linear beyond both. */
-	private static DensityFunction ramp(DensityFunction input, float zero, float one) {
-		float scale = 1.0F / (one - zero);
-		return DensityFunctions.add(DensityFunctions.constant(-zero * scale), DensityFunctions.mul(DensityFunctions.constant(scale), input));
 	}
 }
