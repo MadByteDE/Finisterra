@@ -73,7 +73,7 @@ final class InfoReport {
 	}
 
 	private static Component biomes(BiomeLayout layout, FiniteBiomeSource biomeSource) {
-		Component summary = ServerTexts.translatable(KEY + "biomes", layout.guaranteedCount(), layout.cellCounts().size());
+		Component summary = ServerTexts.translatable(KEY + "biomes", layout.statistics().guaranteed(), layout.cellCounts().size());
 		Component details = ServerTexts.translatable(KEY + "biomes.details", layout.cellSizeBlocks());
 		List<Component> values = new ArrayList<>(List.of(ChatLines.suggesting(ChatLines.withDetails(summary, details), "/finisterra biomes")));
 		if (biomeSource.singleBiome().isPresent()) {
@@ -124,11 +124,12 @@ final class InfoReport {
 	}
 
 	private static List<Component> biomeWarnings(BiomeLayout layout, FiniteBiomeSource biomeSource) {
+		BiomeLayout.Statistics statistics = layout.statistics();
 		List<Component> warnings = new ArrayList<>();
-		if (layout.unplacedCount() > 0) {
-			warnings.add(warning("unplaced", layout.unplacedCount()));
+		if (statistics.unplaced() > 0) {
+			warnings.add(warning("unplaced", statistics.unplaced()));
 		}
-		List<String> requiredWithoutTerrain = layout.unfittingGuarantees().stream()
+		List<String> requiredWithoutTerrain = statistics.unfittingGuarantees().stream()
 				.filter(biome -> biomeSource.settings().ruleFor(biome).tier() == BiomeTier.REQUIRED)
 				.toList();
 		if (!requiredWithoutTerrain.isEmpty()) {

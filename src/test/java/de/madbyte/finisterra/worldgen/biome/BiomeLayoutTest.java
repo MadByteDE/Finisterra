@@ -32,7 +32,7 @@ class BiomeLayoutTest {
 
 		targets.stream().filter(target -> target.tier() == BiomeTier.REQUIRED)
 				.forEach(target -> assertTrue(layout.cellCounts().containsKey(target.biome()), target.biome() + " has no cell"));
-		assertEquals(0, layout.unplacedCount());
+		assertEquals(0, layout.statistics().unplaced());
 	}
 
 	@Test

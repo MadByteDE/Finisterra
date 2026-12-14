@@ -63,20 +63,21 @@ public final class LayoutProvider {
 		long start = System.nanoTime();
 		List<BiomeTarget> cellTargets = targets.get();
 		BiomeLayout layout = BiomeLayout.create(geometry.withCoastSeed(coastSeed), config, cellTargets, caves.get(), terrain, lookup, seed);
+		BiomeLayout.Statistics statistics = layout.statistics();
 		double meanShift = layout.placements().stream().mapToDouble(BiomeLayout.Placement::terrainShift).average().orElse(0.0);
 		Finisterra.LOGGER.info("Biome layout: {} of {} cell biomes guaranteed, cell size {} blocks, mean terrain shift {}, terrain read at {} {}, {} ms",
-				layout.guaranteedCount(), cellTargets.size(), layout.cellSizeBlocks(), String.format(Locale.ROOT, "%.3f", meanShift),
+				statistics.guaranteed(), cellTargets.size(), layout.cellSizeBlocks(), String.format(Locale.ROOT, "%.3f", meanShift),
 				layout.window().x(), layout.window().z(), (System.nanoTime() - start) / 1_000_000);
-		if (layout.temperatureConflicts() > 0) {
-			Finisterra.LOGGER.info("Biome layout: {} cells next to a much warmer or colder one", layout.temperatureConflicts());
+		if (statistics.temperatureConflicts() > 0) {
+			Finisterra.LOGGER.info("Biome layout: {} cells next to a much warmer or colder one", statistics.temperatureConflicts());
 		}
-		if (!layout.unfittingGuarantees().isEmpty()) {
+		if (!statistics.unfittingGuarantees().isEmpty()) {
 			Finisterra.LOGGER.info("Biome layout: guaranteed biomes without a cell, their terrain is too rare on the island: {}",
-					layout.unfittingGuarantees());
+					statistics.unfittingGuarantees());
 		}
 		logCaveSpots(layout.caveSpots());
-		if (layout.unplacedCount() > 0) {
-			Finisterra.LOGGER.warn("The island is too small for every required biome: {} have no cell", layout.unplacedCount());
+		if (statistics.unplaced() > 0) {
+			Finisterra.LOGGER.warn("The island is too small for every required biome: {} have no cell", statistics.unplaced());
 		}
 		return layout;
 	}

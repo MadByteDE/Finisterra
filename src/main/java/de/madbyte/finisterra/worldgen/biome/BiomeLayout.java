@@ -117,8 +117,19 @@ public final class BiomeLayout {
 	 */
 	private final ThreadLocal<LookupCache> lookups = ThreadLocal.withInitial(LookupCache::new);
 
-	/** How well the placement went, for logs and commands. */
-	private record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
+	/**
+	 * How well the placement went, for logs and commands.
+	 *
+	 * @param guaranteed           biomes that got a cell for sure: all required ones plus the standard ones that fit
+	 * @param unplaced             required biomes without a cell because the island is too small
+	 * @param temperatureConflicts cells next to a neighbour more than {@link TemperatureLevels#MAX_STEP} levels away, because
+	 *                             no fitting target was left
+	 * @param unfittingGuarantees  guaranteed biomes without a cell, because no free cell fit their terrain closely enough
+	 * @param surfaceShares        estimated share of the island's surface per biome, biomes without cells of their own included
+	 * @param leftOut              standard biomes the island leaves out for room; the world hands their climate to other biomes
+	 *                             like disabled ones
+	 */
+	public record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
 			Map<String, Double> surfaceShares, Set<String> leftOut) {
 		static Statistics of(IslandBiomes biomes, long requiredCount, int islandCells, BiomePlacer.Assignment assignment) {
 			return new Statistics(biomes.guaranteed().size(), (int) Math.max(0, requiredCount - islandCells), assignment.temperatureConflicts(),
@@ -509,34 +520,8 @@ public final class BiomeLayout {
 		return (int) Math.round(grid.cellSize());
 	}
 
-	/** Biomes that got a cell for sure: all required ones plus the standard ones that fit. */
-	public int guaranteedCount() {
-		return statistics.guaranteed();
-	}
-
-	/** Required biomes without a cell because the island is too small. */
-	public int unplacedCount() {
-		return statistics.unplaced();
-	}
-
-	/** Cells next to a neighbour more than {@link TemperatureLevels#MAX_STEP} levels away, because no fitting target was left. */
-	public int temperatureConflicts() {
-		return statistics.temperatureConflicts();
-	}
-
-	/** Guaranteed biomes without a cell, because no free cell fit their terrain closely enough. */
-	public List<String> unfittingGuarantees() {
-		return statistics.unfittingGuarantees();
-	}
-
-	/** Standard biomes the island leaves out for room; the world hands their climate to other biomes like disabled ones. */
-	public Set<String> leftOutBiomes() {
-		return statistics.leftOut();
-	}
-
-	/** Estimated share of the island's surface per biome, biomes without cells of their own included. */
-	public Map<String, Double> estimatedSurfaceShares() {
-		return statistics.surfaceShares();
+	public Statistics statistics() {
+		return statistics;
 	}
 
 	public List<Placement> placements() {

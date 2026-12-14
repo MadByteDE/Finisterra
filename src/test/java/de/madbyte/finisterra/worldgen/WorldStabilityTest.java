@@ -142,7 +142,7 @@ class WorldStabilityTest {
 		for (BiomeLayout.Placement placement : layout.placements()) {
 			hash = mix(hash, placement.biome(), placement.region(), placement.x(), placement.z(), placement.terrainShift());
 		}
-		for (Map.Entry<String, Double> share : new TreeMap<>(layout.estimatedSurfaceShares()).entrySet()) {
+		for (Map.Entry<String, Double> share : new TreeMap<>(layout.statistics().surfaceShares()).entrySet()) {
 			hash = mix(hash, share.getKey(), share.getValue());
 		}
 		for (CaveSpots.Spot spot : layout.caveSpots().spots()) {

@@ -306,10 +306,10 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** The world's lists for a layout: the biomes it leaves out hand their climate to others, like disabled ones. */
 	private List<Climate.ParameterList<Holder<Biome>>> worldParameters(@Nullable BiomeLayout layout) {
-		if (layout == null || layout.leftOutBiomes().isEmpty()) {
+		if (layout == null || layout.statistics().leftOut().isEmpty()) {
 			return worldParameters.get();
 		}
-		return worldParametersWithout.computeIfAbsent(layout.leftOutBiomes(), leftOut -> withSingleBiome(BiomeParameters.withoutDisabledBiomes(
+		return worldParametersWithout.computeIfAbsent(layout.statistics().leftOut(), leftOut -> withSingleBiome(BiomeParameters.withoutDisabledBiomes(
 				islandParameters.get(), FiniteBiomeSource::idOf, biomeSettings.get().withBiomesDisabled(leftOut), noSubstitutes())));
 	}
 

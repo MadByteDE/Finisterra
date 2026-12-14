@@ -65,7 +65,7 @@ public final class Finisterra {
 			ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.biome_regions.missing", String.join(", ", source.missingBiomeRegions())));
 		}
 		source.layouts().current().ifPresent(layout -> {
-			List<String> missing = layout.unfittingGuarantees().stream()
+			List<String> missing = layout.statistics().unfittingGuarantees().stream()
 					.filter(biome -> source.settings().ruleFor(biome).tier() == BiomeTier.REQUIRED)
 					.toList();
 			if (!missing.isEmpty()) {
