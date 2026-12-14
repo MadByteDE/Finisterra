@@ -41,7 +41,7 @@ public final class WorldWrap {
 	/** Switches wrapping by operator command; false if this is not a finite world. */
 	public static boolean setByOperator(MinecraftServer server, boolean enable) {
 		ServerLevel overworld = server.overworld();
-		Optional<FiniteWorldSettings> settings = FiniteBiomeSource.settingsOf(overworld.getChunkSource().getGenerator());
+		Optional<FiniteWorldSettings> settings = FiniteBiomeSource.of(server).map(FiniteBiomeSource::settings);
 		settings.ifPresent(finite -> {
 			Platform.INSTANCE.setWrapState(overworld, new WrapState(enable));
 			FiniteWorldBorder.apply(overworld, finite, enable);

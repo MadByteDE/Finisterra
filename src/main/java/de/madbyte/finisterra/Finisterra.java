@@ -35,9 +35,9 @@ public final class Finisterra {
 
 	public static void onServerStarted(MinecraftServer server) {
 		ChunkGenerator generator = server.overworld().getChunkSource().getGenerator();
-		FiniteBiomeSource.settingsOf(generator).ifPresent(settings -> {
+		FiniteBiomeSource.of(server).ifPresent(source -> {
+			FiniteWorldSettings settings = source.settings();
 			LOGGER.info("Finite world active: {}", settings);
-			FiniteBiomeSource source = (FiniteBiomeSource) generator.getBiomeSource();
 			ServerConfig.completeBiomeRules(source.biomeIds());
 			if (!source.biomeRegionIds().isEmpty()) {
 				LOGGER.info("Biome regions of mods: {}", source.biomeRegionIds());

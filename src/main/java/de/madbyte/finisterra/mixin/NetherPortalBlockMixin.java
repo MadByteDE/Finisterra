@@ -33,9 +33,7 @@ abstract class NetherPortalBlockMixin {
 		if (currentLevel.dimension() != Level.NETHER) {
 			return original.call(border, x, y, z);
 		}
-		ServerLevel overworld = currentLevel.getServer().overworld();
-		Optional<BiomeLayout> layout = overworld.getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource source
-				? source.layouts().current() : Optional.empty();
+		Optional<BiomeLayout> layout = FiniteBiomeSource.of(currentLevel.getServer()).flatMap(source -> source.layouts().current());
 		if (layout.isEmpty()) {
 			return original.call(border, x, y, z);
 		}

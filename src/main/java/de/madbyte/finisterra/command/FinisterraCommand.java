@@ -6,7 +6,6 @@ import com.mojang.brigadier.context.CommandContext;
 import de.madbyte.finisterra.ChatMessages;
 import de.madbyte.finisterra.ServerTexts;
 import de.madbyte.finisterra.VersionCompat;
-import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.wrap.WorldWrap;
 import de.madbyte.finisterra.wrap.WrapState;
 
@@ -50,12 +49,6 @@ public final class FinisterraCommand {
 		}
 		sendSuccess(context.getSource(), ServerTexts.translatable("commands.finisterra.wrapping." + (enable ? "enabled" : "disabled")), true);
 		return 1;
-	}
-
-	static Optional<FiniteBiomeSource> finiteBiomeSource(CommandSourceStack source) {
-		return source.getServer().overworld().getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource finite
-				? Optional.of(finite)
-				: Optional.empty();
 	}
 
 	static int notFinite(CommandSourceStack source) {

@@ -36,7 +36,7 @@ final class InfoReport {
 	}
 
 	static int send(CommandSourceStack source) {
-		Optional<FiniteBiomeSource> found = FinisterraCommand.finiteBiomeSource(source);
+		Optional<FiniteBiomeSource> found = FiniteBiomeSource.of(source.getServer());
 		if (found.isEmpty()) {
 			return FinisterraCommand.notFinite(source);
 		}

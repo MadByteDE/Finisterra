@@ -50,6 +50,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
@@ -156,6 +157,13 @@ public final class FiniteBiomeSource extends BiomeSource {
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES), settings.worldgenVersion());
 		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, this::biomeAt);
+	}
+
+	/** The biome source of the server's overworld, if it is a finite world. */
+	public static Optional<FiniteBiomeSource> of(MinecraftServer server) {
+		return server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource source
+				? Optional.of(source)
+				: Optional.empty();
 	}
 
 	public static Optional<FiniteWorldSettings> settingsOf(ChunkGenerator generator) {

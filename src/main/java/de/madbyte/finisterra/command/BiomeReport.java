@@ -37,7 +37,7 @@ final class BiomeReport {
 	}
 
 	static int send(CommandSourceStack source) {
-		Optional<FiniteBiomeSource> biomeSource = FinisterraCommand.finiteBiomeSource(source);
+		Optional<FiniteBiomeSource> biomeSource = FiniteBiomeSource.of(source.getServer());
 		Optional<BiomeLayout> layout = biomeSource.flatMap(finite -> finite.layouts().current());
 		if (layout.isEmpty()) {
 			return FinisterraCommand.notFinite(source);

@@ -43,6 +43,6 @@ abstract class ChunksmithWorldEnterMixin {
 
 	@Unique
 	private static Optional<FiniteWorldSettings> finisterra$settings(MinecraftServer server) {
-		return FiniteBiomeSource.settingsOf(server.overworld().getChunkSource().getGenerator());
+		return FiniteBiomeSource.of(server).map(FiniteBiomeSource::settings);
 	}
 }
