@@ -37,11 +37,7 @@ import org.jspecify.annotations.Nullable;
 public final class FiniteNoiseSettings {
 	/** Shifts continentalness towards land, so that the island is mostly land. */
 	private static final float LAND_BIAS = 0.4F;
-	/**
-	 * Raises the continentalness ranges of cave biomes against the land bias, so dripstone caves (vanilla: 0.8 and up) do
-	 * not fill the cave layer. Less than the bias: vanilla's cave shares below land only count land, while the island maps
-	 * vanilla's whole range, ocean values included, onto land.
-	 */
+	/** Raises the continentalness ranges of cave biomes against the land bias, see docs/agents/biome-layout.md. */
 	public static final float CAVE_CONTINENTALNESS_SHIFT = 0.25F;
 
 	private FiniteNoiseSettings() {

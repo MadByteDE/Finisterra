@@ -59,6 +59,33 @@ public final class CaveSpots {
 			}
 			return Math.hypot(dx, dz) <= SPOT_RADIUS * (1.0 + IRREGULARITY * sum / total);
 		}
+
+		/** Whether the spot decides the biome at a block: deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
+		public boolean appliesAt(float depth, int blockY) {
+			boolean bottom = target.bottom();
+			if (bottom && blockY > BOTTOM_TOP_Y) {
+				return false;
+			}
+			return (bottom ? Math.max(depth, BOTTOM_DEPTH) : depth) >= CAVE_DEPTH;
+		}
+
+		/**
+		 * The climate for choosing biomes at a block where the spot {@link #appliesAt}, by {@link ClimateParameter} ordinal,
+		 * changed in place: terrain-shaping parameters shifted, temperature and humidity clamped into the spot's box. Returns
+		 * the depth to choose with: bottom spots lift it to {@link #BOTTOM_DEPTH}, so their biome also forms under low land.
+		 */
+		public float apply(float[] climate, float depth) {
+			for (ClimateParameter parameter : ClimateParameter.values()) {
+				int index = parameter.ordinal();
+				climate[index] = parameter.shapesTerrain() ? climate[index] + shift[index] : box.climate().get(parameter).clamp(climate[index]);
+			}
+			return target.bottom() ? Math.max(depth, BOTTOM_DEPTH) : depth;
+		}
+
+		/** Whether a block lies in the bottom biome of the spot, where aquifers stay dry as in vanilla's deep dark. */
+		public boolean isDryBottom(int blockY) {
+			return target.bottom() && blockY <= BOTTOM_TOP_Y;
+		}
 	}
 
 	private record Sample(double x, double z, int region, float[] climate, boolean inland) {
@@ -172,8 +199,7 @@ public final class CaveSpots {
 	/**
 	 * The inland sample whose climate needs the least shift into one of the cave's boxes and then gives the cave, at least
 	 * two radii from all spots so far; without inland samples any land sample. With {@code temperatureCost} temperature counts
-	 * too, so a cold cave lies under cold land. Vanilla's cave boxes can overlap (on 1.21.1, lush caves take any humid climate), so the lookup
-	 * checks the result.
+	 * too. Cave boxes can overlap, so the lookup checks the result.
 	 */
 	private static Spot bestSpot(CaveTarget cave, List<Sample> samples, List<Spot> spots, BiomeLookup lookup, double[] phases,
 			boolean temperatureCost) {
@@ -222,40 +248,6 @@ public final class CaveSpots {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * The climate for choosing biomes at a block below the surface, by {@link ClimateParameter} ordinal, changed in place:
-	 * terrain-shaping parameters shifted, temperature and humidity clamped into the spot's box. Bottom spots reach up to
-	 * {@link #BOTTOM_TOP_Y} only. Returns the depth to choose with: bottom spots lift it to {@link #BOTTOM_DEPTH}, so
-	 * their biome also forms under low land.
-	 */
-	public static float apply(Spot spot, float[] climate, float depth, int blockY) {
-		if (!appliesAt(spot, depth, blockY)) {
-			return depth;
-		}
-		float spotDepth = spot.target().bottom() ? Math.max(depth, BOTTOM_DEPTH) : depth;
-		for (ClimateParameter parameter : ClimateParameter.values()) {
-			int index = parameter.ordinal();
-			climate[index] = parameter.shapesTerrain()
-					? climate[index] + spot.shift()[index]
-					: spot.box().climate().get(parameter).clamp(climate[index]);
-		}
-		return spotDepth;
-	}
-
-	/** Whether the spot decides the biome at a block: deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
-	public static boolean appliesAt(Spot spot, float depth, int blockY) {
-		boolean bottom = spot.target().bottom();
-		if (bottom && blockY > BOTTOM_TOP_Y) {
-			return false;
-		}
-		return (bottom ? Math.max(depth, BOTTOM_DEPTH) : depth) >= CAVE_DEPTH;
-	}
-
-	/** Whether a block lies in the bottom biome of a spot, where aquifers stay dry as in vanilla's deep dark. */
-	public static boolean isDryBottom(Spot spot, int blockY) {
-		return spot.target().bottom() && blockY <= BOTTOM_TOP_Y;
 	}
 
 	public List<Spot> spots() {

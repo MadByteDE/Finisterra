@@ -59,7 +59,7 @@ public record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts
 		public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {
 			float value = input.sampleValue(context, blockX, blockY, blockZ);
 			CaveSpots.Spot spot = spots.spotAt(blockX, blockZ);
-			return spot != null && CaveSpots.isDryBottom(spot, blockY) ? Math.max(value, EXCLUDED) : value;
+			return spot != null && spot.isDryBottom(blockY) ? Math.max(value, EXCLUDED) : value;
 		}
 
 		/** The spot once per column; the volume's own index, as the buffer layout differs between versions. */
@@ -74,7 +74,7 @@ public record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts
 				for (int z = 0; z < volume.sizeZ(); z++) {
 					CaveSpots.Spot spot = spots.spotAt(blockX, volume.blockZ(z));
 					for (int y = 0; y < volume.sizeY(); y++) {
-						if (spot != null && CaveSpots.isDryBottom(spot, volume.blockY(y))) {
+						if (spot != null && spot.isDryBottom(volume.blockY(y))) {
 							int index = volume.indexUnchecked(x, y, z);
 							outputBuffer.set(index, Math.max(outputBuffer.get(index), EXCLUDED));
 						}

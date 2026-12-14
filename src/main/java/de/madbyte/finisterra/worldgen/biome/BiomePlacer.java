@@ -386,8 +386,7 @@ final class BiomePlacer {
 	 */
 	private boolean placeGuaranteed(CellTarget[] assigned, BiomeTarget target) {
 		List<Integer> free = IntStream.range(0, cells.size()).filter(cell -> assigned[cell] == null).boxed().toList();
-		List<Option<Integer>> options = options(free, cell -> fitBesideNeighbours(target, cell, assigned), cell -> cheapestFit(target, cell, 0,
-				TemperatureLevels.COUNT - 1));
+		List<Option<Integer>> options = options(free, cell -> fitBesideNeighbours(target, cell, assigned), cell -> fitAtAnyLevel(target, cell));
 		if (options.isEmpty()) {
 			return false;
 		}
@@ -449,8 +448,7 @@ final class BiomePlacer {
 	}
 
 	private void fill(CellTarget[] assigned, List<BiomeTarget> targets, int cell, double[] desiredSamples) {
-		List<Option<BiomeTarget>> options = options(targets, target -> fitBesideNeighbours(target, cell, assigned),
-				target -> cheapestFit(target, cell, 0, TemperatureLevels.COUNT - 1));
+		List<Option<BiomeTarget>> options = options(targets, target -> fitBesideNeighbours(target, cell, assigned), target -> fitAtAnyLevel(target, cell));
 		List<Option<BiomeTarget>> fitting = options.stream()
 				.filter(option -> option.fit().terrainCost() <= maxTerrainCost(option.key()))
 				.toList();
@@ -542,6 +540,10 @@ final class BiomePlacer {
 			}
 		}
 		return cheapestFit(target, cell, lowest, highest);
+	}
+
+	private Fit fitAtAnyLevel(BiomeTarget target, int cell) {
+		return cheapestFit(target, cell, 0, TemperatureLevels.COUNT - 1);
 	}
 
 	private Fit cheapestFit(BiomeTarget target, int cell, int lowestLevel, int highestLevel) {

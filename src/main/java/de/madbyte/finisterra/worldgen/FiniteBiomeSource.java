@@ -267,7 +267,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 
 	private Optional<Holder<Biome>> holderOf(String id) {
-		return BiomeParameters.entries(regionParameters()).map(entry -> entry.getSecond()).filter(holder -> idOf(holder).equals(id)).findFirst();
+		return BiomeParameters.entries(regionParameters()).map(Pair::getSecond).filter(holder -> idOf(holder).equals(id)).findFirst();
 	}
 
 	private Optional<Holder<Biome>> resolveSingleBiome() {
@@ -323,7 +323,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private Set<String> linearBiomes() {
 		Set<String> linear = new HashSet<>(BiomeParameters.LINEAR_BIOMES);
 		BiomeParameters.entries(regionParameters())
-				.map(entry -> entry.getSecond())
+				.map(Pair::getSecond)
 				.filter(biome -> biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER))
 				.forEach(biome -> linear.add(idOf(biome)));
 		return linear;
@@ -434,7 +434,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return BiomeParameters.entries(worldParameters.get()).map(entry -> entry.getSecond()).filter(biome -> !placeholders.contains(idOf(biome))).distinct();
+		return BiomeParameters.entries(worldParameters.get()).map(Pair::getSecond).filter(biome -> !placeholders.contains(idOf(biome))).distinct();
 	}
 
 	//? if >=26.1 {
@@ -504,8 +504,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 		CaveSpots.Spot spot = layout.caveSpots().spotAt(blockX, blockZ);
 		int blockY = QuartPos.toBlock(quartY);
 		// A cave spot keeps the region of its biome, which can differ from the land above.
-		if (spot != null && CaveSpots.appliesAt(spot, depth, blockY)) {
-			depth = CaveSpots.apply(spot, climate, depth, blockY);
+		if (spot != null && spot.appliesAt(depth, blockY)) {
+			depth = spot.apply(climate, depth);
 			region = spot.box().region();
 		}
 		return new LookupClimate(region, climate, depth);
