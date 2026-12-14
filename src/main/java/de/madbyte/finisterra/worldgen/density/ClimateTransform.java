@@ -33,7 +33,7 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 			}
 			case INLAND -> value -> layout.climate(parameter, value, cell);
 			case RISE -> {
-				float weight = (float) shape.riseWeight(shape.coastPosition(blockX, blockZ));
+				float weight = (float) shape.riseWeight(cell.coastPosition());
 				yield value -> weight;
 			}
 		};
@@ -42,12 +42,12 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 	private ValueFunction profile(int blockX, int blockZ, BiomeLayout.CellLookup cell, IslandShape shape) {
 		return switch (parameter) {
 			case CONTINENTALNESS -> {
-				double position = shape.coastPosition(blockX, blockZ);
+				double position = cell.coastPosition();
 				double islet = shape.isletDepth(blockX, blockZ);
 				yield value -> shape.continentalness(layout.climate(parameter, value, cell), position, islet);
 			}
 			case EROSION -> {
-				double position = shape.coastPosition(blockX, blockZ);
+				double position = cell.coastPosition();
 				yield shape.isClearOfCoast(position)
 						? value -> layout.climate(parameter, value, cell)
 						: value -> shape.erosion(layout.climate(parameter, value, cell), position);

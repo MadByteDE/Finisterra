@@ -218,8 +218,8 @@ public final class IslandShape {
 	 * The continentalness that biomes are chosen with: ocean biomes from {@link #SEA_BIOME_BLOCKS} off the shoreline on.
 	 * The terrain's continentalness there still lies in vanilla's coast range, which would give land biomes over water.
 	 */
-	public float biomeContinentalness(float continentalness, int blockX, int blockZ) {
-		if (continentalness <= SEA_BIOME_CONTINENTALNESS || coastPosition(blockX, blockZ) > SHORE_POSITION - SEA_BIOME_BLOCKS / COAST_BLOCKS) {
+	public float biomeContinentalness(float continentalness, double coastPosition) {
+		if (continentalness <= SEA_BIOME_CONTINENTALNESS || coastPosition > SHORE_POSITION - SEA_BIOME_BLOCKS / COAST_BLOCKS) {
 			return continentalness;
 		}
 		return SEA_BIOME_CONTINENTALNESS;

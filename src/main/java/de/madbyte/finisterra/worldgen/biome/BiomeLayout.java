@@ -51,9 +51,11 @@ public final class BiomeLayout {
 	 * @param oceanU      position in the ocean field, displaced so that its contours meander
 	 * @param continentalnessRaise how much a large depression inland is raised, see {@link InlandDepressions}
 	 * @param valleyStretch        how much the weirdness is stretched away from 0, see {@link ValleyNarrowing}
+	 * @param coastPosition        {@link IslandShape#coastPosition(int, int)} of the block column, which terrain and biomes read
+	 *                             many times per column
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,
-			double seamFactor, float continentalnessRaise, float valleyStretch) {
+			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition) {
 	}
 
 	private static final int MIN_CELL_SIZE_BLOCKS = 64;
@@ -386,12 +388,13 @@ public final class BiomeLayout {
 		double oceanWarp = OCEAN_WARP_SHARE * grid.cellSize();
 		double oceanU = oceanShare > 0.0 ? at.u() + oceanWarp * signed(warps.oceanX(), at.u(), at.v()) : 0.0;
 		double oceanV = oceanShare > 0.0 ? at.v() + oceanWarp * signed(warps.oceanZ(), at.u(), at.v()) : 0.0;
+		double coastPosition = shape.coastPosition(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
 		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
 		if (!at.inside()) {
-			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F);
+			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition);
 		}
 		return new CellLookup(nearest.first(), climateCell, terrainStrength(nearest), oceanShare, oceanU, oceanV, seamFactor(at),
-				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()));
+				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()), coastPosition);
 	}
 
 	private Position wrap(double x, double z) {

@@ -504,7 +504,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 			climate[parameter.ordinal()] += layout.biomeShiftCorrection(parameter, cell);
 		}
 		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
-		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], blockX, blockZ);
+		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], cell.coastPosition());
 		float depth = Climate.unquantizeCoord(point.depth());
 		int region = layout.region(cell);
 		CaveSpots.Spot spot = layout.caveSpots().spotAt(blockX, blockZ);
