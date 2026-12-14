@@ -81,6 +81,15 @@ public final class StructureGuaranteePlanner {
 	 * @param removed       vanilla attempts dropped to stay within the limit of the world size
 	 */
 	public record Outcome(String structureSet, boolean possible, int vanillaStarts, int added, boolean satisfied, int removed) {
+		/** A set none of whose structures can start in the world, as none of their biomes is enabled. */
+		static Outcome impossible(String structureSet) {
+			return new Outcome(structureSet, false, 0, 0, false, 0);
+		}
+
+		void log() {
+			Finisterra.LOGGER.info("Structure guarantee for {}: {}, {} vanilla attempts, {} added, {} removed{}", structureSet,
+					possible ? "guaranteed" : "none of its biomes enabled", vanillaStarts, added, removed, possible && !satisfied ? ", no spot found" : "");
+		}
 	}
 
 	/**
@@ -147,7 +156,7 @@ public final class StructureGuaranteePlanner {
 				continue;
 			}
 			if (set.value().structures().stream().noneMatch(entry -> canGenerateHere(entry.structure().value()))) {
-				outcomes.add(new Outcome(id, false, 0, 0, false, 0));
+				outcomes.add(Outcome.impossible(id));
 				continue;
 			}
 			PlannedSet planned = planSet(set.value(), id, placement, underLand.contains(key), limited.contains(key));
@@ -164,8 +173,8 @@ public final class StructureGuaranteePlanner {
 		// Vanilla leaves out the sets without a possible biome before they get here.
 		Set<ResourceKey<StructureSet>> possibleKeys = new HashSet<>();
 		possibleSets.forEach(set -> set.unwrapKey().ifPresent(possibleKeys::add));
-		guaranteed.stream().filter(key -> !possibleKeys.contains(key))
-				.forEach(key -> outcomes.add(new Outcome(key.identifier().toString(), false, 0, 0, false, 0)));
+		guaranteed.stream().filter(key -> !possibleKeys.contains(key)).forEach(key -> outcomes.add(Outcome.impossible(key.identifier().toString())));
+		outcomes.forEach(Outcome::log);
 		return new Plan(List.copyOf(result), replacements, outcomes);
 	}
 
@@ -289,7 +298,7 @@ public final class StructureGuaranteePlanner {
 	 * structures): a quick filter that can miss starts near biome borders.
 	 */
 	private boolean hasBiomeInColumn(Spot spot, Set<Holder<Biome>> wanted) {
-		return hasBiomeInColumn(spot.chunkX() * 16 + 8, spot.chunkZ() * 16 + 8, wanted) || hasBiomeInColumn(spot.chunkX() * 16, spot.chunkZ() * 16, wanted);
+		return hasBiomeInColumn(spot.centerX(), spot.centerZ(), wanted) || hasBiomeInColumn(spot.cornerX(), spot.cornerZ(), wanted);
 	}
 
 	/** Structures may start below the surface, so a few heights are sampled besides the surface. */
@@ -321,7 +330,7 @@ public final class StructureGuaranteePlanner {
 		if (sampleSurfaces == null) {
 			List<int[]> columns = samples().stream()
 					.map(Candidate::spot)
-					.flatMap(spot -> Stream.of(new int[] {spot.chunkX() * 16 + 8, spot.chunkZ() * 16 + 8}, new int[] {spot.chunkX() * 16, spot.chunkZ() * 16}))
+					.flatMap(spot -> Stream.of(new int[] {spot.centerX(), spot.centerZ()}, new int[] {spot.cornerX(), spot.cornerZ()}))
 					.toList();
 			List<Integer> heights = Parallel.map(columns, column -> surfaceHeight(column[0], column[1]));
 			sampleSurfaces = new HashMap<>();
@@ -394,12 +403,12 @@ public final class StructureGuaranteePlanner {
 
 	/** On the land side of the shoreline; bays can still reach in there. Without a layout every spot counts. */
 	private boolean isUnderLand(Spot spot) {
-		return layout.map(cells -> cells.shape().shoreSeaShare(spot.chunkX() * 16 + 8, spot.chunkZ() * 16 + 8) <= 0.0).orElse(true);
+		return layout.map(cells -> cells.shape().shoreSeaShare(spot.centerX(), spot.centerZ()) <= 0.0).orElse(true);
 	}
 
 	private boolean isOnTheIsland(Spot spot) {
 		return spot.chunkX() >= minChunk && spot.chunkX() <= maxChunk && spot.chunkZ() >= minChunk && spot.chunkZ() <= maxChunk
-				&& SeamFilter.allowsStructureStart(settings, spot.chunkX() * 16 + 8, spot.chunkZ() * 16 + 8);
+				&& SeamFilter.allowsStructureStart(settings, spot.centerX(), spot.centerZ());
 	}
 
 	/** Guaranteed sets in the order of the possible sets, except that sets others keep away from come first (villages before outposts). */

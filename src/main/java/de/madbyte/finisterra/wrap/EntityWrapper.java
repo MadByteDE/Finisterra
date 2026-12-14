@@ -138,12 +138,13 @@ final class EntityWrapper {
 	private static void holdBack(ServerLevel level, Entity entity, WorldBounds bounds) {
 		double x = bounds.clampInside(entity.getX(), HOLD_BACK_DISTANCE);
 		double z = bounds.clampInside(entity.getZ(), HOLD_BACK_DISTANCE);
-		if (!fits(level, entity, new Vec3(x - entity.getX(), 0.0, z - entity.getZ()))) {
+		Vec3 offset = new Vec3(x - entity.getX(), 0.0, z - entity.getZ());
+		if (!fits(level, entity, offset)) {
 			return;
 		}
 		Vec3 velocity = entity.getDeltaMovement();
 		entity.setDeltaMovement(x == entity.getX() ? velocity.x : 0.0, velocity.y, z == entity.getZ() ? velocity.z : 0.0);
-		shift(level, entity, new Vec3(x - entity.getX(), 0.0, z - entity.getZ()), false);
+		shift(level, entity, offset, false);
 	}
 
 	/**

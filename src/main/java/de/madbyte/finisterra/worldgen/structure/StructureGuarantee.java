@@ -22,6 +22,24 @@ public final class StructureGuarantee {
 			return new Spot(Math.floorDiv((int) Math.floor(x), 16), Math.floorDiv((int) Math.floor(z), 16));
 		}
 
+		/** Block coordinates of the chunk's center. */
+		int centerX() {
+			return chunkX * 16 + 8;
+		}
+
+		int centerZ() {
+			return chunkZ * 16 + 8;
+		}
+
+		/** Block coordinates of the chunk's corner, where jigsaw structures check their biome. */
+		int cornerX() {
+			return chunkX * 16;
+		}
+
+		int cornerZ() {
+			return chunkZ * 16;
+		}
+
 		long distanceSquared(Spot other) {
 			long dx = chunkX - other.chunkX;
 			long dz = chunkZ - other.chunkZ;

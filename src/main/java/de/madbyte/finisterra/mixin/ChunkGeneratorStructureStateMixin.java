@@ -2,7 +2,6 @@ package de.madbyte.finisterra.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 
-import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.StrongholdRings;
@@ -106,9 +105,6 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 		possibleStructureSets = plan.structureSets();
 		finisterra$replacedSets = plan.replacements();
 		finisterra$outcomes = plan.outcomes();
-		plan.outcomes().forEach(outcome -> Finisterra.LOGGER.info("Structure guarantee for {}: {}, {} vanilla attempts, {} added, {} removed{}",
-				outcome.structureSet(), outcome.possible() ? "guaranteed" : "none of its biomes enabled", outcome.vanillaStarts(), outcome.added(),
-				outcome.removed(), outcome.possible() && !outcome.satisfied() ? ", no spot found" : ""));
 	}
 
 	@Inject(method = "generateRingPositions", at = @At("HEAD"), cancellable = true)
