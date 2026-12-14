@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 ### Added
 
 - **Your own defaults:** **Save as default** in the settings screen (formerly *Save as config*) stores your settings, and every new finite world starts with them, in singleplayer too. If you saved a config before, new worlds now start with it.
+- **Reference file:** `config/finisterra-defaults.json` lists every setting at its default, to copy from.
 
 ### Fixed
 
