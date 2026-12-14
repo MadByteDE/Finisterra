@@ -20,6 +20,7 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **ModernFix** | Works from Finisterra 1.0.1. Before, `/locate` could miss guaranteed structures; set `mixin.perf.cache_strongholds=false` in `config/modernfix-mixins.properties`. |
 | **Map, minimap and locator mods** (e.g. Nature's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
 | **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). |
+| **Structure mods that replace a vanilla structure** with a set of their own (e.g. Dungeons and Taverns' Woodland Mansion and Ocean Monument Replacement) | Work, but the replacement is only guaranteed if a data pack adds its set (see below). Such mods leave an empty placeholder in the vanilla set; up to Finisterra 1.2.0, the guarantee placed that placeholder, so `/locate` found the structure where nothing was built. |
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
 | **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |
 | **Chunk pre-generators** ([Chunksmith](https://modrinth.com/mod/chunksmith), Chunky, …) | Work; Chunksmith is recommended for singleplayer. See [Pre-generating the world](#pre-generating-the-world). |
@@ -53,6 +54,8 @@ Do not use `/chunky worldborder`: on 26.x with wrapping on, Finisterra keeps a s
     ]
   }
   ```
+
+  To replace a vanilla structure, put the new one into the vanilla structure set: it is then guaranteed as before. A set that only holds an empty placeholder (a single jigsaw block) counts as not generated.
 
   Players can still leave a set out of the guarantee in the settings. Sets with a large spacing, such as ocean monuments, can also go into `#finisterra:limited_by_world_size` (at most one per 64 chunks of world size).
 - **Entities that must not wrap:** entities that a mod positions itself every tick (e.g. contraptions) belong in the entity type tag `#finisterra:no_wrap`.

@@ -36,8 +36,11 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
@@ -351,16 +354,19 @@ public final class StructureGuaranteePlanner {
 			}
 			try {
 				//? if >26.3 {
-				boolean valid = structure.generate(entry.structure(), Level.OVERWORLD, context.registryAccess(), context.chunkGenerator(), biomeSource,
-						climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, context.heightAccessor(),
-						structure.biomes()::contains) != null;
+				StructureStart start = structure.generate(entry.structure(), Level.OVERWORLD, context.registryAccess(), context.chunkGenerator(),
+						biomeSource, climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, context.heightAccessor(),
+						structure.biomes()::contains);
+				boolean valid = start != null && !isPlaceholder(start);
 				//?} else if >=26.1 {
-				/*boolean valid = structure.generate(entry.structure(), Level.OVERWORLD, context.registryAccess(), context.chunkGenerator(), biomeSource,
-						climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, 0, context.heightAccessor(),
-						structure.biomes()::contains).isValid();
+				/*StructureStart start = structure.generate(entry.structure(), Level.OVERWORLD, context.registryAccess(), context.chunkGenerator(),
+						biomeSource, climateSampler, randomState, context.structureTemplateManager(), state.getLevelSeed(), chunk, 0,
+						context.heightAccessor(), structure.biomes()::contains);
+				boolean valid = start.isValid() && !isPlaceholder(start);
 				*///?} else {
-				/*boolean valid = structure.generate(context.registryAccess(), context.chunkGenerator(), biomeSource, randomState,
-						context.structureTemplateManager(), state.getLevelSeed(), chunk, 0, context.heightAccessor(), structure.biomes()::contains).isValid();
+				/*StructureStart start = structure.generate(context.registryAccess(), context.chunkGenerator(), biomeSource, randomState,
+						context.structureTemplateManager(), state.getLevelSeed(), chunk, 0, context.heightAccessor(), structure.biomes()::contains);
+				boolean valid = start.isValid() && !isPlaceholder(start);
 				*///?}
 				if (valid) {
 					return true;
@@ -370,6 +376,16 @@ public final class StructureGuaranteePlanner {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * A single jigsaw block: how data packs remove a structure (an empty jigsaw piece in its place), which then exists
+	 * without any building. Other structures can be that small (buried treasure).
+	 */
+	private static boolean isPlaceholder(StructureStart start) {
+		BoundingBox box = start.getBoundingBox();
+		return box.getXSpan() <= 1 && box.getYSpan() <= 1 && box.getZSpan() <= 1
+				&& start.getPieces().stream().allMatch(piece -> piece instanceof PoolElementStructurePiece);
 	}
 
 	private boolean canGenerateHere(Structure structure) {
