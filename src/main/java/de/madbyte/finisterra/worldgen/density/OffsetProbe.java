@@ -1,6 +1,5 @@
 package de.madbyte.finisterra.worldgen.density;
 
-import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.SurfaceHeight;
 
@@ -37,7 +36,7 @@ public final class OffsetProbe {
 		}
 		DensityFunction jaggedness = find(finalDensity, DensityKeys.JAGGEDNESS);
 		DensityFunction surface = jaggedness == null ? offset : DensityFunctions.add(offset, jaggedness);
-		return VersionCompat.rewriteReferences(surface, OffsetProbe::input);
+		return DensityCompat.rewriteReferences(surface, OffsetProbe::input);
 	}
 
 	public static SurfaceHeight height(BlockSampler probe) {
@@ -62,7 +61,7 @@ public final class OffsetProbe {
 	/** The first reference with one of the keys; the search does not look inside it or any later reference. */
 	private static @Nullable DensityFunction find(DensityFunction function, Set<ResourceKey<DensityFunction>> keys) {
 		DensityFunction[] found = new DensityFunction[1];
-		VersionCompat.rewriteReferences(function, reference -> {
+		DensityCompat.rewriteReferences(function, reference -> {
 			if (found[0] == null && DensityKeys.isOneOf(reference, keys)) {
 				found[0] = reference;
 			}

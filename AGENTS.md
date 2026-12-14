@@ -48,7 +48,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 ## Modules
 
-- One source tree `src/` for all Minecraft versions and loaders, built with Stonecutter (projects `26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`). `src/` holds 26.4; 1.21.1-only code goes into the package `legacy`, small API differences into `VersionCompat`, inline Stonecutter blocks only where nothing else works. Plan the code so that all versions fit from the start (no 26.x-only shortcuts that 1.21.1 cannot follow). The previous version stays a full target until about two to three weeks after the newest one is released (`docs/agents/version-updates.md`).
+- One source tree `src/` for all Minecraft versions and loaders, built with Stonecutter (projects `26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`). `src/` holds 26.4; 1.21.1-only code goes into the package `legacy`, small API differences into `VersionCompat` (density functions: `worldgen/density/DensityCompat`), inline Stonecutter blocks only where nothing else works. Plan the code so that all versions fit from the start (no 26.x-only shortcuts that 1.21.1 cannot follow). The previous version stays a full target until about two to three weeks after the newest one is released (`docs/agents/version-updates.md`).
 - Everything outside the loader packages (`fabric`, `neoforge`) works against plain Minecraft, no Fabric or NeoForge API; all JUnit tests (they run in the Fabric projects). No access widener/transformer.
 - The newest Minecraft version gets all features, 1.21.1 selected ones; options a version lacks are greyed out with a hint, not hidden.
 

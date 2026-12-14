@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
  * depth. Spots of bottom biomes (see {@link CaveSpots}) change only the climate biomes are chosen with, so they are
  * excluded here as well. 26.x only; 1.21.1 decides this inside its aquifer. Runtime-only like {@link ClimateFunction}.
  */
-public record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, VanillaTerrain terrain) implements DensityFunction {
+record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, VanillaTerrain terrain) implements DensityFunction {
 	/** Any positive value excludes the aquifer. */
 	private static final float EXCLUDED = 1.0F;
 

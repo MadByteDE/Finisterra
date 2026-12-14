@@ -18,8 +18,8 @@ The previous version stays a full target in the source tree (all features, built
 ## Silent spots
 
 - **Positional record constructors and patterns.** A new component breaks the build; two components of the same type that swap places do not. `VanillaRecordsTest` pins the component names of these records and fails on any change; check every use before updating its list:
-  - `VersionCompat.withRewrittenFunctions`: `NoiseRouter`, `NoiseGeneratorSettings`, `Aquifer.Config`, `SpawnTargetPoint`;
-  - record patterns in `VersionCompat`: `RangeChoiceFunction` (two floats, two functions), `BinaryFunction`, `CacheFunction`;
+  - `DensityCompat.withRewrittenFunctions`: `NoiseRouter`, `NoiseGeneratorSettings`, `Aquifer.Config`, `SpawnTargetPoint`;
+  - record patterns in `DensityCompat`: `RangeChoiceFunction` (two floats, two functions), `BinaryFunction`, `CacheFunction`;
   - `BiomeParameters`: `Climate.ParameterPoint` (seven parameters of one type);
   - `StructureGuaranteePlanner`: `StructureSet`;
   - `WindowSampler`, `FiniteBiomeSource`: `DensityVolume`.
@@ -29,7 +29,7 @@ The previous version stays a full target in the source tree (all features, built
 - **Mixin method lists and injection targets:** `require` counts the matches of all methods of an injector together. `NoiseBasedChunkGeneratorMixin` therefore sets `require` to the number of `settings` reads in its methods (count them with `javap -c` on the new class), so a method that drops its read fails at load. A new method that reads the field is not caught: check that the list still covers every read that depends on density functions, and that the random state is still built from `generatorSettings()` (`ChunkMapMixin`).
 - **Vanilla biomes:** a new biome needs a default rule and kind (`DefaultBiomeRules`, `BiomeKind`), a place in the profiles, translations, and a decision whether it is required. Worlds of the previous version have no rule for it; see "Biomes added after a world was created" below. A removed or renamed biome leaves a rule for a missing id.
 - **Vanilla's climate parameter list and lookup:** changed ranges of existing biomes (26.4: dripstone and sulfur caves lost humidity 0.7–1) or a changed `Climate.Parameter` distance (26.4: the maximum became exclusive) move cave spots, substitutes and biome borders of existing worlds. `WorldStabilityTest` reads vanilla's list and catches the layout part; `ClimateRange` copies the distance in pure logic and should follow vanilla's.
-- **Wrapper types around vanilla's terrain** (26.4: `interpolated` became `upscale`): passes that look through wrappers (`VersionCompat.withoutWrappers`) or expect a function at a fixed depth find nothing when vanilla adds or swaps one.
+- **Wrapper types around vanilla's terrain** (26.4: `interpolated` became `upscale`): passes that look through wrappers (`DensityCompat.withoutWrappers`) or expect a function at a fixed depth find nothing when vanilla adds or swaps one.
 - **Structure sets:** `#finisterra:guaranteed` lists the vanilla sets by id; a new set needs a decision, a renamed one fails the tag (use `"required": false` for sets a version lacks). Placement classes are read in `StructurePlacementAccessor` and `VersionCompat.locateOffset`.
 - **Data formats:** `data/finisterra/worldgen/world_preset/finite_island.json`, the tags, and the codecs of vanilla types inside `FiniteBiomeSource.CODEC`; a data pack format change may need new fields or paths.
 - **Client screens:** `CreateWorldScreenMixin` and `WorldCreationUiStateMixin` use internals of world creation that change often; check "Customize", "Re-Create" and the preset button by hand.

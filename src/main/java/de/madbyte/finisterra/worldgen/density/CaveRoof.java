@@ -1,7 +1,6 @@
 package de.madbyte.finisterra.worldgen.density;
 
 import de.madbyte.finisterra.Finisterra;
-import de.madbyte.finisterra.VersionCompat;
 
 import java.util.List;
 
@@ -51,16 +50,16 @@ public final class CaveRoof {
 		Entrances entrances = new Entrances(depth);
 		DensityFunction roof = roof(depth);
 		boolean[] found = new boolean[1];
-		DensityFunction rewritten = VersionCompat.rewriteRangeChoices(target, choice -> {
+		DensityFunction rewritten = DensityCompat.rewriteRangeChoices(target, choice -> {
 			if (!isCaveChoice(choice)) {
 				return null;
 			}
 			found[0] = true;
 			DensityFunction roofed = DensityFunctions.min(choice.input(), roof);
 			// In the cave branch sloped_cheese only drives the top slide.
-			DensityFunction caves = VersionCompat.rewriteReferences(choice.whenOutOfRange(),
-					reference -> DensityKeys.isOneOf(reference, DensityKeys.SLOPED_CHEESE) ? roofed : VersionCompat.keepRegistryReference(reference));
-			return new VersionCompat.RangeChoice(roofed, choice.minInclusive(), choice.maxExclusive(), entrances.narrowIn(choice.whenInRange()),
+			DensityFunction caves = DensityCompat.rewriteReferences(choice.whenOutOfRange(),
+					reference -> DensityKeys.isOneOf(reference, DensityKeys.SLOPED_CHEESE) ? roofed : DensityCompat.keepRegistryReference(reference));
+			return new DensityCompat.RangeChoice(roofed, choice.minInclusive(), choice.maxExclusive(), entrances.narrowIn(choice.whenInRange()),
 					entrances.narrowIn(caves)).create();
 		});
 		if (!found[0]) {
@@ -77,7 +76,7 @@ public final class CaveRoof {
 				DensityFunctions.mul(DensityFunctions.constant(128.0F * perBlock), depth));
 	}
 
-	private static boolean isCaveChoice(VersionCompat.RangeChoice choice) {
+	private static boolean isCaveChoice(DensityCompat.RangeChoice choice) {
 		return choice.maxExclusive() == THRESHOLD && choice.minInclusive() < -1000.0F
 				&& choice.input() instanceof DensityFunctions.HolderHolder reference && DensityKeys.isOneOf(reference, DensityKeys.SLOPED_CHEESE);
 	}
@@ -95,17 +94,17 @@ public final class CaveRoof {
 		}
 
 		DensityFunction narrowIn(DensityFunction branch) {
-			return VersionCompat.rewriteReferences(branch, reference -> reference.function().is(DensityKeys.ENTRANCES) ? narrowed(reference)
-					: VersionCompat.keepRegistryReference(reference));
+			return DensityCompat.rewriteReferences(branch, reference -> reference.function().is(DensityKeys.ENTRANCES) ? narrowed(reference)
+					: DensityCompat.keepRegistryReference(reference));
 		}
 
 		private DensityFunction narrowed(DensityFunctions.HolderHolder reference) {
 			if (narrowed == null) {
-				List<DensityFunction> min = VersionCompat.minArguments(reference.function().value());
+				List<DensityFunction> min = DensityCompat.minArguments(reference.function().value());
 				if (min == null) {
 					Finisterra.LOGGER.warn("The cave entrances are no vanilla min; they keep their vanilla shape near the surface");
 				}
-				narrowed = min == null ? reference : VersionCompat.cache(narrowed(min.get(0), min.get(1)));
+				narrowed = min == null ? reference : DensityCompat.cache(narrowed(min.get(0), min.get(1)));
 			}
 			return narrowed;
 		}

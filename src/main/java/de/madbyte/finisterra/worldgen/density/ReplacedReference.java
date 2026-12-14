@@ -12,10 +12,10 @@ import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
  * by function for every chunk; without it, the hash walks the replaced functions down to their vanilla splines. 26.x
  * only. Runtime-only like {@link ClimateFunction}.
  */
-public final class ReplacedReference implements DensityFunction {
+final class ReplacedReference implements DensityFunction {
 	private final DensityFunction input;
 
-	public ReplacedReference(DensityFunction input) {
+	ReplacedReference(DensityFunction input) {
 		this.input = input;
 	}
 

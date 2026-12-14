@@ -1,12 +1,12 @@
 package de.madbyte.finisterra.worldgen;
 
-import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CaveRoof;
 import de.madbyte.finisterra.worldgen.density.FactorFloors;
+import de.madbyte.finisterra.worldgen.density.DensityCompat;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
@@ -77,11 +77,11 @@ public final class FiniteNoiseSettings {
 			return seaFloor ? FactorFloors.sea(withCoastFloor, rule.rewrite(continents)) : withCoastFloor;
 		});
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
-		return VersionCompat.withRewrittenFunctions(vanilla, rule::rewrite,
+		return DensityCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
 				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain),
 				finalDensity -> CaveRoof.apply(finalDensity, router.depth()),
-				exclusion -> VersionCompat.withDryCaveSpots(exclusion, layouts, terrain));
+				exclusion -> DensityCompat.withDryCaveSpots(exclusion, layouts, terrain));
 	}
 
 	/** Over the land rise between its shoreline and inland values; elsewhere as the rule for the whole router has it. */
@@ -91,7 +91,7 @@ public final class FiniteNoiseSettings {
 			DensityFunction atShoreline = atShore.apply(shore.rewrite(body));
 			DensityFunction atInland = inland.rewrite(body);
 			DensityFunction overRise = DensityFunctions.lerp(rise, atShoreline, atInland);
-			return VersionCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, rule.rewrite(body)));
+			return DensityCompat.cachePerColumn(DensityFunctions.rangeChoice(rise, 0.0F, 1.0F, overRise, rule.rewrite(body)));
 		};
 	}
 
@@ -126,7 +126,7 @@ public final class FiniteNoiseSettings {
 
 	private static Set<ResourceKey<DensityFunction>> reachedFunctions(NoiseGeneratorSettings vanilla) {
 		Set<ResourceKey<DensityFunction>> reached = new HashSet<>();
-		VersionCompat.rewriteReferences(vanilla.noiseRouter().finalDensity(), reference -> {
+		DensityCompat.rewriteReferences(vanilla.noiseRouter().finalDensity(), reference -> {
 			reference.function().unwrapKey().ifPresent(reached::add);
 			return null;
 		});
@@ -140,7 +140,7 @@ public final class FiniteNoiseSettings {
 	/** The island's climate functions; each is shared by all users of the reference it replaces, one value per column. */
 	private record Climates(LayoutProvider layouts, VanillaTerrain terrain) {
 		DensityFunction of(DensityFunction input, ClimateParameter parameter, Role role) {
-			return VersionCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
+			return DensityCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
 		}
 
 		/** A role that ignores its input: reads no vanilla noise, which it would sample again at the window, past vanilla's caches. */
@@ -188,7 +188,7 @@ public final class FiniteNoiseSettings {
 		}
 
 		DensityFunction rewrite(DensityFunction function) {
-			return VersionCompat.rewriteReferences(function, this::replacement);
+			return DensityCompat.rewriteReferences(function, this::replacement);
 		}
 
 		private @Nullable DensityFunction replacement(DensityFunctions.HolderHolder reference) {
@@ -199,7 +199,7 @@ public final class FiniteNoiseSettings {
 			// Not computeIfAbsent: a replacement may rewrite its own children with this rule.
 			DensityFunction replacement = created.get(key.get());
 			if (replacement == null) {
-				replacement = VersionCompat.replacedReference(replacements.get(key.get()).create(reference));
+				replacement = DensityCompat.replacedReference(replacements.get(key.get()).create(reference));
 				created.put(key.get(), replacement);
 			}
 			return replacement;

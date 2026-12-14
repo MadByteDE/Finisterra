@@ -5,7 +5,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Reads {@code range_choice}, package-private on 1.21.1, see {@code VersionCompat.rewriteRangeChoices}. */
+/** Reads {@code range_choice}, package-private on 1.21.1, see {@code DensityCompat.rewriteRangeChoices}. */
 @Mixin(targets = "net.minecraft.world.level.levelgen.DensityFunctions$RangeChoice")
 public interface RangeChoiceAccessor {
 	@Accessor("input")
