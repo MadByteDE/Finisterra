@@ -90,8 +90,6 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/** Plain and frozen or snowy variant, for single-biome islands. */
 	private static final List<String> RIVERS = List.of("minecraft:river", "minecraft:frozen_river");
 	private static final List<String> BEACHES = List.of("minecraft:beach", "minecraft:snowy_beach");
-	/** Vanilla lets it snow below this base temperature. */
-	private static final float SNOW_BELOW = 0.15F;
 	/** Convention tag of Fabric and NeoForge for biomes with snow on the ground. */
 	private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_snowy"));
 	private static final String DOWNFALL = "downfall";
@@ -256,7 +254,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private Map<String, Holder<Biome>> singleBiomeHandover(Holder<Biome> single) {
 		Map<String, Holder<Biome>> handedOver = new HashMap<>();
 		cellBiomes().forEach(biome -> handedOver.put(biome, single));
-		boolean snowy = single.value().getBaseTemperature() < SNOW_BELOW;
+		boolean snowy = single.value().getBaseTemperature() < BiomeClimateGroup.SNOW_BELOW;
 		for (List<String> pair : List.of(RIVERS, BEACHES)) {
 			String target = pair.get(snowy ? 1 : 0);
 			if (biomeSettings.get().ruleFor(target).enabled()) {

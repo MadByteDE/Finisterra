@@ -11,8 +11,6 @@ public interface ColumnTransform {
 
 	@FunctionalInterface
 	interface ValueFunction {
-		ValueFunction IDENTITY = value -> value;
-
 		float apply(float value);
 	}
 }

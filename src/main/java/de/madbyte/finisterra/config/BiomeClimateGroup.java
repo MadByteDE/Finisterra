@@ -23,7 +23,7 @@ public enum BiomeClimateGroup {
 	 * Base temperatures between the groups of the vanilla biomes: snow up to 0.0 (it snows below 0.15), cold 0.2 to 0.3
 	 * (taiga, windswept hills), temperate 0.5 to 0.8 (meadow, forest, plains), warm from 0.95 (jungle, desert).
 	 */
-	private static final float SNOW_BELOW = 0.15F;
+	public static final float SNOW_BELOW = 0.15F;
 	private static final float COLD_BELOW = 0.4F;
 	private static final float TEMPERATE_BELOW = 0.85F;
 

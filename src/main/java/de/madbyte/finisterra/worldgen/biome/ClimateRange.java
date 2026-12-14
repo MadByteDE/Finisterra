@@ -43,9 +43,4 @@ public record ClimateRange(float min, float max) {
 	public boolean overlaps(ClimateRange other) {
 		return min < other.max && other.min < max;
 	}
-
-	/** How far a value lies outside, 0 inside. */
-	public float distance(float value) {
-		return Math.max(0.0F, Math.max(min - value, value - max));
-	}
 }
