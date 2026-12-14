@@ -1,5 +1,8 @@
 package de.madbyte.finisterra.legacy;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
@@ -9,9 +12,13 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * and factor hold copies of vanilla's splines). Compares by identity. Details: docs/agents/island-shape.md.
  */
 public final class WiredOnce implements DensityFunction {
+	/**
+	 * The last visitor of this thread and what it made of each function; a chunk is wired on one thread. One for all
+	 * instances: a thread-local per instance would keep every wired copy, as its value leads back to its own key.
+	 */
+	private static final ThreadLocal<Wiring> LAST_WIRING = new ThreadLocal<>();
+
 	private final DensityFunction input;
-	/** The last visitor of this thread and what it made of this function; a chunk is wired on one thread. */
-	private final ThreadLocal<Wired> lastWired = new ThreadLocal<>();
 
 	public WiredOnce(DensityFunction input) {
 		this.input = input;
@@ -32,12 +39,17 @@ public final class WiredOnce implements DensityFunction {
 		if (visitor instanceof SeededVisitor seeded) {
 			return seeded.shared(this, () -> visitor.apply(new WiredOnce(input.mapAll(visitor))));
 		}
-		Wired last = lastWired.get();
-		if (last != null && last.visitor() == visitor) {
-			return last.function();
+		Wiring wiring = LAST_WIRING.get();
+		if (wiring == null || wiring.visitor() != visitor) {
+			wiring = new Wiring(visitor, new IdentityHashMap<>());
+			LAST_WIRING.set(wiring);
 		}
-		DensityFunction function = visitor.apply(new WiredOnce(input.mapAll(visitor)));
-		lastWired.set(new Wired(visitor, function));
+		// Not computeIfAbsent: the input may hold further instances, wired into the same map.
+		DensityFunction function = wiring.functions().get(this);
+		if (function == null) {
+			function = visitor.apply(new WiredOnce(input.mapAll(visitor)));
+			wiring.functions().put(this, function);
+		}
 		return function;
 	}
 
@@ -56,6 +68,6 @@ public final class WiredOnce implements DensityFunction {
 		throw new UnsupportedOperationException("WiredOnce is runtime-only and cannot be serialized");
 	}
 
-	private record Wired(Visitor visitor, DensityFunction function) {
+	private record Wiring(Visitor visitor, Map<WiredOnce, DensityFunction> functions) {
 	}
 }

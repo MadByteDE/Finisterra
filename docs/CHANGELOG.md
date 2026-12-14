@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- **Memory filling up on Minecraft 1.21.1:** generating chunks no longer keeps old terrain data in memory, which could fill the game's memory within minutes (above all with ModernFix).
 - **Too much inland water:** new worlds have fewer and narrower rivers and lakes at every `inland_water` level; `normal` now lies between the old `normal` and `less`.
 
 ### Compatibility
