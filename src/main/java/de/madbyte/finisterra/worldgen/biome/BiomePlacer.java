@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -133,15 +132,15 @@ final class BiomePlacer {
 				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
 				double x = minX + candidateOffsetX[i][candidate];
 				double z = minZ + candidateOffsetZ[i][candidate];
-				climate[i][candidate] = sample(terrain.climate(), x, z);
+				climate[i][candidate] = terrain.climate().sampleAll(x, z);
 				stretch[i][candidate] = valleys.stretch(x, z);
 				heights[i][candidate] = surfaceHeight(climate[i][candidate], stretch[i][candidate]);
 			}
 		}
 		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(heights), random);
-		int[] islandIndex = islandIndex(grid, cells);
-		this.neighbours = neighbours(grid, cells, islandIndex, shape);
-		this.shoreSamples = shoreSamples(grid, cells, islandIndex, terrain.climate(), valleys, shape, random);
+		IslandCells islandGrid = new IslandCells(grid, cells, shape);
+		this.neighbours = islandGrid.neighbours();
+		this.shoreSamples = islandGrid.shoreSamples(terrain.climate(), valleys, CANDIDATES, random);
 		this.totalSamples = cells.size() * CANDIDATES + shoreSamples.stream().mapToInt(List::size).sum();
 	}
 
@@ -158,137 +157,6 @@ final class BiomePlacer {
 			}
 		}
 		return means;
-	}
-
-	private static float[] sample(TerrainSampler terrain, double x, double z) {
-		float[] values = new float[ClimateParameter.COUNT];
-		for (ClimateParameter parameter : ClimateParameter.values()) {
-			values[parameter.ordinal()] = terrain.sample(parameter, x, z);
-		}
-		return values;
-	}
-
-	private static int[] islandIndex(CellGrid grid, List<Integer> cells) {
-		int[] index = new int[grid.cellCount()];
-		Arrays.fill(index, -1);
-		for (int i = 0; i < cells.size(); i++) {
-			index[cells.get(i)] = i;
-		}
-		return index;
-	}
-
-	/**
-	 * The cells whose areas can meet: those in the surrounding 3×3 cells, and all cells closest to a grid cell with land
-	 * but no target. Its land takes the climate of these cells, so their areas meet there although they can lie two cells
-	 * apart, e.g. along the coast.
-	 */
-	private static int[][] neighbours(CellGrid grid, List<Integer> cells, int[] islandIndex, IslandShape shape) {
-		List<Set<Integer>> around = new ArrayList<>();
-		for (int i = 0; i < cells.size(); i++) {
-			Set<Integer> mutual = new LinkedHashSet<>(islandCellsWithin(grid, islandIndex, cells.get(i), 1));
-			mutual.remove(i);
-			around.add(mutual);
-		}
-		for (int cell = 0; cell < grid.cellCount(); cell++) {
-			if (islandIndex[cell] >= 0 || !hasLand(grid, cell, shape)) {
-				continue;
-			}
-			List<Integer> closest = List.of();
-			for (int ring = 1; closest.isEmpty() && ring <= grid.cellsPerAxis() / 2; ring++) {
-				closest = islandCellsWithin(grid, islandIndex, cell, ring);
-			}
-			for (int a : closest) {
-				for (int b : closest) {
-					if (a != b) {
-						around.get(a).add(b);
-					}
-				}
-			}
-		}
-		return around.stream().map(mutual -> mutual.stream().mapToInt(Integer::intValue).toArray()).toArray(int[][]::new);
-	}
-
-	private static List<Integer> islandCellsWithin(CellGrid grid, int[] islandIndex, int cell, int ring) {
-		return grid.cellsInRing(cell, 0, ring, other -> islandIndex[other] >= 0).stream().map(other -> islandIndex[other]).toList();
-	}
-
-	/** Whether land lies anywhere in the grid cell, tested on a 5×5 grid. */
-	private static boolean hasLand(CellGrid grid, int cell, IslandShape shape) {
-		double minX = grid.x(cell, 0.0);
-		double minZ = grid.z(cell, 0.0);
-		for (int i = 0; i <= 4; i++) {
-			for (int j = 0; j <= 4; j++) {
-				if (shape.shoreSeaShare(minX + grid.cellSize() * i / 4.0, minZ + grid.cellSize() * j / 4.0) < 1.0) {
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Samples the land of every other grid cell at the density of the island cells and hands each sample to the island
-	 * cell with the closest center, with the coast's continentalness and erosion and the narrowed weirdness.
-	 */
-	private static List<List<float[]>> shoreSamples(CellGrid grid, List<Integer> cells, int[] islandIndex, TerrainSampler terrain,
-			ValleyNarrowing valleys, IslandShape shape, Random random) {
-		List<List<float[]>> samples = new ArrayList<>();
-		cells.forEach(cell -> samples.add(new ArrayList<>()));
-		if (cells.isEmpty()) {
-			return samples;
-		}
-		int c = ClimateParameter.CONTINENTALNESS.ordinal();
-		int e = ClimateParameter.EROSION.ordinal();
-		int w = ClimateParameter.WEIRDNESS.ordinal();
-		for (int cell = 0; cell < grid.cellCount(); cell++) {
-			if (islandIndex[cell] >= 0) {
-				continue;
-			}
-			int nearest = nearestIslandCell(grid, islandIndex, cell);
-			for (int sample = 0; sample < CANDIDATES; sample++) {
-				double x = grid.x(cell, random.nextDouble());
-				double z = grid.z(cell, random.nextDouble());
-				if (shape.shoreSeaShare(x, z) > 0.0) {
-					continue;
-				}
-				float[] values = sample(terrain, x, z);
-				double position = shape.coastPosition(x, z);
-				values[c] = shape.continentalness(values[c], position);
-				values[e] = shape.erosion(values[e], position);
-				values[w] = ValleyNarrowing.narrow(values[w], valleys.stretch(x, z));
-				samples.get(nearest).add(values);
-			}
-		}
-		return samples;
-	}
-
-	/**
-	 * The island cell with the closest center, the first of the list on a tie. Searched ring by ring outwards: a cell in
-	 * ring r lies at least r cells away, so the search ends once r² exceeds the closest distance found.
-	 */
-	private static int nearestIslandCell(CellGrid grid, int[] islandIndex, int cell) {
-		int perAxis = grid.cellsPerAxis();
-		int nearest = -1;
-		int nearestDistance = Integer.MAX_VALUE;
-		for (int ring = 1; ring < perAxis && ring * ring <= nearestDistance; ring++) {
-			for (int dz = -ring; dz <= ring; dz++) {
-				int step = Math.abs(dz) == ring ? 1 : 2 * ring;
-				for (int dx = -ring; dx <= ring; dx += step) {
-					int x = grid.column(cell) + dx;
-					int z = grid.row(cell) + dz;
-					if (x < 0 || z < 0 || x >= perAxis || z >= perAxis) {
-						continue;
-					}
-					int index = islandIndex[z * perAxis + x];
-					int distance = dx * dx + dz * dz;
-					if (index >= 0 && (distance < nearestDistance || distance == nearestDistance && index < nearest)) {
-						nearest = index;
-						nearestDistance = distance;
-					}
-				}
-			}
-		}
-		return nearest;
 	}
 
 	/**
