@@ -9,12 +9,14 @@
 ### Fixed
 
 - **Memory filling up on Minecraft 1.21.1:** generating chunks no longer keeps old terrain data in memory, which could fill the game's memory within minutes (above all with ModernFix).
+- **Chunks over the sea loading slowly on Minecraft 1.21.1:** fresh chunks no longer make the server tick water that cannot flow anywhere, which stalled chunk loading while flying along the coast or over the sea.
 - **Lag spikes of several seconds:** a mob or item drifting across the world edge no longer makes the server wait for chunks still being generated.
 - **Too much inland water:** new worlds have fewer and narrower rivers and lakes at every `inland_water` level; `normal` now lies between the old `normal` and `less`.
 
 ### Compatibility
 
 - Worlds created with 1.1.0 keep their rivers and lakes (`worldgen_version` 1); new worlds get `worldgen_version` 2.
+- On Minecraft 1.21.1, water and lava in chunks generated from now on may settle differently in a few rare spots where they flow into caves.
 
 ## 1.1.0
 
