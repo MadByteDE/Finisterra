@@ -22,12 +22,10 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -71,8 +69,6 @@ public final class StructureGuaranteePlanner {
 	private static final int SAMPLES_PER_AXIS = 64;
 	private static final int CELL_CORE_TIER = 0;
 	private static final int SAMPLE_TIER = 1;
-	/** Heights at which samples look for a fitting biome besides the surface: sea level, caves, trial chambers and ancient cities. */
-	private static final int[] SAMPLE_HEIGHTS = {63, 0, -32, -52};
 
 	/**
 	 * @param vanillaStarts vanilla attempts on the island, whether or not they generate
@@ -105,18 +101,13 @@ public final class StructureGuaranteePlanner {
 	private final FiniteWorldSettings settings;
 	private final StructureGuaranteeContext context;
 	private final Climate.Sampler climateSampler;
-	private final VersionCompat.BiomeAt biomes;
+	private final ColumnBiomes columns;
 	private final Optional<BiomeLayout> layout;
 	private final Set<Holder<Biome>> possibleBiomes;
 	private final int minChunk;
 	private final int maxChunk;
 	/** All starts per planned set, so that later sets can keep away from them (exclusion zones). */
 	private final Map<ResourceKey<StructureSet>, List<Spot>> plannedStarts = new HashMap<>();
-	/** Biomes per column (packed block x and z), shared by all sets; the surface costs a whole noise column. */
-	private final Map<Long, List<Holder<Biome>>> columnBiomes = new HashMap<>();
-	private final Map<Long, Holder<Biome>> surfaceBiomes = new HashMap<>();
-	/** Surface heights of the sample grid, computed in parallel when the first surface is asked for. */
-	private Map<Long, Integer> sampleSurfaces;
 
 	public StructureGuaranteePlanner(ChunkGeneratorStructureState state, FiniteBiomeSource biomeSource, StructureGuaranteeContext context) {
 		this.state = state;
@@ -125,7 +116,8 @@ public final class StructureGuaranteePlanner {
 		this.context = context;
 		// First: on 26.x, compiling the climate sampler creates the layout.
 		this.climateSampler = VersionCompat.cachingClimateSampler(state.randomState());
-		this.biomes = VersionCompat.biomes(biomeSource, climateSampler);
+		this.columns = new ColumnBiomes(VersionCompat.biomes(biomeSource, climateSampler), this::surfaceHeight,
+				() -> samples().stream().map(Candidate::spot).toList());
 		this.layout = biomeSource.layouts().current();
 		this.possibleBiomes = biomeSource.possibleBiomes();
 		this.minChunk = -settings.worldChunks() / 2;
@@ -186,7 +178,7 @@ public final class StructureGuaranteePlanner {
 		// Both checks are expensive and asked again by the fallback and the limit, so their results are kept per set.
 		Map<Spot, Boolean> fitsBiome = new HashMap<>();
 		Map<Spot, Boolean> generated = new HashMap<>();
-		Predicate<Spot> mightGenerate = spot -> counts.test(spot) && fitsBiome.computeIfAbsent(spot, s -> hasBiomeInColumn(s, setBiomes));
+		Predicate<Spot> mightGenerate = spot -> counts.test(spot) && fitsBiome.computeIfAbsent(spot, s -> columns.has(s, setBiomes));
 		Predicate<Spot> generates = spot -> counts.test(spot) && generated.computeIfAbsent(spot, s -> generates(set, s));
 		Random random = new Random(state.getLevelSeed() ^ id.hashCode());
 		StructureGuarantee.Request request = request(set, placement, vanillaStarts);
@@ -293,60 +285,8 @@ public final class StructureGuaranteePlanner {
 		return set.structures().stream().flatMap(entry -> entry.structure().value().biomes().stream()).collect(Collectors.toSet());
 	}
 
-	/**
-	 * Whether one of the biomes occurs where structures of the chunk check it (chunk center, or near the corner for jigsaw
-	 * structures): a quick filter that can miss starts near biome borders.
-	 */
-	private boolean hasBiomeInColumn(Spot spot, Set<Holder<Biome>> wanted) {
-		return hasBiomeInColumn(spot.centerX(), spot.centerZ(), wanted) || hasBiomeInColumn(spot.cornerX(), spot.cornerZ(), wanted);
-	}
-
-	/** Structures may start below the surface, so a few heights are sampled besides the surface. */
-	private boolean hasBiomeInColumn(int blockX, int blockZ, Set<Holder<Biome>> wanted) {
-		long column = VersionCompat.pack(blockX, blockZ);
-		if (columnBiomes.computeIfAbsent(column, key -> biomesBelowSurface(blockX, blockZ)).stream().anyMatch(wanted::contains)) {
-			return true;
-		}
-		// Surface structures on hills start well above sea level, where the biome can differ from the one below.
-		return wanted.contains(surfaceBiomes.computeIfAbsent(column, key -> surfaceBiome(blockX, blockZ)));
-	}
-
-	private List<Holder<Biome>> biomesBelowSurface(int blockX, int blockZ) {
-		List<Holder<Biome>> found = new ArrayList<>(SAMPLE_HEIGHTS.length);
-		for (int height : SAMPLE_HEIGHTS) {
-			found.add(biomeAt(blockX, height, blockZ));
-		}
-		return found;
-	}
-
-	private Holder<Biome> surfaceBiome(int blockX, int blockZ) {
-		Integer sampled = sampleSurfaces().get(VersionCompat.pack(blockX, blockZ));
-		int surface = sampled != null ? sampled : surfaceHeight(blockX, blockZ);
-		return biomeAt(blockX, surface, blockZ);
-	}
-
-	/** Both columns of every sample that {@link #hasBiomeInColumn(Spot, Set)} reads; a set without a fitting biome reads them all. */
-	private Map<Long, Integer> sampleSurfaces() {
-		if (sampleSurfaces == null) {
-			List<int[]> columns = samples().stream()
-					.map(Candidate::spot)
-					.flatMap(spot -> Stream.of(new int[] {spot.centerX(), spot.centerZ()}, new int[] {spot.cornerX(), spot.cornerZ()}))
-					.toList();
-			List<Integer> heights = Parallel.map(columns, column -> surfaceHeight(column[0], column[1]));
-			sampleSurfaces = new HashMap<>();
-			for (int i = 0; i < columns.size(); i++) {
-				sampleSurfaces.put(VersionCompat.pack(columns.get(i)[0], columns.get(i)[1]), heights.get(i));
-			}
-		}
-		return sampleSurfaces;
-	}
-
 	private int surfaceHeight(int blockX, int blockZ) {
 		return VersionCompat.surfaceHeight(context.chunkGenerator(), blockX, blockZ, context.heightAccessor(), state.randomState());
-	}
-
-	private Holder<Biome> biomeAt(int blockX, int blockY, int blockZ) {
-		return biomes.at(QuartPos.fromBlock(blockX), QuartPos.fromBlock(blockY), QuartPos.fromBlock(blockZ));
 	}
 
 	/**
