@@ -9,6 +9,7 @@
 ### Fixed
 
 - **Memory filling up on Minecraft 1.21.1:** generating chunks no longer keeps old terrain data in memory, which could fill the game's memory within minutes (above all with ModernFix).
+- **Chunks stopped loading near the world edge:** only the landing area on the opposite side loads ahead, bit by bit as you approach the edge, instead of your whole view at once, which held up loading around you for seconds, above all on Minecraft 1.21.1.
 - **Lag spikes of several seconds:** a mob or item drifting across the world edge no longer makes the server wait for chunks still being generated.
 - **Too much inland water:** new worlds have fewer and narrower rivers and lakes at every `inland_water` level; `normal` now lies between the old `normal` and `less`.
 
