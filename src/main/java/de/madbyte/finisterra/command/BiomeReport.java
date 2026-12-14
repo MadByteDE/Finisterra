@@ -21,10 +21,8 @@ import java.util.stream.Collectors;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 
 /**
  * {@code /finisterra biomes}: the biomes of the island by climate group, sorted by their estimated share, as many per line
@@ -93,7 +91,7 @@ final class BiomeReport {
 		int used = ChatLines.width(" ", false) + ChatLines.width(label.getString(), true) + ChatLines.width(": ", false);
 		for (int i = 0; i < members.size(); i++) {
 			String biome = members.get(i);
-			String name = Language.getInstance().getOrDefault(Util.makeDescriptionId("biome", Identifier.parse(biome)), biome);
+			String name = ServerTexts.biomeName(biome).getString();
 			int entry = ChatLines.width(name + " " + percent(biomes.share(biome)), false) + (i > 0 ? ChatLines.SEPARATOR_WIDTH : 0);
 			int more = i + 1 < members.size() ? ChatLines.SEPARATOR_WIDTH + MORE_WIDTH : 0;
 			if (i > 0 && used + entry + more > ChatLines.CHAT_WIDTH) {

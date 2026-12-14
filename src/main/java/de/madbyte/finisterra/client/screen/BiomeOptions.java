@@ -1,5 +1,6 @@
 package de.madbyte.finisterra.client.screen;
 
+import static de.madbyte.finisterra.ServerTexts.biomeName;
 import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
 
 import de.madbyte.finisterra.client.screen.ScreenOptions.Label;
@@ -39,8 +40,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import net.minecraft.world.level.biome.Climate;
 
 /**
@@ -102,24 +101,10 @@ final class BiomeOptions {
 	}
 
 	ConfigCategory biomeCategory() {
-		// Choosing a profile applies it; changing biomes afterwards keeps its name.
-		profile = BiomeProfile.matching(drafts.saved.biomeRules, catalog.modClimates()).orElse(BiomeProfile.STANDARD);
-		Option<BiomeProfile> profileOption = Option.<BiomeProfile>createBuilder()
-				.name(Component.translatable(KEY + "profile"))
-				.description(OptionDescription.of(Component.translatable(KEY + "profile.description")))
-				.binding(profile, () -> profile, value -> profile = value)
-				.controller(option -> EnumControllerBuilder.create(option).enumClass(BiomeProfile.class)
-						.formatValue(value -> Component.translatable(KEY + "profile." + SettingsCodecs.serializedName(value))))
-				.addListener((option, event) -> {
-					if (event == OptionEventListener.Event.STATE_CHANGE) {
-						applyProfile(option.pendingValue());
-					}
-				})
-				.build();
 		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.biomes"))
 				.option(singleBiomeOption())
 				.option(singleBiomePicker())
-				.option(profileOption);
+				.option(profileOption());
 		table.groups().forEach((namespace, kinds) -> {
 			OptionGroup.Builder group = group(namespace);
 			Label summary = Label.of(Component.empty(), OptionDescription.of(Component.translatable(KEY + "group.summary.description")));
@@ -133,6 +118,23 @@ final class BiomeOptions {
 			category.group(group.build());
 		});
 		return category.build();
+	}
+
+	/** Choosing a profile applies it; changing biomes afterwards keeps its name. */
+	private Option<BiomeProfile> profileOption() {
+		profile = BiomeProfile.matching(drafts.saved.biomeRules, catalog.modClimates()).orElse(BiomeProfile.STANDARD);
+		return Option.<BiomeProfile>createBuilder()
+				.name(Component.translatable(KEY + "profile"))
+				.description(OptionDescription.of(Component.translatable(KEY + "profile.description")))
+				.binding(profile, () -> profile, value -> profile = value)
+				.controller(option -> EnumControllerBuilder.create(option).enumClass(BiomeProfile.class)
+						.formatValue(value -> Component.translatable(KEY + "profile." + SettingsCodecs.serializedName(value))))
+				.addListener((option, event) -> {
+					if (event == OptionEventListener.Event.STATE_CHANGE) {
+						applyProfile(option.pendingValue());
+					}
+				})
+				.build();
 	}
 
 	/** "Off", then the land biomes with cells by name; a biome from the config that is none of them stays selectable. */
@@ -389,10 +391,6 @@ final class BiomeOptions {
 
 	private static int weightStep(int weight) {
 		return IntStream.range(0, WEIGHT_STEPS.length).filter(i -> WEIGHT_STEPS[i] >= weight).findFirst().orElse(WEIGHT_STEPS.length - 1);
-	}
-
-	private static MutableComponent biomeName(String biome) {
-		return Component.translatableWithFallback(Util.makeDescriptionId("biome", Identifier.parse(biome)), biome);
 	}
 
 	private static String modName(String namespace) {

@@ -68,9 +68,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private static FiniteWorldSettings of(IslandFields island, WorldFields world) {
 		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
 				island.headlandReach, island.biomeCellChunks, world.climateLayout, world.mountains, world.inlandWater, world.biomeVariety,
-				world.wrapping,
-				world.coastalSpawn, world.rockFormations, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome, world.biomeRules,
-				world.worldgenVersion);
+				world.wrapping, world.coastalSpawn, world.rockFormations, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome,
+				world.biomeRules, world.worldgenVersion);
 	}
 
 	private record IslandFields(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
@@ -98,9 +97,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	}
 
 	private record WorldFields(ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
-			boolean wrapping,
-			boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome,
-			Map<String, BiomeRule> biomeRules, int worldgenVersion) {
+			boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures, List<String> unguaranteedStructures,
+			String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 		static final MapCodec<WorldFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
 						.forGetter(WorldFields::climateLayout),
