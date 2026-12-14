@@ -22,6 +22,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -102,6 +103,8 @@ public final class StructureGuaranteePlanner {
 	/** Biomes per column (packed block x and z), shared by all sets; the surface costs a whole noise column. */
 	private final Map<Long, List<Holder<Biome>>> columnBiomes = new HashMap<>();
 	private final Map<Long, Holder<Biome>> surfaceBiomes = new HashMap<>();
+	/** Surface heights of the sample grid, computed in parallel when the first surface is asked for. */
+	private Map<Long, Integer> sampleSurfaces;
 
 	public StructureGuaranteePlanner(ChunkGeneratorStructureState state, FiniteBiomeSource biomeSource, StructureGuaranteeContext context) {
 		this.state = state;
@@ -126,7 +129,14 @@ public final class StructureGuaranteePlanner {
 		List<Holder<StructureSet>> result = new ArrayList<>(possibleSets);
 		Map<ResourceKey<StructureSet>, Holder<StructureSet>> replacements = new LinkedHashMap<>();
 		List<Outcome> outcomes = new ArrayList<>();
-		for (Holder<StructureSet> set : inPlanningOrder(possibleSets, guaranteed)) {
+		List<Holder<StructureSet>> planningOrder = inPlanningOrder(possibleSets, guaranteed);
+		List<Structure> checked = planningOrder.stream()
+				.flatMap(set -> set.value().structures().stream())
+				.map(entry -> entry.structure().value())
+				.filter(this::canGenerateHere)
+				.toList();
+		TemplatePreloader.preload(checked, context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL), context.structureTemplateManager());
+		for (Holder<StructureSet> set : planningOrder) {
 			ResourceKey<StructureSet> key = set.unwrapKey().orElseThrow();
 			String id = key.identifier().toString();
 			if (!(set.value().placement() instanceof RandomSpreadStructurePlacement placement)) {
@@ -298,8 +308,29 @@ public final class StructureGuaranteePlanner {
 	}
 
 	private Holder<Biome> surfaceBiome(int blockX, int blockZ) {
-		int surface = VersionCompat.surfaceHeight(context.chunkGenerator(), blockX, blockZ, context.heightAccessor(), state.randomState());
+		Integer sampled = sampleSurfaces().get(VersionCompat.pack(blockX, blockZ));
+		int surface = sampled != null ? sampled : surfaceHeight(blockX, blockZ);
 		return biomeAt(blockX, surface, blockZ);
+	}
+
+	/** Both columns of every sample that {@link #hasBiomeInColumn(Spot, Set)} reads; a set without a fitting biome reads them all. */
+	private Map<Long, Integer> sampleSurfaces() {
+		if (sampleSurfaces == null) {
+			List<int[]> columns = samples().stream()
+					.map(Candidate::spot)
+					.flatMap(spot -> Stream.of(new int[] {spot.chunkX() * 16 + 8, spot.chunkZ() * 16 + 8}, new int[] {spot.chunkX() * 16, spot.chunkZ() * 16}))
+					.toList();
+			List<Integer> heights = Parallel.map(columns, column -> surfaceHeight(column[0], column[1]));
+			sampleSurfaces = new HashMap<>();
+			for (int i = 0; i < columns.size(); i++) {
+				sampleSurfaces.put(VersionCompat.pack(columns.get(i)[0], columns.get(i)[1]), heights.get(i));
+			}
+		}
+		return sampleSurfaces;
+	}
+
+	private int surfaceHeight(int blockX, int blockZ) {
+		return VersionCompat.surfaceHeight(context.chunkGenerator(), blockX, blockZ, context.heightAccessor(), state.randomState());
 	}
 
 	private Holder<Biome> biomeAt(int blockX, int blockY, int blockZ) {

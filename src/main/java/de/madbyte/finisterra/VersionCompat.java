@@ -20,6 +20,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +41,10 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasBinding;
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,10 +73,14 @@ import de.madbyte.finisterra.legacy.ReferenceVisitor;
 import de.madbyte.finisterra.legacy.SurfaceProbe;
 import de.madbyte.finisterra.legacy.WiredOnce;
 import de.madbyte.finisterra.mixin.StructurePlacementAccessor;
+import de.madbyte.finisterra.legacy.mixin.JigsawStructureAccessor;
 import de.madbyte.finisterra.legacy.mixin.RangeChoiceAccessor;
 import de.madbyte.finisterra.legacy.mixin.TwoArgumentAccessor;
 
+import java.util.Objects;
+
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 *///?}
@@ -258,6 +267,37 @@ public final class VersionCompat {
 		/*return generator.getBaseHeight(x, z, type, height, state);
 		*///?}
 	}
+
+	public static Holder<StructureTemplatePool> startPool(JigsawStructure structure) {
+		//? if >=26.1 {
+		return structure.getStartPool();
+		//?} else {
+		/*return ((JigsawStructureAccessor) (Object) structure).finisterra$startPool();
+		*///?}
+	}
+
+	public static List<PoolAliasBinding> poolAliases(JigsawStructure structure) {
+		//? if >=26.1 {
+		return structure.getPoolAliases();
+		//?} else {
+		/*return ((JigsawStructureAccessor) (Object) structure).finisterra$poolAliases();
+		*///?}
+	}
+
+	/** The pools that jigsaw blocks link to. */
+	//? if >=26.1 {
+	public static List<ResourceKey<StructureTemplatePool>> jigsawPools(List<StructureTemplate.JigsawBlockInfo> jigsaws) {
+		return jigsaws.stream().map(StructureTemplate.JigsawBlockInfo::pool).toList();
+	}
+	//?} else {
+	/*public static List<ResourceKey<StructureTemplatePool>> jigsawPools(List<StructureTemplate.StructureBlockInfo> jigsaws) {
+		return jigsaws.stream()
+				.map(info -> ResourceLocation.tryParse(info.nbt().getString("pool")))
+				.filter(Objects::nonNull)
+				.map(id -> ResourceKey.create(Registries.TEMPLATE_POOL, id))
+				.toList();
+	}
+	*///?}
 
 	/** The height above the terrain or the sea, as {@link #firstFreeHeight} with {@code WORLD_SURFACE_WG}. */
 	public static int surfaceHeight(ChunkGenerator generator, int x, int z, LevelHeightAccessor height, RandomState state) {

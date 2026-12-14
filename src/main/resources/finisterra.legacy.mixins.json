@@ -5,6 +5,7 @@
 	"mixins": [
 		"CanyonCarverMixin",
 		"HolderHolderMixin",
+		"JigsawStructureAccessor",
 		"MinecraftServerMixin",
 		"RandomStateMixin",
 		"RangeChoiceAccessor",
