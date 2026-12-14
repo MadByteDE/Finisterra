@@ -3,6 +3,9 @@ package de.madbyte.finisterra.worldgen;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.world.WorldBounds;
 
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+
 /**
  * Keeps structures away from the wrap seam, where they would be cut in half, and fades the frozen ocean icebergs of the
  * surface system out before the ocean margin.
@@ -14,6 +17,13 @@ public final class SeamFilter {
 	private static final int ICEBERG_FADE_BLOCKS = 48;
 
 	private SeamFilter() {
+	}
+
+	/** Whether a structure start in the chunk would lie too close to the seam of a finite world; false in other worlds. */
+	public static boolean isNearSeam(ChunkGenerator generator, ChunkPos chunk) {
+		return FiniteBiomeSource.settingsOf(generator)
+				.filter(settings -> !allowsStructureStart(settings, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()))
+				.isPresent();
 	}
 
 	public static boolean allowsStructureStart(FiniteWorldSettings settings, int chunkMiddleX, int chunkMiddleZ) {

@@ -1,6 +1,5 @@
 package de.madbyte.finisterra.mixin;
 
-import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.SeamFilter;
 
 import net.minecraft.world.level.ChunkPos;
@@ -24,8 +23,8 @@ abstract class StructureCheckMixin {
 
 	@Inject(method = "canCreateStructure", at = @At("HEAD"), cancellable = true)
 	private void finisterra$noStartsNearTheSeam(ChunkPos pos, Structure structure, CallbackInfoReturnable<Boolean> cir) {
-		FiniteBiomeSource.settingsOf(chunkGenerator)
-				.filter(settings -> !SeamFilter.allowsStructureStart(settings, pos.getMiddleBlockX(), pos.getMiddleBlockZ()))
-				.ifPresent(settings -> cir.setReturnValue(false));
+		if (SeamFilter.isNearSeam(chunkGenerator, pos)) {
+			cir.setReturnValue(false);
+		}
 	}
 }

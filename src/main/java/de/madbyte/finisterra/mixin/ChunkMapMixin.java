@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import de.madbyte.finisterra.VersionCompat;
+import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
 //? if <=26.3
@@ -14,6 +15,8 @@ import de.madbyte.finisterra.worldgen.IcebergLimitAccess;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeAccess;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteeContext;
 import de.madbyte.finisterra.worldgen.structure.TemplateFixer;
+
+import java.util.Optional;
 
 //? if <=26.3
 /*import net.minecraft.core.Holder;*/
@@ -59,17 +62,15 @@ abstract class ChunkMapMixin {
 
 	// The structure state knows neither the level nor the structure templates, but checking a structure start needs both.
 	@Inject(method = "<init>", at = @At("TAIL"))
-	private void finisterra$guaranteeStructures(CallbackInfo ci, @Local(argsOnly = true) StructureTemplateManager structureManager) {
-		FiniteBiomeSource.settingsOf(worldGenContext.generator())
-				.filter(settings -> settings.guaranteeStructures() && VersionCompat.generatesStructures(level.getServer()))
-				.ifPresent(settings -> ((StructureGuaranteeAccess) chunkGeneratorState).finisterra$guaranteeStructures(
-						new StructureGuaranteeContext(level.registryAccess(), worldGenContext.generator(), structureManager, level)));
-	}
-
-	@Inject(method = "<init>", at = @At("TAIL"))
-	private void finisterra$prepareTemplateFixer(CallbackInfo ci) {
-		if (FiniteBiomeSource.settingsOf(worldGenContext.generator()).isPresent() && VersionCompat.generatesStructures(level.getServer())) {
-			TemplateFixer.prepare();
+	private void finisterra$prepareStructures(CallbackInfo ci, @Local(argsOnly = true) StructureTemplateManager structureManager) {
+		Optional<FiniteWorldSettings> settings = FiniteBiomeSource.settingsOf(worldGenContext.generator());
+		if (settings.isEmpty() || !VersionCompat.generatesStructures(level.getServer())) {
+			return;
+		}
+		TemplateFixer.prepare();
+		if (settings.get().guaranteeStructures()) {
+			((StructureGuaranteeAccess) chunkGeneratorState).finisterra$guaranteeStructures(
+					new StructureGuaranteeContext(level.registryAccess(), worldGenContext.generator(), structureManager, level));
 		}
 	}
 
