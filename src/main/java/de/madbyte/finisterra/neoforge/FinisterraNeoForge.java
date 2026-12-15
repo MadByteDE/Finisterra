@@ -2,6 +2,8 @@ package de.madbyte.finisterra.neoforge;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.command.FinisterraCommand;
+import de.madbyte.finisterra.config.Profile;
+import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.wrap.WorldWrap;
 
@@ -17,14 +19,21 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-//? if >=26.1
+//? if >=26.1 {
 import de.madbyte.finisterra.wrap.BorderChunkPreloader;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
+//?} else
+/*import net.neoforged.neoforge.registries.DataPackRegistryEvent;*/
 
 /** NeoForge entry point: registers the common objects and forwards the server events. */
 @Mod(Finisterra.MOD_ID)
 public final class FinisterraNeoForge {
 	public FinisterraNeoForge(IEventBus modBus) {
 		modBus.addListener(FinisterraNeoForge::register);
+		//? if >=26.1 {
+		modBus.addListener((NewDatapackRegistryEvent event) -> event.worldRegistry(Profiles.REGISTRY, Profile.CODEC));
+		//?} else
+		/*modBus.addListener((DataPackRegistryEvent.NewRegistry event) -> event.dataPackRegistry(Profiles.REGISTRY, Profile.CODEC));*/
 		NeoForgePlatform.ATTACHMENT_TYPES.register(modBus);
 		NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> Finisterra.onServerStarted(event.getServer()));
 		NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {

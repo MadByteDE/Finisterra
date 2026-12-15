@@ -5,7 +5,6 @@ import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
 
 import de.madbyte.finisterra.client.screen.ScreenOptions.Label;
 import de.madbyte.finisterra.config.BiomeCatalog;
-import de.madbyte.finisterra.config.BiomeProfile;
 import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.BiomeTableModel;
 import de.madbyte.finisterra.config.BiomeTier;
@@ -43,7 +42,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * The biome tabs: a profile and one group per mod with a switch per biome, and the tier and weight of each biome in a
+ * The biome tabs: one group per mod with a switch per biome, and the tier and weight of each biome in a
  * second tab. Group summaries and the frequency words follow the values set so far.
  */
 final class BiomeOptions {
@@ -76,7 +75,8 @@ final class BiomeOptions {
 	private final Map<String, Label> summaries = new HashMap<>();
 	/** The summary as the last line of a group's description, which the description box reads anew while it shows. */
 	private final Map<String, MutableComponent> groupDescriptions = new HashMap<>();
-	private BiomeProfile profile = BiomeProfile.STANDARD;
+	/** The summaries of all groups, the mod's name above each, for the profile's description. */
+	private final MutableComponent overview = Component.empty();
 	private boolean ready;
 	/** Weights of the biomes with cells, the enabled ones and all, from the values set so far. */
 	private int enabledWeight;
@@ -94,6 +94,10 @@ final class BiomeOptions {
 		this.cellChunks = cellChunks;
 	}
 
+	Component overview() {
+		return overview;
+	}
+
 	/** Once all options exist. */
 	void ready() {
 		ready = true;
@@ -103,8 +107,7 @@ final class BiomeOptions {
 	ConfigCategory biomeCategory() {
 		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.biomes"))
 				.option(singleBiomeOption())
-				.option(singleBiomePicker())
-				.option(profileOption());
+				.option(singleBiomePicker());
 		table.groups().forEach((namespace, kinds) -> {
 			OptionGroup.Builder group = group(namespace);
 			Label summary = Label.of(Component.empty(), OptionDescription.of(Component.translatable(KEY + "group.summary.description")));
@@ -118,23 +121,6 @@ final class BiomeOptions {
 			category.group(group.build());
 		});
 		return category.build();
-	}
-
-	/** Choosing a profile applies it; changing biomes afterwards keeps its name. */
-	private Option<BiomeProfile> profileOption() {
-		profile = BiomeProfile.matching(drafts.saved.biomeRules, catalog.modClimates()).orElse(BiomeProfile.STANDARD);
-		return Option.<BiomeProfile>createBuilder()
-				.name(Component.translatable(KEY + "profile"))
-				.description(OptionDescription.of(Component.translatable(KEY + "profile.description")))
-				.binding(profile, () -> profile, value -> profile = value)
-				.controller(option -> EnumControllerBuilder.create(option).enumClass(BiomeProfile.class)
-						.formatValue(value -> Component.translatable(KEY + "profile." + SettingsCodecs.serializedName(value))))
-				.addListener((option, event) -> {
-					if (event == OptionEventListener.Event.STATE_CHANGE) {
-						applyProfile(option.pendingValue());
-					}
-				})
-				.build();
 	}
 
 	/** "Off", then the land biomes with cells by name; a biome from the config that is none of them stays selectable. */
@@ -151,7 +137,7 @@ final class BiomeOptions {
 		singleBiome = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "single_biome"))
 				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.description")))
-				.binding(drafts.defaults.singleBiome, () -> drafts.saved.singleBiome, value -> drafts.target.singleBiome = value)
+				.binding(drafts.defaults.singleBiome, () -> drafts.source.singleBiome, value -> drafts.target.singleBiome = value)
 				.controller(option -> CyclingListControllerBuilder.create(option).values(singleBiomeValues)
 						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
 				.build();
@@ -222,7 +208,7 @@ final class BiomeOptions {
 	private Option<Boolean> enabledOption(String biome) {
 		Option<Boolean> option = Option.<Boolean>createBuilder()
 				.name(biomeName(biome))
-				.binding(drafts.defaults.biomeRules.get(biome).enabled(), () -> drafts.saved.biomeRules.get(biome).enabled(),
+				.binding(drafts.defaults.biomeRules.get(biome).enabled(), () -> drafts.source.biomeRules.get(biome).enabled(),
 						value -> drafts.target.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withEnabled(value)))
 				.description(biomeDescription(biome))
 				.controller(TickBoxControllerBuilder::create)
@@ -235,7 +221,7 @@ final class BiomeOptions {
 	private Option<BiomeTier> tierOption(String biome) {
 		Option<BiomeTier> option = Option.<BiomeTier>createBuilder()
 				.name(Component.translatable(KEY + "biome.tier", biomeName(biome)))
-				.binding(drafts.defaults.biomeRules.get(biome).tier(), () -> drafts.saved.biomeRules.get(biome).tier(),
+				.binding(drafts.defaults.biomeRules.get(biome).tier(), () -> drafts.source.biomeRules.get(biome).tier(),
 						value -> drafts.target.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withTier(value)))
 				.description(OptionDescription.of(Component.translatable(KEY + "tier.description")))
 				.controller(self -> EnumControllerBuilder.create(self).enumClass(BiomeTier.class)
@@ -250,7 +236,7 @@ final class BiomeOptions {
 	private Option<Integer> weightOption(String biome) {
 		Option<Integer> option = Option.<Integer>createBuilder()
 				.name(Component.translatable(KEY + "biome.weight", biomeName(biome)))
-				.binding(weightStep(drafts.defaults.biomeRules.get(biome).weight()), () -> weightStep(drafts.saved.biomeRules.get(biome).weight()),
+				.binding(weightStep(drafts.defaults.biomeRules.get(biome).weight()), () -> weightStep(drafts.source.biomeRules.get(biome).weight()),
 						value -> drafts.target.biomeRules.computeIfPresent(biome,
 								(key, rule) -> weightStep(rule.weight()) == value ? rule : rule.withWeight(WEIGHT_STEPS[value])))
 				.description(OptionDescription.of(Component.translatable(KEY + "weight.description")))
@@ -274,19 +260,6 @@ final class BiomeOptions {
 					switches.forEach(option -> option.requestSet(!anyOn));
 				})
 				.build();
-	}
-
-	/** Sets the profile's rules in the options; they are saved with the other changes. */
-	private void applyProfile(BiomeProfile chosen) {
-		chosen.rulesFor(drafts.saved.biomeRules.keySet(), catalog.modClimates()).forEach((biome, rule) -> {
-			enabledOptions.get(biome).requestSet(rule.enabled());
-			if (tierOptions.containsKey(biome)) {
-				tierOptions.get(biome).requestSet(rule.tier());
-			}
-			if (weightOptions.containsKey(biome)) {
-				weightOptions.get(biome).requestSet(weightStep(rule.weight()));
-			}
-		});
 	}
 
 	/** The rules as set so far. */
@@ -325,6 +298,9 @@ final class BiomeOptions {
 			description.getSiblings().clear();
 			description.append(text);
 		});
+		overview.getSiblings().clear();
+		table.groups().keySet().forEach(namespace -> overview.append(overview.getSiblings().isEmpty() ? "" : "\n\n")
+				.append(Component.literal(modName(namespace) + ":\n")).append(groupDescriptions.get(namespace).copy()));
 	}
 
 	/**

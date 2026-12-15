@@ -1,0 +1,14 @@
+{
+	"name": {
+		"translate": "finisterra.profile.frost",
+		"fallback": "Frost island"
+	},
+	"description": {
+		"translate": "finisterra.profile.frost.description",
+		"fallback": "Snowy and cold biomes: taigas, snowy plains, ice spikes and frozen peaks."
+	},
+	"climates": [
+		"snow",
+		"cold"
+	]
+}

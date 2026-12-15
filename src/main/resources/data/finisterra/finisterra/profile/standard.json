@@ -1,0 +1,10 @@
+{
+	"name": {
+		"translate": "finisterra.profile.standard",
+		"fallback": "Standard"
+	},
+	"description": {
+		"translate": "finisterra.profile.standard.description",
+		"fallback": "All biomes, as set by default."
+	}
+}

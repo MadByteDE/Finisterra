@@ -1,0 +1,15 @@
+{
+	"name": {
+		"translate": "finisterra.profile.no_snow",
+		"fallback": "No snow and ice"
+	},
+	"description": {
+		"translate": "finisterra.profile.no_snow.description",
+		"fallback": "Every biome except snowy and icy ones."
+	},
+	"climates": [
+		"cold",
+		"temperate",
+		"warm"
+	]
+}

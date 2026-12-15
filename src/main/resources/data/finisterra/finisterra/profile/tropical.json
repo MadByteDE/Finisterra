@@ -1,0 +1,25 @@
+{
+	"name": {
+		"translate": "finisterra.profile.tropical",
+		"fallback": "Tropical island"
+	},
+	"description": {
+		"translate": "finisterra.profile.tropical.description",
+		"fallback": "Jungles, mangroves, swamps and savannas by warm seas."
+	},
+	"climates": [
+		"warm_humid"
+	],
+	"enable_biomes": [
+		"minecraft:jungle",
+		"minecraft:bamboo_jungle",
+		"minecraft:sparse_jungle",
+		"minecraft:mangrove_swamp",
+		"minecraft:swamp",
+		"minecraft:savanna",
+		"minecraft:stony_peaks",
+		"minecraft:warm_ocean",
+		"minecraft:lukewarm_ocean",
+		"minecraft:deep_lukewarm_ocean"
+	]
+}

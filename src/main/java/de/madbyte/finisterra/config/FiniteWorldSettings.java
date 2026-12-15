@@ -195,7 +195,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return withBiomeRules(rules);
 	}
 
-	private FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
+	FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
 				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures,
 				unguaranteedStructures, singleBiome, rules, worldgenVersion);

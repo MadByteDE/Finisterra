@@ -10,6 +10,7 @@ import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
+import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.RockFrequency;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.config.ServerConfig;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -52,23 +54,29 @@ public final class SettingsScreen {
 	private final Drafts drafts;
 	private final List<String> guaranteedStructures;
 	private final BiomeOptions biomes;
+	private final ProfileOption profile;
 	private @Nullable YetAnotherConfigLib config;
 	private @Nullable Option<Integer> islandSize;
 	private @Nullable Option<Integer> cellSize;
 	private @Nullable Option<Boolean> exportOption;
+	private @Nullable Option<String> profileOption;
 	private Component exportResult = Component.empty();
 	private long exportResultUntil;
 
-	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures) {
+	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, List<Profiles.Entry> profiles,
+			Function<Profiles.Entry, FiniteWorldSettings> applyProfile) {
 		this.drafts = new Drafts(new SettingsDraft(settings, catalog.biomes(), guaranteedStructures),
 				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
+		this.profile = new ProfileOption(profiles, entry -> draftOf(applyProfile.apply(entry)).toSettings(), this::setOptions,
+				biomes.overview());
 	}
 
+	/** @param applyProfile a profile applied to the starting values of new worlds */
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,
-			Consumer<FiniteWorldSettings> onSave) {
-		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures);
+			List<Profiles.Entry> profiles, Function<Profiles.Entry, FiniteWorldSettings> applyProfile, Consumer<FiniteWorldSettings> onSave) {
+		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles, applyProfile);
 		YetAnotherConfigLib config = YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.category(screen.worldCategory())
@@ -80,13 +88,16 @@ public final class SettingsScreen {
 				.build();
 		screen.config = config;
 		screen.biomes.ready();
+		screen.profile.watch(screen.editableOptions().toList(), () -> screen.pendingDraft().toSettings());
 		return config.generateScreen(parent);
 	}
 
 	private ConfigCategory worldCategory() {
 		OptionGroup export = OptionGroup.createBuilder().name(Component.translatable(KEY + "export")).option(exportOption()).build();
+		profileOption = profile.build(drafts.saved.toSettings());
 		return ConfigCategory.createBuilder()
 				.name(Component.translatable(KEY + "category.world"))
+				.option(profileOption)
 				.group(islandGroup())
 				.group(gameplayGroup())
 				.group(export)
@@ -94,22 +105,21 @@ public final class SettingsScreen {
 	}
 
 	private OptionGroup islandGroup() {
-		SettingsDraft saved = drafts.saved;
 		SettingsDraft defaults = drafts.defaults;
-		islandSize = option("size", defaults.islandChunks, () -> saved.islandChunks, value -> drafts.target.islandChunks = value,
+		islandSize = option("size", defaults.islandChunks, () -> drafts.source.islandChunks, value -> drafts.target.islandChunks = value,
 				slider(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS, ISLAND_SIZE_STEP,
 						value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
-		cellSize = option("biome_cell_size", AUTOMATIC_CELL_SIZE, () -> saved.automaticCellSize() ? AUTOMATIC_CELL_SIZE : saved.biomeCellChunks,
+		cellSize = option("biome_cell_size", AUTOMATIC_CELL_SIZE, () -> drafts.source.automaticCellSize() ? AUTOMATIC_CELL_SIZE : drafts.source.biomeCellChunks,
 				value -> drafts.target.biomeCellChunks = value == AUTOMATIC_CELL_SIZE ? FiniteWorldSettings.AUTOMATIC : value,
 				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
-		Option<Integer> margin = option("ocean_margin", defaults.oceanMarginChunks, () -> saved.oceanMarginChunks,
+		Option<Integer> margin = option("ocean_margin", defaults.oceanMarginChunks, () -> drafts.source.oceanMarginChunks,
 				value -> drafts.target.oceanMarginChunks = value,
 				slider(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS, 1,
 						value -> Component.translatable(KEY + "chunks", value)));
-		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> saved.islandRoundness,
+		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> drafts.source.islandRoundness,
 				value -> drafts.target.islandRoundness = value,
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
-		Option<Integer> headlands = option("headland_reach", defaults.headlandReach, () -> saved.headlandReach,
+		Option<Integer> headlands = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
 				value -> drafts.target.headlandReach = value,
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, HEADLAND_REACH_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
@@ -119,14 +129,14 @@ public final class SettingsScreen {
 				.option(roundness)
 				.option(headlands)
 				.option(cellSize)
-				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> saved.biomeVariety,
+				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> drafts.source.biomeVariety,
 						value -> drafts.target.biomeVariety = value))
-				.option(enumOption("climate_layout", ClimateLayout.class, defaults.climateLayout, () -> saved.climateLayout,
+				.option(enumOption("climate_layout", ClimateLayout.class, defaults.climateLayout, () -> drafts.source.climateLayout,
 						value -> drafts.target.climateLayout = value))
-				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> saved.inlandWater,
+				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> drafts.source.inlandWater,
 						value -> drafts.target.inlandWater = value))
-				.option(steps("mountains", Mountains.values(), defaults.mountains, () -> saved.mountains, value -> drafts.target.mountains = value))
-				.option(steps("rock_formations", RockFrequency.values(), defaults.rockFormations, () -> saved.rockFormations,
+				.option(steps("mountains", Mountains.values(), defaults.mountains, () -> drafts.source.mountains, value -> drafts.target.mountains = value))
+				.option(steps("rock_formations", RockFrequency.values(), defaults.rockFormations, () -> drafts.source.rockFormations,
 						value -> drafts.target.rockFormations = value))
 				.build();
 	}
@@ -144,12 +154,11 @@ public final class SettingsScreen {
 	}
 
 	private OptionGroup gameplayGroup() {
-		SettingsDraft saved = drafts.saved;
 		SettingsDraft defaults = drafts.defaults;
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.gameplay"))
-				.option(option("wrapping", defaults.wrapping, () -> saved.wrapping, value -> drafts.target.wrapping = value, SettingsScreen::onOff))
-				.option(option("coastal_spawn", defaults.coastalSpawn, () -> saved.coastalSpawn, value -> drafts.target.coastalSpawn = value,
+				.option(option("wrapping", defaults.wrapping, () -> drafts.source.wrapping, value -> drafts.target.wrapping = value, SettingsScreen::onOff))
+				.option(option("coastal_spawn", defaults.coastalSpawn, () -> drafts.source.coastalSpawn, value -> drafts.target.coastalSpawn = value,
 						SettingsScreen::onOff))
 				.build();
 	}
@@ -192,7 +201,7 @@ public final class SettingsScreen {
 			group.option(Option.<Boolean>createBuilder()
 					.name(Component.literal(set))
 					.description(OptionDescription.of(Component.translatable(KEY + "guaranteed_structure.description")))
-					.binding(true, () -> !drafts.saved.unguaranteedStructures.contains(set), value -> {
+					.binding(true, () -> !drafts.source.unguaranteedStructures.contains(set), value -> {
 						if (value) {
 							drafts.target.unguaranteedStructures.remove(set);
 						} else {
@@ -205,21 +214,47 @@ public final class SettingsScreen {
 		return ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.structures")).group(group.build()).build();
 	}
 
-	/** Writes the values set so far, saved or not, into a copy of the draft and saves that as the server config. */
-	@SuppressWarnings("unchecked")
+	/** Saves the values set so far, saved or not, as the server config. */
 	private boolean export() {
-		SettingsDraft pending = new SettingsDraft(drafts.saved.toSettings(), drafts.saved.biomeRules.keySet(), guaranteedStructures);
+		SettingsDraft pending = pendingDraft();
+		return ServerConfig.export(pending.toSettings(), pending.automaticCellSize());
+	}
+
+	/** A copy of the draft with the values set so far, saved or not. */
+	@SuppressWarnings("unchecked")
+	private SettingsDraft pendingDraft() {
+		SettingsDraft pending = draftOf(drafts.saved.toSettings());
 		drafts.target = pending;
 		try {
-			config.categories().stream()
-					.flatMap(category -> category.groups().stream())
-					.flatMap(group -> group.options().stream())
-					.filter(option -> option != exportOption && !(option instanceof ButtonOption) && !(option.controller() instanceof LabelController))
-					.forEach(option -> ((Option<Object>) option).binding().setValue(option.pendingValue()));
+			editableOptions().forEach(option -> ((Option<Object>) option).binding().setValue(option.pendingValue()));
 		} finally {
 			drafts.target = drafts.saved;
 		}
-		return ServerConfig.export(pending.toSettings(), pending.automaticCellSize());
+		return pending;
+	}
+
+	/** Sets every option to these settings, as unsaved changes. */
+	@SuppressWarnings("unchecked")
+	private void setOptions(FiniteWorldSettings settings) {
+		drafts.source = draftOf(settings);
+		try {
+			editableOptions().forEach(option -> ((Option<Object>) option).requestSet(option.binding().getValue()));
+		} finally {
+			drafts.source = drafts.saved;
+		}
+	}
+
+	/** The options that hold a setting: not the profile, the export, buttons or labels. */
+	private Stream<Option<?>> editableOptions() {
+		return config.categories().stream()
+				.flatMap(category -> category.groups().stream())
+				.<Option<?>>flatMap(group -> group.options().stream())
+				.filter(option -> option != profileOption && option != exportOption)
+				.filter(option -> !(option instanceof ButtonOption) && !(option.controller() instanceof LabelController));
+	}
+
+	private SettingsDraft draftOf(FiniteWorldSettings settings) {
+		return new SettingsDraft(settings, drafts.saved.biomeRules.keySet(), guaranteedStructures);
 	}
 
 	private int pendingIslandChunks() {

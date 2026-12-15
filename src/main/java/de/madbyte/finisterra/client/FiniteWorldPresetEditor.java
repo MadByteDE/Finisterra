@@ -1,14 +1,19 @@
 package de.madbyte.finisterra.client;
 
 import de.madbyte.finisterra.client.screen.SettingsScreen;
+import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.Profiles;
+import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -38,6 +43,12 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 				.orElse(List.of());
 		Consumer<FiniteWorldSettings> onSave = settings -> parent.getUiState()
 				.updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries, old -> settings));
-		return SettingsScreen.create(parent, source.settings(), source.biomeCatalog(), guaranteedStructures, onSave);
+		BiomeCatalog catalog = source.biomeCatalog();
+		FiniteWorldSettings start = ServerConfig.loadIfPresent().orElse(FiniteWorldSettings.DEFAULT);
+		Function<String, Collection<String>> tags = Profiles.biomeTags(context.worldgenLoadContext());
+		Function<Profiles.Entry, FiniteWorldSettings> applyProfile = entry -> entry.profile()
+				.apply(start, catalog.biomes(), catalog.modClimates(), tags, entry.id());
+		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, Profiles.all(context.worldgenLoadContext()),
+				applyProfile, onSave);
 	}
 }

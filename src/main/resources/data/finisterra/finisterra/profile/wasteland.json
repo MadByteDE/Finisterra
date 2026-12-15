@@ -1,0 +1,26 @@
+{
+	"name": {
+		"translate": "finisterra.profile.wasteland",
+		"fallback": "Wasteland"
+	},
+	"description": {
+		"translate": "finisterra.profile.wasteland.description",
+		"fallback": "Deserts, badlands and savannas by warm seas."
+	},
+	"climates": [
+		"warm_dry"
+	],
+	"enable_biomes": [
+		"minecraft:desert",
+		"minecraft:badlands",
+		"minecraft:wooded_badlands",
+		"minecraft:eroded_badlands",
+		"minecraft:savanna",
+		"minecraft:savanna_plateau",
+		"minecraft:windswept_savanna",
+		"minecraft:stony_peaks",
+		"minecraft:warm_ocean",
+		"minecraft:lukewarm_ocean",
+		"minecraft:deep_lukewarm_ocean"
+	]
+}

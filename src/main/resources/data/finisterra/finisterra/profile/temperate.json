@@ -1,0 +1,16 @@
+{
+	"name": {
+		"translate": "finisterra.profile.temperate",
+		"fallback": "Temperate island"
+	},
+	"description": {
+		"translate": "finisterra.profile.temperate.description",
+		"fallback": "Plains, forests, meadows and swamps."
+	},
+	"climates": [
+		"temperate"
+	],
+	"enable_biomes": [
+		"minecraft:stony_peaks"
+	]
+}

@@ -1,0 +1,119 @@
+package de.madbyte.finisterra.config;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+
+import de.madbyte.finisterra.Finisterra;
+import de.madbyte.finisterra.platform.Platform;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+/**
+ * Where profiles come from: a data pack registry that is never synced (ours ship in the jar the same way), and the player's
+ * own in {@code config/finisterra/profiles/}.
+ */
+public final class Profiles {
+	public static final ResourceKey<Registry<Profile>> REGISTRY = ResourceKey.createRegistryKey(Finisterra.id("profile"));
+	/** Namespace of the profiles in the config folder. */
+	public static final String CUSTOM = "custom";
+	public static final String STANDARD = Finisterra.MOD_ID + ":standard";
+	/** Ours first in this order, then those of data packs by id, then the player's own. */
+	private static final List<String> OURS = List.of("standard", "no_snow", "temperate", "tropical", "frost", "wasteland", "castaway");
+
+	private Profiles() {
+	}
+
+	public record Entry(String id, Profile profile) {
+		public Component name() {
+			return text(profile.name()).orElseGet(() -> Component.literal(id));
+		}
+
+		public Optional<Component> description() {
+			return text(profile.description());
+		}
+
+		private static Optional<Component> text(Optional<JsonElement> json) {
+			return json.flatMap(value -> ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, value).result());
+		}
+	}
+
+	public static List<Entry> all(HolderLookup.Provider registries) {
+		List<Entry> entries = new ArrayList<>();
+		registries.lookup(REGISTRY).ifPresent(lookup -> lookup.listElements()
+				.forEach(holder -> entries.add(new Entry(holder.key().identifier().toString(), holder.value()))));
+		entries.addAll(fromConfigFolder());
+		entries.sort(Comparator.comparingInt(Profiles::rank).thenComparing(Entry::id));
+		return List.copyOf(entries);
+	}
+
+	public static Optional<Entry> find(List<Entry> entries, String id) {
+		return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
+	}
+
+	/** The members of a biome tag, by its id without {@code #}; empty for unknown tags. */
+	public static Function<String, Collection<String>> biomeTags(HolderLookup.Provider registries) {
+		HolderLookup.RegistryLookup<Biome> biomes = registries.lookupOrThrow(Registries.BIOME);
+		return tag -> Optional.ofNullable(Identifier.tryParse(tag))
+				.flatMap(id -> biomes.get(TagKey.create(Registries.BIOME, id)))
+				.map(set -> set.stream().flatMap(holder -> holder.unwrapKey().stream()).map(key -> key.identifier().toString()).toList())
+				.orElse(List.of());
+	}
+
+	static Path configFolder() {
+		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID).resolve("profiles");
+	}
+
+	private static List<Entry> fromConfigFolder() {
+		Path folder = configFolder();
+		if (!Files.isDirectory(folder)) {
+			return List.of();
+		}
+		try (Stream<Path> files = Files.list(folder)) {
+			return files.filter(file -> file.getFileName().toString().endsWith(".json")).sorted().flatMap(file -> read(file).stream()).toList();
+		} catch (IOException e) {
+			Finisterra.LOGGER.error("Could not list {}", folder, e);
+			return List.of();
+		}
+	}
+
+	private static Optional<Entry> read(Path file) {
+		String name = file.getFileName().toString();
+		String id = CUSTOM + ":" + name.substring(0, name.length() - ".json".length());
+		try {
+			return Profile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(file)))
+					.resultOrPartial(error -> Finisterra.LOGGER.warn("{}: {}", file, error))
+					.map(profile -> new Entry(id, profile));
+		} catch (IOException | RuntimeException e) {
+			Finisterra.LOGGER.error("Could not read {}", file, e);
+			return Optional.empty();
+		}
+	}
+
+	private static int rank(Entry entry) {
+		int ours = OURS.indexOf(entry.id().substring(entry.id().indexOf(':') + 1));
+		if (entry.id().startsWith(Finisterra.MOD_ID + ":") && ours >= 0) {
+			return ours;
+		}
+		return entry.id().startsWith(CUSTOM + ":") ? OURS.size() + 1 : OURS.size();
+	}
+}
