@@ -46,9 +46,9 @@ abstract class WorldCreationUiStateMixin {
 	@Inject(method = "setWorldType", at = @At("TAIL"))
 	private void finisterra$startWithConfig(WorldCreationUiState.WorldTypeEntry worldType, CallbackInfo ci) {
 		Holder<WorldPreset> preset = worldType.preset();
-		if (preset != null && preset.is(FiniteWorldPreset.KEY)) {
+		if (preset != null && preset.is(FiniteWorldPreset.KEY) && ServerConfig.exists()) {
 			((WorldCreationUiState) (Object) this).updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries,
-					source -> ServerConfig.loadIfPresent(Profiles.resolver(registries, source.biomeIds(), source::modBiomeClimates))
+					source -> ServerConfig.loadIfPresent(Profiles.resolver(registries, source::biomeIds, source::modBiomeClimates))
 							.orElse(source.settings())));
 		}
 	}

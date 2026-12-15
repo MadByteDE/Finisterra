@@ -27,6 +27,6 @@ abstract class WorldDimensionDataMixin {
 	/*private WorldDimensions finisterra$applyServerConfig(WorldDimensions dimensions, @Local(argsOnly = true) RegistryAccess registries) {
 	*///?}
 		return FiniteWorldPreset.withSettings(dimensions, registries,
-				source -> ServerConfig.load(source.biomeIds(), Profiles.resolver(registries, source.biomeIds(), source::modBiomeClimates)));
+				source -> ServerConfig.load(source.biomeIds(), Profiles.resolver(registries, source::biomeIds, source::modBiomeClimates)));
 	}
 }

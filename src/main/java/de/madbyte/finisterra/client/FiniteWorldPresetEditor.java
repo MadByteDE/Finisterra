@@ -47,7 +47,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 				.updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries, old -> settings));
 		BiomeCatalog catalog = source.biomeCatalog();
 		HolderLookup.Provider registries = context.worldgenLoadContext();
-		FiniteWorldSettings start = ServerConfig.loadIfPresent(Profiles.resolver(registries, catalog.biomes(), catalog::modClimates))
+		FiniteWorldSettings start = ServerConfig.loadIfPresent(Profiles.resolver(registries, catalog::biomes, catalog::modClimates))
 				.orElse(FiniteWorldSettings.DEFAULT);
 		Function<String, Collection<String>> tags = Profiles.biomeTags(registries);
 		Function<Profiles.Entry, FiniteWorldSettings> applyProfile = entry -> entry.profile()

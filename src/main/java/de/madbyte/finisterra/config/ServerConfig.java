@@ -90,6 +90,10 @@ public final class ServerConfig {
 	}
 
 	/** The settings a new singleplayer world starts with, if there is a file; never writes one. */
+	public static boolean exists() {
+		return Files.exists(path());
+	}
+
 	public static Optional<FiniteWorldSettings> loadIfPresent(Function<String, Optional<FiniteWorldSettings>> profiles) {
 		Path path = path();
 		return Files.exists(path) ? read(path, false, profiles) : Optional.empty();

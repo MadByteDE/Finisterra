@@ -39,7 +39,11 @@ public final class FiniteWorldPreset {
 		if (!(dimensions.overworld() instanceof NoiseBasedChunkGenerator noise) || !(noise.getBiomeSource() instanceof FiniteBiomeSource source)) {
 			return dimensions;
 		}
-		FiniteBiomeSource changed = source.withSettings(settings.apply(source));
+		FiniteWorldSettings changedSettings = settings.apply(source);
+		if (changedSettings.equals(source.settings())) {
+			return dimensions;
+		}
+		FiniteBiomeSource changed = source.withSettings(changedSettings);
 		return dimensions.replaceOverworldGenerator(registries, new NoiseBasedChunkGenerator(changed, noise.generatorSettings()));
 	}
 }

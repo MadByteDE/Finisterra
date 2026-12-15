@@ -70,12 +70,13 @@ public final class Profiles {
 	/**
 	 * A profile by id applied to the defaults, for the config file's field {@code profile}.
 	 *
-	 * @param modClimates read only for a profile, as it reads the biome regions
+	 * @param biomes      read only for a profile, as they collect the biome regions
+	 * @param modClimates likewise
 	 */
-	public static Function<String, Optional<FiniteWorldSettings>> resolver(HolderLookup.Provider registries, Collection<String> biomes,
+	public static Function<String, Optional<FiniteWorldSettings>> resolver(HolderLookup.Provider registries, Supplier<Collection<String>> biomes,
 			Supplier<Map<String, ModBiomeClimate>> modClimates) {
 		return id -> find(all(registries), id).map(entry -> entry.profile()
-				.apply(FiniteWorldSettings.DEFAULT, biomes, modClimates.get(), biomeTags(registries), entry.id()));
+				.apply(FiniteWorldSettings.DEFAULT, biomes.get(), modClimates.get(), biomeTags(registries), entry.id()));
 	}
 
 	public static Optional<Entry> find(List<Entry> entries, String id) {
