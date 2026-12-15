@@ -11,7 +11,8 @@ public enum RockFrequency {
 	OFF(0.0F),
 	FEWER(0.5F),
 	NORMAL(1.0F),
-	MORE(1.75F);
+	MORE(1.75F),
+	MOST(2.5F);
 
 	public static final Codec<RockFrequency> CODEC = SettingsCodecs.enumCodec(RockFrequency.class);
 

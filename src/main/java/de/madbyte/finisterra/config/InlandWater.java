@@ -4,9 +4,12 @@ import com.mojang.serialization.Codec;
 
 /** How much of the island lakes and rivers take: which inland depressions are raised to land, and where valleys are narrowed. */
 public enum InlandWater {
+	FEWEST(0.04F, 0.012, 0.04F, 0.012),
 	LESS(-0.03F, 0.007, -0.01F, 0.009),
 	NORMAL(-0.11F, 0.0035, -0.06F, 0.0055),
-	MORE(-0.3F, 0.00175, -0.13F, 0.003);
+	MORE(-0.3F, 0.00175, -0.13F, 0.003),
+	/** Vanilla's lakes and rivers as they are: no depression raised, no valley narrowed. */
+	MOST(Float.NEGATIVE_INFINITY, 0.0, Float.NEGATIVE_INFINITY, 0.0);
 
 	public static final Codec<InlandWater> CODEC = SettingsCodecs.enumCodec(InlandWater.class);
 	/** From this {@code worldgen_version} on, every level leaves less inland water (1.1.0 had too much). */

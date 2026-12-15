@@ -29,6 +29,7 @@ import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -133,6 +134,9 @@ public final class SettingsScreen {
 		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> drafts.source.islandRoundness,
 				value -> drafts.target.islandRoundness = value,
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
+		Option<Integer> deformation = option("outline_deformation", defaults.outlineDeformation, () -> drafts.source.outlineDeformation,
+				value -> drafts.target.outlineDeformation = value,
+				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		Option<Integer> headlands = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
 				value -> drafts.target.headlandReach = value,
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, HEADLAND_REACH_STEP, value -> Component.translatable(KEY + "percent", value)));
@@ -141,6 +145,7 @@ public final class SettingsScreen {
 				.option(islandSize)
 				.option(margin)
 				.option(roundness)
+				.option(deformation)
 				.option(headlands)
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> drafts.source.biomeVariety,
@@ -164,7 +169,7 @@ public final class SettingsScreen {
 	/** A slider for settings whose values have an order. */
 	private static <T extends Enum<T>> Option<Integer> steps(String setting, T[] values, T fallback, Supplier<T> getter, Consumer<T> setter) {
 		return option(setting, fallback.ordinal(), () -> getter.get().ordinal(), value -> setter.accept(values[value]),
-				slider(0, values.length - 1, 1, value -> Component.translatable(KEY + setting + "." + SettingsCodecs.serializedName(values[value]))));
+				slider(0, values.length - 1, 1, value -> ScreenOptions.valueText(setting, values[value])));
 	}
 
 	private OptionGroup gameplayGroup() {
@@ -248,10 +253,11 @@ public final class SettingsScreen {
 		return saved.isPresent();
 	}
 
+	/** The guarantee as a whole, then a switch per set, greyed out while the guarantee is off. */
 	private ConfigCategory structureCategory() {
-		OptionGroup.Builder group = OptionGroup.createBuilder().name(Component.translatable(KEY + "section.guaranteed_structures"));
+		List<Option<Boolean>> sets = new ArrayList<>();
 		for (String set : guaranteedStructures) {
-			group.option(Option.<Boolean>createBuilder()
+			sets.add(Option.<Boolean>createBuilder()
 					.name(Component.literal(set))
 					.description(OptionDescription.of(Component.translatable(KEY + "guaranteed_structure.description")))
 					.binding(true, () -> !drafts.source.unguaranteedStructures.contains(set), value -> {
@@ -264,7 +270,20 @@ public final class SettingsScreen {
 					.controller(TickBoxControllerBuilder::create)
 					.build());
 		}
-		return ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.structures")).group(group.build()).build();
+		Option<Boolean> guarantee = Option.<Boolean>createBuilder()
+				.name(Component.translatable(KEY + "guarantee_structures"))
+				.description(OptionDescription.of(Component.translatable(KEY + "guarantee_structures.description")))
+				.binding(drafts.defaults.guaranteeStructures, () -> drafts.source.guaranteeStructures, value -> drafts.target.guaranteeStructures = value)
+				.controller(SettingsScreen::onOff)
+				.addListener((self, event) -> sets.forEach(option -> option.setAvailable(self.pendingValue())))
+				.build();
+		OptionGroup.Builder group = OptionGroup.createBuilder().name(Component.translatable(KEY + "section.guaranteed_structures"));
+		sets.forEach(group::option);
+		return ConfigCategory.createBuilder()
+				.name(Component.translatable(KEY + "category.structures"))
+				.option(guarantee)
+				.group(group.build())
+				.build();
 	}
 
 	/** Saves the values set so far, saved or not, as the server config. */

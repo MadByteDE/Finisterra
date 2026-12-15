@@ -7,9 +7,11 @@ import com.mojang.serialization.Codec;
  * standard biomes, a draw by weight chooses which of them it shows, see {@code GuaranteedTargets}.
  */
 public enum BiomeVariety {
+	FEWEST(9.0),
 	FEWER(6.0),
 	NORMAL(4.0),
-	MORE(2.0);
+	MORE(2.0),
+	MOST(1.5);
 
 	public static final Codec<BiomeVariety> CODEC = SettingsCodecs.enumCodec(BiomeVariety.class);
 

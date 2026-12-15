@@ -20,6 +20,7 @@ final class SettingsDraft {
 	int islandChunks;
 	int oceanMarginChunks;
 	int islandRoundness;
+	int outlineDeformation;
 	int headlandReach;
 	/** {@link FiniteWorldSettings#AUTOMATIC} while the cell size follows the island size. */
 	int biomeCellChunks;
@@ -30,12 +31,11 @@ final class SettingsDraft {
 	boolean wrapping;
 	boolean coastalSpawn;
 	RockFrequency rockFormations;
+	boolean guaranteeStructures;
 	/** Empty for off. */
 	String singleBiome;
 	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
-	/** Not in the screen; kept as it came. */
-	private final int outlineDeformation;
 
 	/**
 	 * @param guaranteedStructures the structure sets the screen lists; those the settings leave out of the guarantee stay out
@@ -55,6 +55,7 @@ final class SettingsDraft {
 		wrapping = settings.wrapping();
 		coastalSpawn = settings.coastalSpawn();
 		rockFormations = settings.rockFormations();
+		guaranteeStructures = settings.guaranteeStructures();
 		singleBiome = settings.singleBiome();
 		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
@@ -66,10 +67,9 @@ final class SettingsDraft {
 		return biomeCellChunks == FiniteWorldSettings.AUTOMATIC;
 	}
 
-	/** The guarantee as a whole stays on; the screen switches the structure sets one by one. */
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
-				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, true,
+				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures,
 				List.copyOf(unguaranteedStructures), singleBiome, biomeRules, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	}
 }

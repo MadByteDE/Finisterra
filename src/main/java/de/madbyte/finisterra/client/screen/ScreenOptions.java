@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
@@ -44,7 +45,14 @@ final class ScreenOptions {
 
 	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, T fallback, Supplier<T> getter, Consumer<T> setter) {
 		return option(setting, fallback, getter, setter, option -> EnumControllerBuilder.create(option).enumClass(type)
-				.formatValue(value -> Component.translatable(KEY + setting + "." + SettingsCodecs.serializedName(value))));
+				.formatValue(value -> valueText(setting, value)));
+	}
+
+	/** A value's own text if it has one, otherwise the shared text of its level ({@code level.<name>}, e.g. more, far more). */
+	static Component valueText(String setting, Enum<?> value) {
+		String name = SettingsCodecs.serializedName(value);
+		String own = KEY + setting + "." + name;
+		return Component.translatable(Language.getInstance().has(own) ? own : KEY + "level." + name);
 	}
 
 	/**

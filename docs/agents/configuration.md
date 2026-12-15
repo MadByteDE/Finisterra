@@ -22,11 +22,12 @@
 - Options read `Drafts.source` and write to `Drafts.target`; both are the saved draft, except while exporting (target) or applying a profile (source).
 - **Export** ("Save as default", `ServerConfig.export`): writes the pending values to `settings.json` (old file as `.bak`), only what differs from the defaults (`keepChangesOnly`), so later default changes still reach players. An automatic cell size stays automatic.
 - **Save as profile** (`ServerConfig.exportProfile`, a button in the "Save" section opens a screen with the name and the switch): writes the pending values with the typed name to `config/finisterra/profiles/<name>.json`, only what differs from the starting values. It joins the profile list at once (`ProfileOption` cycles through a list of its own, as YACL's is fixed).
+- Level names (off, far fewer … far more) are shared under `finisterra.screen.level.<name>`; a setting's own key wins (`ScreenOptions.valueText`, e.g. `inland_water.fewest` "Far less", needed in every language as English is the fallback).
 - Tabs:
-  - **World:** profile (see "Profiles"), island size, margin, roundness, headland reach, cell size (leftmost = automatic), biome variety, climate layout, inland water, mountains, rock formations, wrapping, beach spawn, save (as default or as profile). Outline deformation is config only.
+  - **World:** profile (see "Profiles"), island size, margin, roundness, outline deformation, headland reach, cell size (leftmost = automatic), biome variety, climate layout, inland water, mountains, rock formations, wrapping, beach spawn, save (as default or as profile).
   - **Biomes** (`BiomeOptions`): single-biome island (cycling list, "Choose …" opens a searchable list), then one collapsed group per mod (`BiomeTableModel`) with a summary (enabled / all, share of the island, red without a land biome), a group toggle and a tick box per biome (tooltip: climate ranges).
   - **Biome weighting:** tier (biomes with cells, caves) and weight (biomes with cells). The weight slider moves over fixed steps containing every default weight. The word beside it estimates frequency: island cells (≈ half of (island size / cell size)²) · weight / summed weight, bounds 0.2, 0.6, 1.5, 4; guaranteed tiers at least "normal".
-  - **Structures:** a tick box per set of `#finisterra:guaranteed` (`unguaranteed_structures`); the guarantee as a whole stays on.
+  - **Structures:** the guarantee as a whole (`guarantee_structures`), then a tick box per set of `#finisterra:guaranteed` (`unguaranteed_structures`), greyed out while the guarantee is off.
   - **About** (`AboutTab`): logo, version, author attribution (same wording as README and `ADDITIONAL-TERMS.md`), credits, license.
 
 ## Config file
@@ -35,7 +36,7 @@ All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finiste
 
 - **Singleplayer:** choosing the finite preset (`WorldCreationUiState.setWorldType`) applies `settings.json` (`ServerConfig.loadIfPresent`, writes nothing). "Customize" replaces its values.
 - **Dedicated server:** for `level-type=finisterra:finite_island`, `WorldDimensionDataMixin` gives the overworld the settings of the file (`ServerConfig.load`). Without a file it writes the defaults with a rule per biome (cell size left out, so it follows the island size). Existing worlds never read the file.
-- **Field `profile`** (an id, also `custom:<name>`): the file starts from that profile applied to the defaults, its other fields go over it (`Profile.overlay`). Biome rules equal to the defaults are skipped there, so a written file with a rule per biome keeps the profile's choice. An unknown id is a correction. The mod climates are read only when a profile is named (`Profiles.resolver`). The screen's export writes no `profile`.
+- **Field `profile`** (an id, also `custom:<name>`): the file starts from that profile applied to the defaults, its other fields go over it (`Profile.overlay`). Biome rules equal to the defaults are skipped there, so a written file with a rule per biome keeps the profile's choice. An unknown id is a correction. The biome list and mod climates are read only when a profile is named (`Profiles.resolver`): they collect the biome regions, which takes about half a second with large biome mods. The screen's export writes no `profile`.
 - **Reference file** `defaults.json`: written on every start, every field at its default plus one example biome rule; never read.
 - **Corrections** (`ConfigCorrections`, before decoding): numbers are clamped to their range; an unreadable value or biome rule takes its default alone; unknown names are ignored. Each correction is logged and shown in `/finisterra info`. A file that is no JSON gives the defaults.
 
