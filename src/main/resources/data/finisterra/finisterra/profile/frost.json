@@ -5,10 +5,16 @@
 	},
 	"description": {
 		"translate": "finisterra.profile.frost.description",
-		"fallback": "Snowy and cold biomes: taigas, snowy plains, ice spikes and frozen peaks."
+		"fallback": "Snowy and cold biomes; high mountains with frozen peaks and a rugged coast."
 	},
 	"climates": [
 		"snow",
 		"cold"
-	]
+	],
+	"settings": {
+		"mountains": "more",
+		"climate_layout": "cold_heights",
+		"outline_deformation": 35,
+		"headland_reach": 150
+	}
 }

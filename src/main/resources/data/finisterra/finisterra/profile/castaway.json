@@ -1,0 +1,18 @@
+{
+	"name": {
+		"translate": "finisterra.profile.castaway",
+		"fallback": "Castaway"
+	},
+	"description": {
+		"translate": "finisterra.profile.castaway.description",
+		"fallback": "A small island with few biomes and no guaranteed structures, to survive from the beach up."
+	},
+	"settings": {
+		"island_size_chunks": 48,
+		"biome_variety": "fewest",
+		"inland_water": "less",
+		"rock_formations": "more",
+		"guarantee_structures": false,
+		"coastal_spawn": true
+	}
+}

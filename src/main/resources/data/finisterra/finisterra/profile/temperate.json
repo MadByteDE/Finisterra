@@ -5,12 +5,17 @@
 	},
 	"description": {
 		"translate": "finisterra.profile.temperate.description",
-		"fallback": "Plains, forests, meadows and swamps."
+		"fallback": "Plains, forests, meadows and swamps; gentle hills, more lakes and many different biomes."
 	},
 	"climates": [
 		"temperate"
 	],
 	"enable_biomes": [
 		"minecraft:stony_peaks"
-	]
+	],
+	"settings": {
+		"mountains": "fewer",
+		"biome_variety": "more",
+		"inland_water": "more"
+	}
 }

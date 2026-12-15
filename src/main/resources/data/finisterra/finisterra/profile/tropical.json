@@ -5,7 +5,7 @@
 	},
 	"description": {
 		"translate": "finisterra.profile.tropical.description",
-		"fallback": "Jungles, mangroves, swamps and savannas by warm seas."
+		"fallback": "Jungles, mangroves, swamps and savannas by warm seas; a jagged coast with bays and many sea rocks."
 	},
 	"climates": [
 		"warm_humid"
@@ -21,5 +21,13 @@
 		"minecraft:warm_ocean",
 		"minecraft:lukewarm_ocean",
 		"minecraft:deep_lukewarm_ocean"
-	]
+	],
+	"settings": {
+		"island_roundness": 50,
+		"outline_deformation": 35,
+		"headland_reach": 150,
+		"rock_formations": "most",
+		"inland_water": "more",
+		"mountains": "fewer"
+	}
 }

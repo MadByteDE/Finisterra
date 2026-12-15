@@ -5,22 +5,27 @@
 	},
 	"description": {
 		"translate": "finisterra.profile.wasteland.description",
-		"fallback": "Deserts, badlands and savannas by warm seas."
+		"fallback": "Deserts, badlands and dead land with hardly any water; a compact island with rock formations."
 	},
-	"climates": [
-		"warm_dry"
-	],
+	"climates": [],
 	"enable_biomes": [
 		"minecraft:desert",
 		"minecraft:badlands",
-		"minecraft:wooded_badlands",
 		"minecraft:eroded_badlands",
-		"minecraft:savanna",
-		"minecraft:savanna_plateau",
-		"minecraft:windswept_savanna",
 		"minecraft:stony_peaks",
 		"minecraft:warm_ocean",
 		"minecraft:lukewarm_ocean",
-		"minecraft:deep_lukewarm_ocean"
-	]
+		"minecraft:deep_lukewarm_ocean",
+		"#c:is_wasteland",
+		"#c:is_desert",
+		"#c:is_badlands",
+		"biomesoplenty:dead_forest",
+		"biomesoplenty:old_growth_dead_forest"
+	],
+	"settings": {
+		"inland_water": "fewest",
+		"rock_formations": "more",
+		"island_roundness": 90,
+		"headland_reach": 50
+	}
 }
