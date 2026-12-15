@@ -36,6 +36,7 @@ import java.util.function.Function;
 public record Profile(Optional<JsonElement> name, Optional<JsonElement> description, Optional<List<String>> climates, List<String> enableBiomes,
 		List<String> disableBiomes, JsonElement settings) {
 	private static final String BIOMES = "biomes";
+	private static final String CELL_SIZE = "biome_cell_size_chunks";
 
 	public static final Codec<Profile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			ExtraCodecs.JSON.lenientOptionalFieldOf("name").forGetter(Profile::name),
@@ -73,6 +74,10 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 		ConfigCorrections.apply(corrected).forEach(message -> Finisterra.LOGGER.warn("{}: {}", source, message));
 		corrected.remove(FiniteWorldSettings.WORLDGEN_VERSION);
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, base).getOrThrow().getAsJsonObject();
+		if (base.biomeCellChunks() == FiniteWorldSettings.automaticBiomeCellChunks(base.islandChunks())) {
+			// An automatic cell size follows the island size the changes may set.
+			json.remove(CELL_SIZE);
+		}
 		corrected.entrySet().forEach(change -> {
 			if (change.getKey().equals(BIOMES) && change.getValue() instanceof JsonObject rules) {
 				JsonObject baseRules = json.getAsJsonObject(BIOMES);

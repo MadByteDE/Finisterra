@@ -46,6 +46,7 @@ class ProfileTest {
 
 		assertFalse(applied.ruleFor("minecraft:snowy_plains").enabled());
 		assertEquals(48, applied.islandChunks());
+		assertEquals(FiniteWorldSettings.automaticBiomeCellChunks(48), applied.biomeCellChunks());
 		assertEquals(InlandWater.LESS, applied.inlandWater());
 		assertEquals(FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, applied.islandRoundness());
 		assertEquals(FiniteWorldSettings.CURRENT_WORLDGEN_VERSION, applied.worldgenVersion());
