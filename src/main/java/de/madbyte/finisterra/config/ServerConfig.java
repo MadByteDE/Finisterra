@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -101,13 +102,38 @@ public final class ServerConfig {
 	 * @return whether the file was written
 	 */
 	public static boolean export(FiniteWorldSettings settings, boolean automaticCellSize) {
-		Path path = path();
+		JsonObject json = toJson(settings, automaticCellSize);
+		keepChangesOnly(json, settings, FiniteWorldSettings.DEFAULT);
+		return writeKeepingOld(path(), json);
+	}
+
+	/**
+	 * Saves settings as the player's own profile, {@code config/finisterra/profiles/<file name>.json}, with only what differs
+	 * from the starting values the profile will be applied to.
+	 *
+	 * @return the profile as written, empty if it could not be
+	 */
+	public static Optional<Profiles.Entry> exportProfile(String name, FiniteWorldSettings settings, FiniteWorldSettings start,
+			boolean automaticCellSize) {
+		String fileName = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
+		if (fileName.isEmpty()) {
+			return Optional.empty();
+		}
+		JsonObject changes = toJson(settings, automaticCellSize);
+		keepChangesOnly(changes, settings, start);
+		JsonObject profile = new JsonObject();
+		profile.addProperty("name", name.strip());
+		profile.add("settings", changes);
+		Path path = Profiles.configFolder().resolve(fileName + ".json");
+		return writeKeepingOld(path, profile) ? Profiles.read(path) : Optional.empty();
+	}
+
+	/** An existing file is kept with the suffix {@code .bak}. */
+	private static boolean writeKeepingOld(Path path, JsonObject json) {
 		try {
 			if (Files.exists(path)) {
 				Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
 			}
-			JsonObject json = toJson(settings, automaticCellSize);
-			keepChangesOnly(json, settings);
 			writeFile(path, json);
 			return true;
 		} catch (IOException e) {
@@ -140,16 +166,19 @@ public final class ServerConfig {
 		}
 	}
 
-	/** Removes the biome rules and fields that equal the defaults; {@link #addMissingDefaults} restores those the codec reads as off. */
-	private static void keepChangesOnly(JsonObject json, FiniteWorldSettings settings) {
+	/** Removes the biome rules and fields that equal those of the base; {@link #addMissingDefaults} restores those read as off. */
+	private static void keepChangesOnly(JsonObject json, FiniteWorldSettings settings, FiniteWorldSettings base) {
 		JsonObject rules = json.getAsJsonObject(BIOMES);
 		settings.biomeRules().forEach((biome, rule) -> {
-			if (rule.equals(DefaultBiomeRules.ruleFor(biome))) {
+			if (rule.equals(base.ruleFor(biome))) {
 				rules.remove(biome);
 			}
 		});
-		JsonObject defaults = toJson(FiniteWorldSettings.DEFAULT, false);
-		defaults.keySet().stream().filter(key -> defaults.get(key).equals(json.get(key))).toList().forEach(json::remove);
+		if (rules.isEmpty()) {
+			json.remove(BIOMES);
+		}
+		JsonObject baseJson = toJson(base, false);
+		baseJson.keySet().stream().filter(key -> baseJson.get(key).equals(json.get(key))).toList().forEach(json::remove);
 	}
 
 	private static void writeFile(Path path, JsonObject json) throws IOException {

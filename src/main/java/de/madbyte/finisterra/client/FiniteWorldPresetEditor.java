@@ -1,5 +1,6 @@
 package de.madbyte.finisterra.client;
 
+import de.madbyte.finisterra.client.screen.ProfileChoice;
 import de.madbyte.finisterra.client.screen.SettingsScreen;
 import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
@@ -48,7 +49,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 		Function<String, Collection<String>> tags = Profiles.biomeTags(context.worldgenLoadContext());
 		Function<Profiles.Entry, FiniteWorldSettings> applyProfile = entry -> entry.profile()
 				.apply(start, catalog.biomes(), catalog.modClimates(), tags, entry.id());
-		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, Profiles.all(context.worldgenLoadContext()),
-				applyProfile, onSave);
+		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(context.worldgenLoadContext()), applyProfile);
+		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, onSave);
 	}
 }

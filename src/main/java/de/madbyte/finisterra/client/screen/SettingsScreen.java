@@ -25,10 +25,15 @@ import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -55,28 +60,27 @@ public final class SettingsScreen {
 	private final List<String> guaranteedStructures;
 	private final BiomeOptions biomes;
 	private final ProfileOption profile;
+	private final FiniteWorldSettings start;
+	/** Options that hold no setting: the profile, the name of a profile to save and the save switches. */
+	private final Set<Option<?>> notSettings = new HashSet<>();
+	private final String[] profileName = {""};
 	private @Nullable YetAnotherConfigLib config;
 	private @Nullable Option<Integer> islandSize;
 	private @Nullable Option<Integer> cellSize;
-	private @Nullable Option<Boolean> exportOption;
-	private @Nullable Option<String> profileOption;
-	private Component exportResult = Component.empty();
-	private long exportResultUntil;
 
-	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, List<Profiles.Entry> profiles,
-			Function<Profiles.Entry, FiniteWorldSettings> applyProfile) {
+	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, ProfileChoice profiles) {
 		this.drafts = new Drafts(new SettingsDraft(settings, catalog.biomes(), guaranteedStructures),
 				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
-		this.profile = new ProfileOption(profiles, entry -> draftOf(applyProfile.apply(entry)).toSettings(), this::setOptions,
+		this.start = profiles.start();
+		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.apply().apply(entry)).toSettings(), this::setOptions,
 				biomes.overview());
 	}
 
-	/** @param applyProfile a profile applied to the starting values of new worlds */
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,
-			List<Profiles.Entry> profiles, Function<Profiles.Entry, FiniteWorldSettings> applyProfile, Consumer<FiniteWorldSettings> onSave) {
-		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles, applyProfile);
+			ProfileChoice profiles, Consumer<FiniteWorldSettings> onSave) {
+		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles);
 		YetAnotherConfigLib config = YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.category(screen.worldCategory())
@@ -93,8 +97,18 @@ public final class SettingsScreen {
 	}
 
 	private ConfigCategory worldCategory() {
-		OptionGroup export = OptionGroup.createBuilder().name(Component.translatable(KEY + "export")).option(exportOption()).build();
-		profileOption = profile.build(drafts.saved.toSettings());
+		OptionGroup export = OptionGroup.createBuilder()
+				.name(Component.translatable(KEY + "section.save"))
+				.option(saveSwitch("export", this::export))
+				.option(ButtonOption.createBuilder()
+						.name(Component.translatable(KEY + "save_profile.open"))
+						.text(Component.empty())
+						.description(OptionDescription.of(Component.translatable(KEY + "save_profile.description")))
+						.action((screen, button) -> ScreenOptions.show(saveProfileScreen(screen)))
+						.build())
+				.build();
+		Option<String> profileOption = profile.build(drafts.saved.toSettings());
+		notSettings.add(profileOption);
 		return ConfigCategory.createBuilder()
 				.name(Component.translatable(KEY + "category.world"))
 				.option(profileOption)
@@ -172,27 +186,66 @@ public final class SettingsScreen {
 	}
 
 	/**
-	 * A switch rather than a button, as its text can show the result for a moment. Switched on, it exports and goes back off
+	 * A switch rather than a button, as its text can show the result for a moment. Switched on, it saves and goes back off
 	 * at once, so clicking leaves no unsaved change.
 	 */
-	private Option<Boolean> exportOption() {
+	private Option<Boolean> saveSwitch(String setting, BooleanSupplier save) {
+		Component[] result = {Component.empty()};
+		long[] resultUntil = {0};
 		Option<Boolean> option = Option.<Boolean>createBuilder()
-				.name(Component.translatable(KEY + "export"))
-				.description(OptionDescription.of(Component.translatable(KEY + "export.description")))
+				.name(Component.translatable(KEY + setting))
+				.description(OptionDescription.of(Component.translatable(KEY + setting + ".description")))
 				.binding(false, () -> false, value -> { })
 				.addListener((self, event) -> {
 					if (event == OptionEventListener.Event.STATE_CHANGE && self.pendingValue()) {
-						exportResult = Component.translatable(KEY + (export() ? "export.done" : "export.failed"));
-						exportResultUntil = System.currentTimeMillis() + EXPORT_RESULT_MILLIS;
+						result[0] = Component.translatable(KEY + (save.getAsBoolean() ? "export.done" : "export.failed"));
+						resultUntil[0] = System.currentTimeMillis() + EXPORT_RESULT_MILLIS;
 						self.requestSet(false);
 					}
 				})
-				.controller(self -> BooleanControllerBuilder.create(self).formatValue(value -> System.currentTimeMillis() < exportResultUntil
-						? exportResult
+				.controller(self -> BooleanControllerBuilder.create(self).formatValue(value -> System.currentTimeMillis() < resultUntil[0]
+						? result[0]
 						: Component.translatable(KEY + "export.run")))
 				.build();
-		exportOption = option;
+		notSettings.add(option);
 		return option;
+	}
+
+	/** The binding follows the text, so typing never counts as an unsaved change. */
+	private Option<String> profileNameOption() {
+		Option<String> option = Option.<String>createBuilder()
+				.name(Component.translatable(KEY + "profile_name"))
+				.description(OptionDescription.of(Component.translatable(KEY + "profile_name.description")))
+				.binding("", () -> profileName[0], value -> profileName[0] = value)
+				.controller(StringControllerBuilder::create)
+				.addListener((self, event) -> profileName[0] = self.pendingValue())
+				.build();
+		notSettings.add(option);
+		return option;
+	}
+
+	/** A screen of its own for the name and the switch, so the world tab keeps one line for it. */
+	private Screen saveProfileScreen(Screen parent) {
+		return YetAnotherConfigLib.createBuilder()
+				.title(Component.translatable(KEY + "save_profile"))
+				.category(ConfigCategory.createBuilder()
+						.name(Component.translatable(KEY + "save_profile"))
+						.option(profileNameOption())
+						.option(saveSwitch("save_profile", this::saveProfile))
+						.build())
+				.save(() -> {
+				})
+				.build()
+				.generateScreen(parent);
+	}
+
+	private boolean saveProfile() {
+		SettingsDraft pending = pendingDraft();
+		FiniteWorldSettings settings = pending.toSettings();
+		Optional<Profiles.Entry> saved = ServerConfig.exportProfile(profileName[0], settings, draftOf(start).toSettings(),
+				pending.automaticCellSize());
+		saved.ifPresent(entry -> profile.add(entry, settings));
+		return saved.isPresent();
 	}
 
 	private ConfigCategory structureCategory() {
@@ -244,12 +297,12 @@ public final class SettingsScreen {
 		}
 	}
 
-	/** The options that hold a setting: not the profile, the export, buttons or labels. */
+	/** The options that hold a setting: not those in {@link #notSettings}, buttons or labels. */
 	private Stream<Option<?>> editableOptions() {
 		return config.categories().stream()
 				.flatMap(category -> category.groups().stream())
 				.<Option<?>>flatMap(group -> group.options().stream())
-				.filter(option -> option != profileOption && option != exportOption)
+				.filter(option -> !notSettings.contains(option))
 				.filter(option -> !(option instanceof ButtonOption) && !(option.controller() instanceof LabelController));
 	}
 

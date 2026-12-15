@@ -96,7 +96,7 @@ public final class Profiles {
 		}
 	}
 
-	private static Optional<Entry> read(Path file) {
+	static Optional<Entry> read(Path file) {
 		String name = file.getFileName().toString();
 		String id = CUSTOM + ":" + name.substring(0, name.length() - ".json".length());
 		try {

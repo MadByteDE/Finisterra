@@ -8,11 +8,12 @@ import de.madbyte.finisterra.config.Profiles;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionEventListener;
-import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
+import dev.isxander.yacl3.gui.controllers.cycling.ICyclingController;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The profile at the top of the world tab, a cycling list of profile ids. Picking one sets every option to the profile
+ * The profile at the top of the world tab, cycling through the profile ids. Picking one sets every option to the profile
  * applied to the starting values. After every change by hand it shows the profile the values equal, otherwise "custom
  * settings": the empty id, which is not in the list, so it is shown but never picked (cycling on from it starts at the first).
  */
@@ -48,7 +49,7 @@ final class ProfileOption {
 	 */
 	ProfileOption(List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> apply, Consumer<FiniteWorldSettings> setOptions,
 			Component biomeOverview) {
-		this.entries = entries;
+		this.entries = new ArrayList<>(entries);
 		this.apply = apply;
 		this.setOptions = setOptions;
 		this.biomeOverview = biomeOverview;
@@ -62,8 +63,7 @@ final class ProfileOption {
 				.description(OptionDescription.of(Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription,
 						Component.empty(), biomeOverview))
 				.binding(value, () -> value, chosen -> value = chosen)
-				.controller(self -> CyclingListControllerBuilder.create(self).values(entries.stream().map(Profiles.Entry::id).toList())
-						.formatValue(this::name))
+				.customController(ProfileCycling::new)
 				.addListener((self, event) -> {
 					if (event == OptionEventListener.Event.STATE_CHANGE) {
 						choose(self.pendingValue());
@@ -122,11 +122,53 @@ final class ProfileOption {
 		find(id).flatMap(Profiles.Entry::description).ifPresent(chosenDescription::append);
 	}
 
+	/** Adds a profile saved just now, or replaces the one of the same id, and shows it if the values equal it. */
+	void add(Profiles.Entry entry, FiniteWorldSettings pending) {
+		entries.removeIf(old -> old.id().equals(entry.id()));
+		applied.keySet().removeIf(old -> old.id().equals(entry.id()));
+		entries.add(entry);
+		showOnly(idFor(pending));
+	}
+
 	private Optional<Profiles.Entry> find(String id) {
 		return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
 	}
 
 	private Component name(String id) {
 		return find(id).map(Profiles.Entry::name).orElseGet(() -> Component.translatable(KEY + "profile.custom"));
+	}
+
+	/** Cycles through the profiles; unlike YACL's list it sees profiles added later. */
+	private final class ProfileCycling implements ICyclingController<String> {
+		private final Option<String> option;
+
+		ProfileCycling(Option<String> option) {
+			this.option = option;
+		}
+
+		@Override
+		public Option<String> option() {
+			return option;
+		}
+
+		@Override
+		public Component formatValue() {
+			return name(option.pendingValue());
+		}
+
+		@Override
+		public void setPendingValue(int index) {
+			option.requestSet(entries.get(index).id());
+		}
+
+		@Override
+		public int getPendingValue() {
+			return entries.indexOf(find(option.pendingValue()).orElse(null));
+		}
+
+		@Override
+		public int getCycleLength() {
+			return entries.size();
+		}
 	}
 }
