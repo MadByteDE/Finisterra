@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Adds the finite preset's editor to vanilla's immutable editor map, which enables "Customize" for it, and starts a new finite
- * world with the settings of {@code config/finisterra.json}.
+ * world with the settings of {@code config/finisterra/settings.json}.
  */
 @Mixin(WorldCreationUiState.class)
 abstract class WorldCreationUiStateMixin {

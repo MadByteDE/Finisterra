@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import de.madbyte.finisterra.Finisterra;
-import de.madbyte.finisterra.platform.Platform;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -80,7 +79,7 @@ public final class Profiles {
 	}
 
 	static Path configFolder() {
-		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID).resolve("profiles");
+		return ServerConfig.folder().resolve("profiles");
 	}
 
 	private static List<Entry> fromConfigFolder() {

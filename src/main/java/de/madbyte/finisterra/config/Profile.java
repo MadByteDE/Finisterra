@@ -24,7 +24,7 @@ import java.util.function.Function;
 /**
  * A preset for the settings of new worlds, from a data pack ({@code data/<namespace>/finisterra/profile/}) or the config
  * folder. It is applied to the starting values: first the biome choice, then its settings, which read like
- * {@code finisterra.json}. Every field is optional and read leniently, so a broken profile never stops a world from loading.
+ * {@code settings.json}. Every field is optional and read leniently, so a broken profile never stops a world from loading.
  *
  * @param name          text component as JSON, read only for display
  * @param description   likewise

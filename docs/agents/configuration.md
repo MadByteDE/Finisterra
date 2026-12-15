@@ -20,7 +20,7 @@
 
 - "Customize": `WorldCreationUiStateMixin` adds `FiniteWorldPresetEditor` to vanilla's editor map (NeoForge: `FinisterraNeoForgeClient`). Without YACL the button stays greyed out. Saving writes the settings into the world being created (`FiniteWorldPreset.withSettings`). `CreateWorldScreenMixin` keeps the finite preset on "Re-Create".
 - Options read `Drafts.source` and write to `Drafts.target`; both are the saved draft, except while exporting (target) or applying a profile (source).
-- **Export** ("Save as default", `ServerConfig.export`): writes the pending values to `finisterra.json` (old file as `.bak`), only what differs from the defaults (`keepChangesOnly`), so later default changes still reach players. An automatic cell size stays automatic.
+- **Export** ("Save as default", `ServerConfig.export`): writes the pending values to `settings.json` (old file as `.bak`), only what differs from the defaults (`keepChangesOnly`), so later default changes still reach players. An automatic cell size stays automatic.
 - **Save as profile** (`ServerConfig.exportProfile`, a button in the "Save" section opens a screen with the name and the switch): writes the pending values with the typed name to `config/finisterra/profiles/<name>.json`, only what differs from the starting values. It joins the profile list at once (`ProfileOption` cycles through a list of its own, as YACL's is fixed).
 - Tabs:
   - **World:** profile (see "Profiles"), island size, margin, roundness, headland reach, cell size (leftmost = automatic), biome variety, climate layout, inland water, mountains, rock formations, wrapping, beach spawn, save (as default or as profile). Outline deformation is config only.
@@ -31,9 +31,11 @@
 
 ## Config file
 
-- **Singleplayer:** choosing the finite preset (`WorldCreationUiState.setWorldType`) applies `finisterra.json` (`ServerConfig.loadIfPresent`, writes nothing). "Customize" replaces its values.
+All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finisterra.json` from before 1.3.0 and its `.bak` are moved into it once; the old `finisterra-defaults.json` is deleted.
+
+- **Singleplayer:** choosing the finite preset (`WorldCreationUiState.setWorldType`) applies `settings.json` (`ServerConfig.loadIfPresent`, writes nothing). "Customize" replaces its values.
 - **Dedicated server:** for `level-type=finisterra:finite_island`, `WorldDimensionDataMixin` gives the overworld the settings of the file (`ServerConfig.load`). Without a file it writes the defaults with a rule per biome (cell size left out, so it follows the island size). Existing worlds never read the file.
-- **Reference file** `finisterra-defaults.json`: written on every start, every field at its default plus one example biome rule; never read.
+- **Reference file** `defaults.json`: written on every start, every field at its default plus one example biome rule; never read.
 - **Corrections** (`ConfigCorrections`, before decoding): numbers are clamped to their range; an unreadable value or biome rule takes its default alone; unknown names are ignored. Each correction is logged and shown in `/finisterra info`. A file that is no JSON gives the defaults.
 
 ## Profiles (`Profile`, `Profiles`, `ProfileOption`)
@@ -43,8 +45,8 @@
   - `name`, `description`: text components, kept as JSON until displayed.
   - `climates` (`ProfileClimate`): snow, cold, temperate, warm; `warm_humid` and `warm_dry` sort only mod biomes. Neutral biomes and mod biomes without a climate always stay.
   - `enable_biomes`, `disable_biomes`: ids or biome tags (`#…`); disable wins.
-  - `settings`: fields of `finisterra.json`; biome rules merge field by field, `worldgen_version` is ignored.
-- `Profile.apply` starts from the starting values (`finisterra.json` or defaults), not from the screen, so switching profiles leaves nothing behind.
+  - `settings`: fields of `settings.json`; biome rules merge field by field, `worldgen_version` is ignored.
+- `Profile.apply` starts from the starting values (`settings.json` or defaults), not from the screen, so switching profiles leaves nothing behind.
 - Screen: a cycling list of the profiles at the top of the world tab; "custom settings" is shown but not in the list. Its description ends with the summaries of the biome groups (`BiomeOptions.overview`). Picking a profile sets every option through `SettingsScreen.setOptions`. After each change by hand it shows the profile the pending values equal, otherwise "custom settings"; so undoing a change also clears YACL's unsaved state.
 
 ## Commands (`command`)

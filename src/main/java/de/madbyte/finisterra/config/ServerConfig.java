@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * {@code config/finisterra.json}: the settings of new worlds, those a dedicated server creates and the starting values of the
+ * {@code config/finisterra/settings.json}: the settings of new worlds, those a dedicated server creates and the starting values of the
  * world creation screen. Read only when a new world is created; existing worlds keep the settings stored with them.
  */
 public final class ServerConfig {
@@ -36,13 +36,38 @@ public final class ServerConfig {
 	private ServerConfig() {
 	}
 
+	/** {@code config/finisterra/}, which also holds the player's own profiles. */
+	static Path folder() {
+		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID);
+	}
+
+	/** Moves the files from before 1.3.0, {@code config/finisterra.json} and its backup, into the folder once. */
 	private static Path path() {
-		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + ".json");
+		Path path = folder().resolve("settings.json");
+		Path old = Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + ".json");
+		moveOnce(old.resolveSibling(old.getFileName() + ".bak"), path.resolveSibling(path.getFileName() + ".bak"));
+		return moveOnce(old, path) ? path : old;
+	}
+
+	/** @return false if the old file is still there */
+	private static boolean moveOnce(Path old, Path path) {
+		if (Files.notExists(old) || Files.exists(path)) {
+			return true;
+		}
+		try {
+			Files.createDirectories(path.getParent());
+			Files.move(old, path);
+			Finisterra.LOGGER.info("Moved {} to {}", old, path);
+			return true;
+		} catch (IOException e) {
+			Finisterra.LOGGER.error("Could not move {} to {}", old, path, e);
+			return false;
+		}
 	}
 
 	/** A reference with every setting at its default and one biome rule as an example; written, never read. */
 	private static Path referencePath() {
-		return Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + "-defaults.json");
+		return folder().resolve("defaults.json");
 	}
 
 	/** Reads the file, or first writes the defaults with a rule for every biome, so that admins see all they can change. */
@@ -95,7 +120,7 @@ public final class ServerConfig {
 
 	/**
 	 * Saves settings from the world creation screen as the file, for later worlds and a dedicated server; an existing file
-	 * is kept as {@code finisterra.json.bak}. Only what differs from the defaults is written, so that later changes to them
+	 * is kept as {@code settings.json.bak}. Only what differs from the defaults is written, so that later changes to them
 	 * still reach new worlds.
 	 *
 	 * @param automaticCellSize whether to leave out the cell size, so that it follows the island size
@@ -148,6 +173,11 @@ public final class ServerConfig {
 	 */
 	public static void completeBiomeRules(Collection<String> biomes) {
 		write(referencePath(), FiniteWorldSettings.DEFAULT.withExplicitRules(EXAMPLE_BIOMES));
+		try {
+			Files.deleteIfExists(Platform.INSTANCE.configDir().resolve(Finisterra.MOD_ID + "-defaults.json"));
+		} catch (IOException e) {
+			Finisterra.LOGGER.warn("Could not delete the old reference file", e);
+		}
 		if (writtenThisRun) {
 			writtenThisRun = false;
 			write(path(), FiniteWorldSettings.DEFAULT.withExplicitRules(biomes));

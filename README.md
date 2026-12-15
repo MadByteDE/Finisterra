@@ -21,7 +21,7 @@ Finisterra is a world type for Minecraft that generates a finite island world: o
 - Requires Fabric (or Quilt) with Fabric API, or NeoForge. [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) is optional, for the settings screen.
 - Required on the server only; players without the mod can join.
 - **Singleplayer:** set **World Type** to **Finite Island**, then **Customize**; **Save as default** keeps your settings for new worlds.
-- **Dedicated server:** `level-type=finisterra\:finite_island` in `server.properties`; settings in `config/finisterra.json`, read when a new world is created.
+- **Dedicated server:** `level-type=finisterra\:finite_island` in `server.properties`; settings in `config/finisterra/settings.json`, read when a new world is created.
 
 ## Documentation
 
