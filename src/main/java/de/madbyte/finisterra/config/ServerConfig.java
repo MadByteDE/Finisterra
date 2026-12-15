@@ -13,11 +13,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * {@code config/finisterra/settings.json}: the settings of new worlds, those a dedicated server creates and the starting values of the
@@ -27,6 +29,8 @@ public final class ServerConfig {
 	/** Left out of a written file with an automatic cell size, so that it follows the island size until an admin sets it. */
 	private static final String CELL_SIZE = "biome_cell_size_chunks";
 	private static final String BIOMES = "biomes";
+	/** A profile the file starts from; its other fields go over it. */
+	private static final String PROFILE = "profile";
 	private static final List<String> EXAMPLE_BIOMES = List.of("minecraft:plains");
 	/** Set when {@link #load} wrote the defaults, until {@link #completeBiomeRules} adds the biomes known only later. */
 	private static volatile boolean writtenThisRun;
@@ -71,7 +75,10 @@ public final class ServerConfig {
 	}
 
 	/** Reads the file, or first writes the defaults with a rule for every biome, so that admins see all they can change. */
-	public static FiniteWorldSettings load(Collection<String> biomes) {
+	/**
+	 * @param profiles a profile by id applied to the defaults, for the field {@code profile}
+	 */
+	public static FiniteWorldSettings load(Collection<String> biomes, Function<String, Optional<FiniteWorldSettings>> profiles) {
 		Path path = path();
 		if (Files.notExists(path)) {
 			FiniteWorldSettings defaults = FiniteWorldSettings.DEFAULT.withExplicitRules(biomes);
@@ -79,32 +86,55 @@ public final class ServerConfig {
 			writtenThisRun = true;
 			return defaults;
 		}
-		return read(path, true).orElse(FiniteWorldSettings.DEFAULT);
+		return read(path, true, profiles).orElse(FiniteWorldSettings.DEFAULT);
 	}
 
 	/** The settings a new singleplayer world starts with, if there is a file; never writes one. */
-	public static Optional<FiniteWorldSettings> loadIfPresent() {
+	public static Optional<FiniteWorldSettings> loadIfPresent(Function<String, Optional<FiniteWorldSettings>> profiles) {
 		Path path = path();
-		return Files.exists(path) ? read(path, false) : Optional.empty();
+		return Files.exists(path) ? read(path, false, profiles) : Optional.empty();
 	}
 
 	/** @param reportCorrections whether {@code /finisterra info} shows what was corrected (only for the world of a dedicated server) */
-	private static Optional<FiniteWorldSettings> read(Path path, boolean reportCorrections) {
+	private static Optional<FiniteWorldSettings> read(Path path, boolean reportCorrections,
+			Function<String, Optional<FiniteWorldSettings>> profiles) {
 		try {
 			JsonElement json = JsonParser.parseString(Files.readString(path));
-			if (json.isJsonObject()) {
-				List<String> found = List.copyOf(ConfigCorrections.apply(json.getAsJsonObject()));
+			Optional<FiniteWorldSettings> profile = Optional.empty();
+			if (json instanceof JsonObject object) {
+				JsonElement profileId = object.remove(PROFILE);
+				List<String> found = new ArrayList<>(ConfigCorrections.apply(object));
+				if (profileId != null) {
+					profile = profileId.isJsonPrimitive() ? profiles.apply(profileId.getAsString()) : Optional.empty();
+					if (profile.isEmpty()) {
+						found.add(PROFILE + ": unknown profile " + profileId + ", ignored");
+					}
+				}
 				found.forEach(message -> Finisterra.LOGGER.warn("{}: {}", path.getFileName(), message));
 				if (reportCorrections) {
-					corrections = found;
+					corrections = List.copyOf(found);
 				}
-				addMissingDefaults(json.getAsJsonObject());
+				if (profile.isPresent()) {
+					return Optional.of(Profile.overlay(profile.get(), withoutDefaultRules(object), path.getFileName().toString()));
+				}
+				addMissingDefaults(object);
 			}
 			return Optional.of(FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new));
 		} catch (IOException | RuntimeException e) {
 			Finisterra.LOGGER.error("Could not read {}, using the default settings", path, e);
 			return Optional.empty();
 		}
+	}
+
+	/** Under a profile, rules that equal the defaults (as a written file lists for every biome) leave its biome choice alone. */
+	private static JsonObject withoutDefaultRules(JsonObject json) {
+		if (json.get(BIOMES) instanceof JsonObject rules) {
+			List.copyOf(rules.keySet()).stream()
+					.filter(biome -> BiomeRule.CODEC.parse(JsonOps.INSTANCE, rules.get(biome)).result()
+							.filter(rule -> rule.equals(DefaultBiomeRules.ruleFor(biome))).isPresent())
+					.forEach(rules::remove);
+		}
+		return json;
 	}
 
 	/**

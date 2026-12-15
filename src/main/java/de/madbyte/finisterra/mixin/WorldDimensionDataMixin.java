@@ -3,6 +3,7 @@ package de.madbyte.finisterra.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
+import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 
@@ -25,6 +26,7 @@ abstract class WorldDimensionDataMixin {
 	//?} else {
 	/*private WorldDimensions finisterra$applyServerConfig(WorldDimensions dimensions, @Local(argsOnly = true) RegistryAccess registries) {
 	*///?}
-		return FiniteWorldPreset.withSettings(dimensions, registries, source -> ServerConfig.load(source.biomeIds()));
+		return FiniteWorldPreset.withSettings(dimensions, registries,
+				source -> ServerConfig.load(source.biomeIds(), Profiles.resolver(registries, source.biomeIds(), source::modBiomeClimates)));
 	}
 }

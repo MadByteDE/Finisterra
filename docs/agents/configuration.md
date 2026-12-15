@@ -35,6 +35,7 @@ All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finiste
 
 - **Singleplayer:** choosing the finite preset (`WorldCreationUiState.setWorldType`) applies `settings.json` (`ServerConfig.loadIfPresent`, writes nothing). "Customize" replaces its values.
 - **Dedicated server:** for `level-type=finisterra:finite_island`, `WorldDimensionDataMixin` gives the overworld the settings of the file (`ServerConfig.load`). Without a file it writes the defaults with a rule per biome (cell size left out, so it follows the island size). Existing worlds never read the file.
+- **Field `profile`** (an id, also `custom:<name>`): the file starts from that profile applied to the defaults, its other fields go over it (`Profile.overlay`). Biome rules equal to the defaults are skipped there, so a written file with a rule per biome keeps the profile's choice. An unknown id is a correction. The mod climates are read only when a profile is named (`Profiles.resolver`). The screen's export writes no `profile`.
 - **Reference file** `defaults.json`: written on every start, every field at its default plus one example biome rule; never read.
 - **Corrections** (`ConfigCorrections`, before decoding): numbers are clamped to their range; an unreadable value or biome rule takes its default alone; unknown names are ignored. Each correction is logged and shown in `/finisterra info`. A file that is no JSON gives the defaults.
 

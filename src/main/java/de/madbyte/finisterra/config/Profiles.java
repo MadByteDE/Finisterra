@@ -23,8 +23,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -63,6 +65,17 @@ public final class Profiles {
 		entries.addAll(fromConfigFolder());
 		entries.sort(Comparator.comparingInt(Profiles::rank).thenComparing(Entry::id));
 		return List.copyOf(entries);
+	}
+
+	/**
+	 * A profile by id applied to the defaults, for the config file's field {@code profile}.
+	 *
+	 * @param modClimates read only for a profile, as it reads the biome regions
+	 */
+	public static Function<String, Optional<FiniteWorldSettings>> resolver(HolderLookup.Provider registries, Collection<String> biomes,
+			Supplier<Map<String, ModBiomeClimate>> modClimates) {
+		return id -> find(all(registries), id).map(entry -> entry.profile()
+				.apply(FiniteWorldSettings.DEFAULT, biomes, modClimates.get(), biomeTags(registries), entry.id()));
 	}
 
 	public static Optional<Entry> find(List<Entry> entries, String id) {

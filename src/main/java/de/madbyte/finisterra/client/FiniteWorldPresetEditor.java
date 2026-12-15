@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 
 /** "Customize" for the finite preset: the settings screen, which writes its settings into the world being created. */
@@ -45,11 +46,13 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 		Consumer<FiniteWorldSettings> onSave = settings -> parent.getUiState()
 				.updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries, old -> settings));
 		BiomeCatalog catalog = source.biomeCatalog();
-		FiniteWorldSettings start = ServerConfig.loadIfPresent().orElse(FiniteWorldSettings.DEFAULT);
-		Function<String, Collection<String>> tags = Profiles.biomeTags(context.worldgenLoadContext());
+		HolderLookup.Provider registries = context.worldgenLoadContext();
+		FiniteWorldSettings start = ServerConfig.loadIfPresent(Profiles.resolver(registries, catalog.biomes(), catalog::modClimates))
+				.orElse(FiniteWorldSettings.DEFAULT);
+		Function<String, Collection<String>> tags = Profiles.biomeTags(registries);
 		Function<Profiles.Entry, FiniteWorldSettings> applyProfile = entry -> entry.profile()
 				.apply(start, catalog.biomes(), catalog.modClimates(), tags, entry.id());
-		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(context.worldgenLoadContext()), applyProfile);
+		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(registries), applyProfile);
 		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, onSave);
 	}
 }
