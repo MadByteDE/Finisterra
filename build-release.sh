@@ -6,9 +6,10 @@ cd "$(dirname "$0")"
 version=$(sed -n 's/^mod.version = "\(.*\)"/\1/p' stonecutter.properties.toml)
 minecraft_versions=(26.4 26.3 1.21.1)
 commit=$(git rev-parse --short HEAD)
-if [ -n "$(git status --porcelain)" ]; then
-	commit="${commit}-dirty"
-	echo "Warning: there are uncommitted changes, the jars get the suffix -dirty." >&2
+# The build names jars by the version only on a clean tree at the release tag; anything else is a snapshot.
+if [ -n "$(git status --porcelain)" ] || ! git tag --points-at HEAD | grep -qx "v${version}"; then
+	echo "Error: release builds need a clean tree at the tag v${version} (commit chore(release): ${version}, then tag it)." >&2
+	exit 1
 fi
 
 tasks=()

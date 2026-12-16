@@ -11,7 +11,7 @@ val legacy = sc.current.parsed < "26.1"
 val modernOnly = listOf("CaveAquiferExclusion", "ColumnSampler", "ReplacedReference", "WindowSampler").map { "de/madbyte/finisterra/worldgen/density/$it.java" }
 
 version = "${sc.properties["mod.version"]}"
-// <modid>-<loader>-<minecraft version>-<mod version>-<commit>.jar
+// <modid>-<loader>-<minecraft version>-<mod version>-<commit>.jar; between releases <mod version> is "snapshot"
 base.archivesName = "finisterra-fabric-$minecraft"
 
 apply(from = rootProject.file("gradle/shared.gradle.kts"))

@@ -11,6 +11,12 @@ var commit = git("git", "rev-parse", "--short", "HEAD").takeIf { it.matches(Rege
 if (commit.isNotEmpty() && git("git", "status", "--porcelain").isNotEmpty()) {
 	commit += "-dirty"
 }
+// Only a clean build on the release tag carries the version number; every other build is a snapshot, also in game, so
+// that test jars between releases are never taken for a release. Its commit id tells which release it follows.
+val release = git("git", "tag", "--points-at", "HEAD").lines().contains("v${project.version}") && !commit.endsWith("-dirty")
+if (commit.isNotEmpty() && !release) {
+	version = "snapshot-$commit"
+}
 
 repositories {
 	// Optional mods that the code compiles against; never shipped.
@@ -48,7 +54,7 @@ tasks.withType<AbstractCopyTask>().configureEach {
 }
 
 tasks.withType<AbstractArchiveTask>().configureEach {
-	if (commit.isNotEmpty()) {
+	if (release) {
 		archiveVersion = "${project.version}-$commit"
 	}
 }
