@@ -57,7 +57,7 @@ final class InfoReport {
 	private static Component island(CommandSourceStack source, FiniteWorldSettings settings) {
 		Component summary = ServerTexts.translatable(KEY + "island", settings.islandChunks(), settings.islandRoundness());
 		Component details = ServerTexts.translatable(KEY + "island.details", settings.islandChunks() * 16, settings.oceanMarginChunks(),
-				settings.worldChunks(), settings.outlineDeformation());
+				settings.worldChunks(), FiniteWorldSettings.deformationPercent(settings.outlineDeformation()));
 		List<Component> values = new ArrayList<>(List.of(ChatLines.withDetails(summary, details)));
 		WorldWrap.state(source.getServer()).ifPresent(state -> values.add(wrapping(state)));
 		return ChatLines.line(ServerTexts.translatable(KEY + "label.island"), ChatFormatting.GREEN, values);

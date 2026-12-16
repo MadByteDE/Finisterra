@@ -47,7 +47,7 @@ class WorldStabilityTest {
 	/** Per settings, for both {@link #SEEDS}; one set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
 	//? if >26.3 {
 	private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(-2396028612457832496L, 4110625950492542258L)),
+			Map.entry("default", List.of(4057828300255509559L, 3830859931007435523L)),
 			Map.entry("small", List.of(1053374167115360958L, 6319986963111084661L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(6170766382298939199L, -5039290700904054767L)),
@@ -57,7 +57,7 @@ class WorldStabilityTest {
 			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)));
 	//?} else if >=26.1 {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(203186922618314495L, 4110625950492542258L)),
+			Map.entry("default", List.of(4057828300255509559L, 6287642745418678030L)),
 			Map.entry("small", List.of(1053374167115360958L, 1012804702997726651L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(-7782066991618931269L, -5039290700904054767L)),
@@ -67,7 +67,7 @@ class WorldStabilityTest {
 			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)));
 	*///?} else {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(-5088944328061172985L, -8368831730043814181L)),
+			Map.entry("default", List.of(-8956196961140293967L, -8034149735344742208L)),
 			Map.entry("small", List.of(5756926592768660291L, 2371795948695069817L)),
 			Map.entry("1.0 default", List.of(752538273126325533L, -6763194927909363335L)),
 			Map.entry("1.0 small", List.of(1070091366222748382L, 5488515049506172891L)),
@@ -113,14 +113,15 @@ class WorldStabilityTest {
 		Map<String, FiniteWorldSettings> settings = new TreeMap<>(Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,
 				"1.0 default", DEFAULT_1_0, "1.0 small", SMALL_1_0));
 		RELEASED.forEach((release, version) -> {
-			settings.put(release + " default", withWorldgenVersion(FiniteWorldSettings.DEFAULT, version));
-			settings.put(release + " small", withWorldgenVersion(SMALL, version));
+			settings.put(release + " default", withWorldgenVersion(FiniteWorldSettings.DEFAULT, version,
+					FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION));
+			settings.put(release + " small", withWorldgenVersion(SMALL, version, SMALL.outlineDeformation()));
 		});
 		return settings;
 	}
 
-	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version) {
-		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), s.outlineDeformation(), s.headlandReach(),
+	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version, int outlineDeformation) {
+		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), outlineDeformation, s.headlandReach(),
 				s.biomeCellChunks(), s.climateLayout(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
 				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.biomeRules(), version);
 	}

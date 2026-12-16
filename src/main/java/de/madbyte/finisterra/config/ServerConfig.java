@@ -142,13 +142,16 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * The codec reads fields added after 1.0.0 as off, for existing worlds; the file is only for new ones, which always get the
+	 * The codec reads fields added after 1.0.0 as off and old defaults as they were, for existing worlds; the file is only for new ones, which always get the
 	 * current worldgen, also from a file written before an update.
 	 */
 	static void addMissingDefaults(JsonObject json) {
 		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		if (!json.has("rock_formations")) {
 			json.addProperty("rock_formations", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
+		}
+		if (!json.has("outline_deformation")) {
+			json.addProperty("outline_deformation", FiniteWorldSettings.DEFAULT.outlineDeformation());
 		}
 	}
 

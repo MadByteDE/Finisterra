@@ -136,7 +136,8 @@ public final class SettingsScreen {
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		Option<Integer> deformation = option("outline_deformation", defaults.outlineDeformation, () -> drafts.source.outlineDeformation,
 				value -> drafts.target.outlineDeformation = value,
-				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
+				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, ROUNDNESS_STEP,
+						value -> Component.translatable(KEY + "percent", FiniteWorldSettings.deformationPercent(value))));
 		Option<Integer> ruggedness = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
 				value -> drafts.target.headlandReach = value,
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));

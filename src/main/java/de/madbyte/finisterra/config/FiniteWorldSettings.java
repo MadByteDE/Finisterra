@@ -45,6 +45,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	public static final int MAX_OCEAN_MARGIN_CHUNKS = 64;
 	public static final int MAX_ISLAND_ROUNDNESS = 100;
 	public static final int MAX_OUTLINE_DEFORMATION = 50;
+	/** The default up to 1.2.0; saved settings without the field keep it. */
+	public static final int LEGACY_OUTLINE_DEFORMATION = 25;
 	public static final int MAX_HEADLAND_REACH = 200;
 	/** Smaller cells give biomes too small to play in; smaller stored values are raised. */
 	public static final int MIN_BIOME_CELL_CHUNKS = 4;
@@ -55,7 +57,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private static final int EIGHT_CHUNK_CELLS_AT = 128;
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
-	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 25, 100, AUTOMATIC, ClimateLayout.RANDOM,
+	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 15, 100, AUTOMATIC, ClimateLayout.RANDOM,
 			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
 
@@ -81,7 +83,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 						DEFAULT.oceanMarginChunks).forGetter(IslandFields::oceanMarginChunks),
 				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_ISLAND_ROUNDNESS), "island_roundness", DEFAULT.islandRoundness)
 						.forGetter(IslandFields::islandRoundness),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_OUTLINE_DEFORMATION), "outline_deformation", DEFAULT.outlineDeformation)
+				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_OUTLINE_DEFORMATION), "outline_deformation", LEGACY_OUTLINE_DEFORMATION)
 						.forGetter(IslandFields::outlineDeformation),
 				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_HEADLAND_REACH), "headland_reach", DEFAULT.headlandReach)
 						.forGetter(IslandFields::headlandReach),
@@ -153,6 +155,11 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 				? 4.0 + 4.0 * Math.max(0, islandChunks - SMALLEST_CELLS_UP_TO) / (EIGHT_CHUNK_CELLS_AT - SMALLEST_CELLS_UP_TO)
 				: 8.0 + 2.0 * (islandChunks - EIGHT_CHUNK_CELLS_AT) / (MAX_ISLAND_CHUNKS - EIGHT_CHUNK_CELLS_AT);
 		return (int) Math.round(cells);
+	}
+
+	/** The deformation as players see it: 0 to 100 % of its strongest setting. */
+	public static int deformationPercent(int outlineDeformation) {
+		return outlineDeformation * 100 / MAX_OUTLINE_DEFORMATION;
 	}
 
 	/**
