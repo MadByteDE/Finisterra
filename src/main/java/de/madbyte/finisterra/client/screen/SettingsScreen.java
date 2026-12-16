@@ -55,7 +55,7 @@ public final class SettingsScreen {
 	private static final int AUTOMATIC_CELL_SIZE = FiniteWorldSettings.MIN_BIOME_CELL_CHUNKS - 1;
 	private static final int ISLAND_SIZE_STEP = 16;
 	private static final int ROUNDNESS_STEP = 5;
-	private static final int HEADLAND_REACH_STEP = 10;
+	private static final int RUGGEDNESS_STEP = 10;
 
 	private final Drafts drafts;
 	private final List<String> guaranteedStructures;
@@ -137,16 +137,16 @@ public final class SettingsScreen {
 		Option<Integer> deformation = option("outline_deformation", defaults.outlineDeformation, () -> drafts.source.outlineDeformation,
 				value -> drafts.target.outlineDeformation = value,
 				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
-		Option<Integer> headlands = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
+		Option<Integer> ruggedness = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
 				value -> drafts.target.headlandReach = value,
-				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, HEADLAND_REACH_STEP, value -> Component.translatable(KEY + "percent", value)));
+				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
 				.option(islandSize)
 				.option(margin)
 				.option(roundness)
 				.option(deformation)
-				.option(headlands)
+				.option(ruggedness)
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> drafts.source.biomeVariety,
 						value -> drafts.target.biomeVariety = value))

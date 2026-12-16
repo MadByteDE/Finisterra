@@ -15,9 +15,12 @@ import java.util.Random;
  * @param headlandReachShare how far the strongest headlands reach past the outline, as a share of the bay depth
  * @param indentationScale   share of the radius by which indentations dent the outline at most
  * @param mushroomIslets     how many mushroom islets lie in the margin, see {@link MushroomIslets}
+ * @param overreachBlocks    how far headlands may reach past the undeformed outline
+ * @param freeHeadlands      whether headlands reach freely and the outline keeps its area, from {@code worldgen_version} 3
  */
 public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double bayDepthBlocks,
-		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets) {
+		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets,
+		double overreachBlocks, boolean freeHeadlands) {
 	/** Bays reach up to this share of the land half-width inland, deep enough for inlets and headlands between them. */
 	private static final double BAY_DEPTH_SHARE = 0.15;
 	private static final double MIN_BAY_DEPTH_BLOCKS = 24.0;
@@ -31,6 +34,9 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 	private static final double MAX_LAND_RISE_BLOCKS = 96.0;
 	/** Reach of the strongest headlands past the outline at {@code headland_reach} 100 %, as a share of the bay depth. */
 	private static final double HEADLAND_REACH = 2.5;
+	private static final int FREE_HEADLANDS_SINCE_WORLDGEN_VERSION = 3;
+	/** How far past the undeformed outline headlands may reach, as a share of the margin. */
+	private static final double OVERREACH_MARGIN_SHARE = 1.0 / 6.0;
 	/** Share of the land half-width by which indentations dent the outline at most. */
 	private static final double INDENTATION_DEPTH_SHARE = 0.2;
 	/** One mushroom islet per started island size of this many chunks. */
@@ -45,12 +51,20 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		double landHalfWidth = (halfSize - marginBlocks) * (1.0 - outlineScale / 2.0);
 		double bayDepth = Math.clamp(Math.round(BAY_DEPTH_SHARE * landHalfWidth), MIN_BAY_DEPTH_BLOCKS, MAX_BAY_DEPTH_BLOCKS);
 		double landRise = Math.clamp(LAND_RISE_SHARE * landHalfWidth, MIN_LAND_RISE_BLOCKS, MAX_LAND_RISE_BLOCKS);
-		double headlandReach = settings.headlandReach() / 100.0 * HEADLAND_REACH;
+		boolean free = settings.worldgenVersion() >= FREE_HEADLANDS_SINCE_WORLDGEN_VERSION;
+		// With free headlands the setting shapes the whole coast: bays and the headlands between them, 0.75 to 1.5 times as deep
+		// (below that the coast turns smooth); before, it set only how far headlands reach.
+		int percent = settings.headlandReach();
+		double ruggedness = percent <= 100 ? 0.75 + percent / 400.0 : 0.5 + percent / 200.0;
+		if (free) {
+			bayDepth *= ruggedness;
+		}
+		double headlandReach = free ? HEADLAND_REACH : settings.headlandReach() / 100.0 * HEADLAND_REACH;
 		double indentationScale = INDENTATION_DEPTH_SHARE * landHalfWidth / halfSize;
 		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS, MAX_BAY_WAVELENGTH_BLOCKS);
 		int islets = settings.ruleFor(MUSHROOM_FIELDS).enabled() ? Math.ceilDiv(settings.islandChunks(), CHUNKS_PER_MUSHROOM_ISLET) : 0;
 		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, bayDepth, landRise,
-				headlandReach, indentationScale, wavelength, islets);
+				headlandReach, indentationScale, wavelength, islets, free ? OVERREACH_MARGIN_SHARE * marginBlocks : 0.0, free);
 	}
 
 	/** The island with the coast of a world, whose seed is only known once its terrain is compiled. */
@@ -60,7 +74,7 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		Lobes indentations = Lobes.indentations(random.nextLong());
 		Lobes outline = Lobes.outline(random.nextLong());
 		MushroomIslets islets = MushroomIslets.place(this, mushroomIslets, new Random(random.nextLong()));
-		return new IslandShape(this, coast, indentations, outline, islets);
+		return new IslandShape(this, coast, indentations, freeHeadlands ? outline.withMeanDepth(0.5) : outline, islets);
 	}
 
 	/**

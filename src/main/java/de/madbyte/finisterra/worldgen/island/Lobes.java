@@ -2,6 +2,7 @@ package de.madbyte.finisterra.worldgen.island;
 
 import de.madbyte.finisterra.worldgen.Interpolation;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.function.IntToDoubleFunction;
 
@@ -63,6 +64,15 @@ record Lobes(double[] depths) {
 			sum += amplitudes[i] * Math.cos(harmonics[i] * angle + phases[i]);
 		}
 		return sum;
+	}
+
+	/**
+	 * The same dents raised to a power that brings their mean close to this one, so the mean outline and with it the
+	 * island's area hardly depend on the seed; 0 and 1 stay where they are.
+	 */
+	Lobes withMeanDepth(double mean) {
+		double exponent = Math.log(mean) / Math.log(Arrays.stream(depths).average().orElse(mean));
+		return new Lobes(Arrays.stream(depths).map(depth -> Math.pow(depth, exponent)).toArray());
 	}
 
 	/** 0 where the outline stays, 1 at the deepest dent. */

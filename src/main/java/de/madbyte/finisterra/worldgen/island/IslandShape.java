@@ -97,8 +97,10 @@ public final class IslandShape {
 		double radius = deformedRadius / (1.0 - geometry.indentationScale() * indentations.depth(angle));
 		double distanceIntoLand = halfSize * (1.0 - radius) - margin;
 		double position = bandPosition(x, z, distanceIntoLand, baseDistance, regularDistance);
-		// In narrow margins the sea floor ends sooner, so the outer margin stays uniform open ocean.
-		return regularDistance < 0.0 ? Math.min(position, regularDistance / marginShelfBlocks * SHELF_SHARE) : position;
+		// In narrow margins the sea floor ends sooner, so the outer margin stays uniform open ocean. Headlands may reach
+		// past the outline by the overreach, which fades out towards the end of the sea floor.
+		double shifted = regularDistance + geometry.overreachBlocks() * Math.max(0.0, 1.0 + regularDistance / marginShelfBlocks);
+		return shifted < 0.0 ? Math.min(position, shifted / marginShelfBlocks * SHELF_SHARE) : position;
 	}
 
 	/**
@@ -116,7 +118,7 @@ public final class IslandShape {
 		double refill = MAX_REFILL * Math.min(1.0, headland / FULL_REFILL_HEADLAND)
 				* Math.max(0.0, baseDistance - distanceIntoLand);
 		double band = COAST_BLOCKS * (1.0 - HEADLAND_NARROWING * headland);
-		double headroom = Math.max(0.0, regularDistance - distanceIntoLand - refill);
+		double headroom = Math.max(0.0, regularDistance + geometry.overreachBlocks() - distanceIntoLand - refill);
 		double reach = headroomReach(geometry.headlandReachShare() * geometry.bayDepthBlocks() * headland, headroom);
 		return (distanceIntoLand + refill + reach) / band;
 	}
