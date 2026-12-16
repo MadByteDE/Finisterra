@@ -2,13 +2,13 @@
 
 ## Modules and versions
 
-- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `build.fabric.gradle.kts`, `build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
+- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `gradle/build.fabric.gradle.kts`, `gradle/build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
 - `src/` holds the active version 26.4 (`stonecutter.gradle.kts`; a pre-release passes its full version in `settings.gradle.kts`). Differences between versions, in this order of preference:
   - code only 1.21.1 needs lives in the package `de.madbyte.finisterra.legacy` (left out of the 26.x builds);
   - small API differences used by general code go into `VersionCompat` as helpers, those of density functions and the noise router into `worldgen/density/DensityCompat`;
   - renamed classes go into the replacements in `stonecutter.gradle.kts` (the left side must not occur in the 26.x code);
   - inline Stonecutter comments (`//? if >=26.1 {`, `//? if fabric {`) only where nothing else works, e.g. a different abstract method of a vanilla class. `>=26.1` means all 26.x versions, `>26.3` only 26.4 (also its pre-releases); three-way blocks use `//?} else if >=26.1 {`.
-- Versions of the mod and its dependencies: `stonecutter.properties.toml`.
+- Versions of the mod and its dependencies: `gradle/stonecutter.properties.toml`.
 - 26.x classes whose API 1.21.1 lacks are listed in `modernOnly` in both build files and left out of the 1.21.1 builds (so far `CaveAquiferExclusion`, `ColumnSampler` and `WindowSampler` in `worldgen/density`).
 - Loader packages `de.madbyte.finisterra.fabric` and `.neoforge`: entry points and registration; each build excludes the other loader's package and mod metadata (`fabric.mod.json`, `META-INF/neoforge.mods.toml`).
 - Jars: `versions/<mc>-<loader>/build/libs/finisterra-<loader>-<mc>-<version>-<commit>.jar` only for a clean build on the tag `v<version>`; every other build is `finisterra-<loader>-<mc>-snapshot-<commit>.jar` (`-dirty` with uncommitted changes), with the mod version `snapshot-<commit>` in game (About tab, mod list), so test jars between releases are never taken for a release (user 2026-12-16). `build-release.sh` stops unless the tree is clean and at the tag. The license texts and the additional terms ship in every jar with the suffix `_finisterra`.

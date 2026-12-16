@@ -18,7 +18,7 @@ stonecutter {
 	create(rootProject) {
 		// The project is named after the release; a pre-release passes its full version.
 		fun match(release: String, minecraft: String, vararg loaders: String) = loaders.forEach {
-			version("$release-$it", minecraft).buildscript("build.$it.gradle.kts")
+			version("$release-$it", minecraft).buildscript("gradle/build.$it.gradle.kts")
 		}
 		match("1.21.1", "1.21.1", "fabric", "neoforge")
 		match("26.3", "26.3", "fabric", "neoforge")

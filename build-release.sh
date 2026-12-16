@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-version=$(sed -n 's/^mod.version = "\(.*\)"/\1/p' stonecutter.properties.toml)
+version=$(sed -n 's/^mod.version = "\(.*\)"/\1/p' gradle/stonecutter.properties.toml)
 minecraft_versions=(26.4 26.3 1.21.1)
 commit=$(git rev-parse --short HEAD)
 # The build names jars by the version only on a clean tree at the release tag; anything else is a snapshot.

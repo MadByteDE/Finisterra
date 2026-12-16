@@ -3,8 +3,9 @@ stonecutter active "26.4-fabric"
 stonecutter parameters {
 	val loader = current.project.substringAfter('-')
 
-	// Version and loader tables of stonecutter.properties.toml.
+	// Version and loader tables of gradle/stonecutter.properties.toml.
 	properties {
+		load(layout.projectDirectory.file("gradle/stonecutter.properties.toml"))
 		tags(current.version, loader)
 	}
 
