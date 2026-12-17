@@ -19,6 +19,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.levelgen.WorldOptions;
 
@@ -29,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * computed anew only once the values have rested for a moment, so dragging a slider computes them once; the old picture
  * stays until a new one is ready.
  */
-public final class IslandPreview implements ImageRenderer {
+public final class IslandPreview {
 	private static final long OUTLINE_QUIET_MILLIS = 250;
 	private static final long SURFACE_QUIET_MILLIS = 750;
 	private static final int PIXELS = 128;
@@ -103,30 +104,64 @@ public final class IslandPreview implements ImageRenderer {
 		changed();
 	}
 
-	@Override
-	//? if >=26.1 {
-	public int render(GuiGraphicsExtractor graphics, int x, int y, int renderWidth, float tickDelta) {
-	//?} else {
-	/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
-	*///?}
+	/**
+	 * The preview above one description, as large as the room its text leaves: YACL scrolls an image that does not fit
+	 * together with its text out of sight.
+	 */
+	ImageRenderer fitting(Supplier<Component> text) {
+		return new Fitted(text);
+	}
+
+	/** Draws the picture as a square of {@code size}; pixels of one colour next to each other in a row become one rectangle. */
+	private void draw(Painter painter, int x, int y, int size) {
 		requestIfQuiet();
 		Picture current = shown;
-		if (current != null) {
-			int[] picture = current.colors();
-			// Pixels of one colour next to each other in a row are drawn as one rectangle.
-			for (int row = 0; row < PIXELS; row++) {
-				int top = y + row * renderWidth / PIXELS;
-				int bottom = y + (row + 1) * renderWidth / PIXELS;
-				int start = 0;
-				for (int column = 1; column <= PIXELS; column++) {
-					if (column == PIXELS || picture[row * PIXELS + column] != picture[row * PIXELS + start]) {
-						graphics.fill(x + start * renderWidth / PIXELS, top, x + column * renderWidth / PIXELS, bottom, picture[row * PIXELS + start]);
-						start = column;
-					}
+		if (current == null) {
+			return;
+		}
+		int[] picture = current.colors();
+		for (int row = 0; row < PIXELS; row++) {
+			int top = y + row * size / PIXELS;
+			int bottom = y + (row + 1) * size / PIXELS;
+			int start = 0;
+			for (int column = 1; column <= PIXELS; column++) {
+				if (column == PIXELS || picture[row * PIXELS + column] != picture[row * PIXELS + start]) {
+					painter.fill(x + start * size / PIXELS, top, x + column * size / PIXELS, bottom, picture[row * PIXELS + start]);
+					start = column;
 				}
 			}
 		}
-		return renderWidth;
+	}
+
+	/** The graphics' fill, whose type differs between versions. */
+	private interface Painter {
+		void fill(int x0, int y0, int x1, int y1, int color);
+	}
+
+	private final class Fitted implements ImageRenderer {
+		private final Supplier<Component> text;
+
+		Fitted(Supplier<Component> text) {
+			this.text = text;
+		}
+
+		@Override
+		//? if >=26.1 {
+		public int render(GuiGraphicsExtractor graphics, int x, int y, int renderWidth, float tickDelta) {
+		//?} else {
+		/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
+		*///?}
+			int size = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y)
+					.map(pane -> pane.imageSize(text.get(), renderWidth))
+					.orElse(DescriptionPane.minimum(renderWidth));
+			draw(graphics::fill, x + (renderWidth - size) / 2, y, size);
+			return size;
+		}
+
+		@Override
+		public void close() {
+			// Drawn with plain rectangles, so nothing to free.
+		}
 	}
 
 	private void requestIfQuiet() {
@@ -167,10 +202,5 @@ public final class IslandPreview implements ImageRenderer {
 		if (latest) {
 			shown = picture;
 		}
-	}
-
-	@Override
-	public void close() {
-		// Drawn with plain rectangles, so nothing to free; the same preview serves several descriptions.
 	}
 }

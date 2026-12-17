@@ -23,7 +23,6 @@ import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.YACLScreen;
-import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -66,7 +65,7 @@ final class BiomeOptions {
 	private final BiomeTableModel table;
 	private final IntSupplier islandChunks;
 	private final IntSupplier cellChunks;
-	private final ImageRenderer preview;
+	private final IslandPreview preview;
 	/** The single-biome option and its values, for the list that picks one. */
 	private Option<String> singleBiome;
 	private List<String> singleBiomeValues = List.of();
@@ -88,7 +87,7 @@ final class BiomeOptions {
 	 * @param cellChunks   the cell size set so far, automatic resolved
 	 */
 	/** @param preview the island preview, above every description */
-	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, ImageRenderer preview) {
+	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, IslandPreview preview) {
 		this.drafts = drafts;
 		this.preview = preview;
 		this.catalog = catalog;

@@ -8,7 +8,6 @@ import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
-import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import java.util.function.Function;
 
@@ -34,7 +33,7 @@ final class ScreenOptions {
 	}
 
 	/** @param image shown above the description */
-	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, ImageRenderer image) {
+	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, IslandPreview image) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
 				.description(description(image, Component.translatable(KEY + setting + ".description")))
@@ -43,12 +42,14 @@ final class ScreenOptions {
 				.build();
 	}
 
-	/** Text lines below an image, the island preview in the settings screen. */
-	static OptionDescription description(ImageRenderer image, Component... lines) {
-		return OptionDescription.createBuilder().text(lines).customImage(image).build();
+	/** Text lines below the island preview, which shrinks to leave them room. */
+	static OptionDescription description(IslandPreview preview, Component... lines) {
+		OptionDescription[] built = new OptionDescription[1];
+		built[0] = OptionDescription.createBuilder().text(lines).customImage(preview.fitting(() -> built[0].text())).build();
+		return built[0];
 	}
 
-	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, ImageRenderer image) {
+	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, IslandPreview image) {
 		return option(setting, binding, option -> EnumControllerBuilder.create(option).enumClass(type)
 				.formatValue(value -> valueText(setting, value)), image);
 	}

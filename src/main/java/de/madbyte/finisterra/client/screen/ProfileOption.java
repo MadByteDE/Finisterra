@@ -6,10 +6,8 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.Profiles;
 
 import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.gui.controllers.cycling.ICyclingController;
-import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -37,7 +35,7 @@ final class ProfileOption {
 	/** Enabled biomes per mod as set so far. */
 	private final Component biomeOverview;
 	/** The island preview, above the description. */
-	private final ImageRenderer preview;
+	private final IslandPreview preview;
 	/** The last line of the description: what the chosen profile does. */
 	private final MutableComponent chosenDescription = Component.empty();
 	/** Settings of each profile, applied once. */
@@ -51,7 +49,7 @@ final class ProfileOption {
 	 * @param setOptions sets every other option to these settings
 	 */
 	ProfileOption(List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> apply, Consumer<FiniteWorldSettings> setOptions,
-			Component biomeOverview, ImageRenderer preview) {
+			Component biomeOverview, IslandPreview preview) {
 		this.entries = new ArrayList<>(entries);
 		this.apply = apply;
 		this.setOptions = setOptions;
@@ -64,10 +62,8 @@ final class ProfileOption {
 		describe(value);
 		option = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "profile"))
-				.description(OptionDescription.createBuilder()
-						.text(Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription, Component.empty(), biomeOverview)
-						.customImage(preview)
-						.build())
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription,
+						Component.empty(), biomeOverview))
 				.binding(value, () -> value, chosen -> value = chosen)
 				.customController(ProfileCycling::new)
 				.addListener((self, event) -> {
