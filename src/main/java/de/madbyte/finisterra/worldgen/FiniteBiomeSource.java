@@ -491,6 +491,11 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 	*///?}
 
+	/** The biome at a climate already sampled there, for callers that also read the climate. */
+	public Holder<Biome> biomeAt(int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
+		return biomeAt(layouts.current().orElse(null), quartX, quartY, quartZ, point);
+	}
+
 	/**
 	 * The biome for the terrain's climate as biomes are chosen with it: the terrain shift of cell cores in steps
 	 * ({@link BiomeLayout#biomeShiftCorrection}), ocean biomes off the coast and the cave spots below the surface.

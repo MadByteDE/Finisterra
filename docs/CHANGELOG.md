@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Island preview:** a live picture of the island while you adjust its shape; **New island** draws another seed.
+- **Island preview:** a live map of the island with its biomes and relief, above every option; **Roll the dice** draws another seed.
 - **Profiles:** presets at the top of the World tab, from *Temperate island* to *Castaway*. They set the biomes, some also the island.
 - **Your own profiles:** **Save as profile** stores your settings in `config/finisterra/profiles/`. Data packs and mods can add profiles too.
 - **Profiles on servers:** `"profile"` in `settings.json` starts from a profile.

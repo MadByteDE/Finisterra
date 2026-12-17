@@ -17,8 +17,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
-import org.jspecify.annotations.Nullable;
-
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
 final class ScreenOptions {
 	static final String KEY = "finisterra.screen.";
@@ -35,32 +33,24 @@ final class ScreenOptions {
 		*///?}
 	}
 
-	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
-		return option(setting, binding, controller, null);
-	}
-
-	/** @param image shown above the description, or null */
-	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller,
-			@Nullable ImageRenderer image) {
+	/** @param image shown above the description */
+	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, ImageRenderer image) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
-				.description(description(Component.translatable(KEY + setting + ".description"), image))
+				.description(description(image, Component.translatable(KEY + setting + ".description")))
 				.binding(binding)
 				.controller(controller)
 				.build();
 	}
 
-	static OptionDescription description(Component text, @Nullable ImageRenderer image) {
-		OptionDescription.Builder description = OptionDescription.createBuilder().text(text);
-		if (image != null) {
-			description.customImage(image);
-		}
-		return description.build();
+	/** Text lines below an image, the island preview in the settings screen. */
+	static OptionDescription description(ImageRenderer image, Component... lines) {
+		return OptionDescription.createBuilder().text(lines).customImage(image).build();
 	}
 
-	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding) {
+	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, ImageRenderer image) {
 		return option(setting, binding, option -> EnumControllerBuilder.create(option).enumClass(type)
-				.formatValue(value -> valueText(setting, value)));
+				.formatValue(value -> valueText(setting, value)), image);
 	}
 
 	/** A value's own text if it has one, otherwise the shared text of its level ({@code level.<name>}, e.g. more, far more). */

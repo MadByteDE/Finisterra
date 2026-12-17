@@ -110,6 +110,7 @@ public final class BiomeLayout {
 	private final InlandDepressions depressions;
 	private final ValleyNarrowing valleys;
 	private final TerrainWindow window;
+	private final SurfaceHeight surface;
 	private final Warps warps;
 	private final Statistics statistics;
 	/** Set once in {@link #create}: placing the spots reads the finished layout. */
@@ -250,6 +251,7 @@ public final class BiomeLayout {
 		this.halfSize = grid.worldSize() / 2.0;
 		this.marginBlocks = shape.geometry().marginBlocks();
 		this.window = shaping.window();
+		this.surface = shaping.shaped().surface();
 		this.normalization = shaping.normalization();
 		this.depressions = shaping.depressions();
 		this.valleys = shaping.valleys();
@@ -526,6 +528,11 @@ public final class BiomeLayout {
 	/** Where the island reads the vanilla climate. */
 	public TerrainWindow window() {
 		return window;
+	}
+
+	/** The terrain's surface height over the climate the terrain is shaped with. */
+	public SurfaceHeight surface() {
+		return surface;
 	}
 
 	public int cellSizeBlocks() {

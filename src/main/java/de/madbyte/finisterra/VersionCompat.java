@@ -9,10 +9,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -53,7 +56,6 @@ import de.madbyte.finisterra.legacy.mixin.JigsawStructureAccessor;
 
 import java.util.Objects;
 
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 *///?}
@@ -127,6 +129,17 @@ public final class VersionCompat {
 		return state.createClimateSampler(SamplerContext.builder().enableCaches().build());
 		//?} else {
 		/*return state.sampler();
+		*///?}
+	}
+
+	/** A random state for noise settings outside of any world, as the island preview needs one. */
+	public static RandomState randomState(NoiseGeneratorSettings settings, HolderLookup.Provider registries, long seed) {
+		//? if >26.3 {
+		return RandomState.createForTesting(registries.lookupOrThrow(Registries.NOISE), seed, settings);
+		//?} else if >=26.1 {
+		/*return RandomState.create(registries.lookupOrThrow(Registries.NOISE), seed, settings);
+		*///?} else {
+		/*return RandomState.create(settings, registries.lookupOrThrow(Registries.NOISE), seed);
 		*///?}
 	}
 

@@ -23,6 +23,7 @@ import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import dev.isxander.yacl3.gui.YACLScreen;
+import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -65,6 +66,7 @@ final class BiomeOptions {
 	private final BiomeTableModel table;
 	private final IntSupplier islandChunks;
 	private final IntSupplier cellChunks;
+	private final ImageRenderer preview;
 	/** The single-biome option and its values, for the list that picks one. */
 	private Option<String> singleBiome;
 	private List<String> singleBiomeValues = List.of();
@@ -85,8 +87,10 @@ final class BiomeOptions {
 	 * @param islandChunks the island size set so far
 	 * @param cellChunks   the cell size set so far, automatic resolved
 	 */
-	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks) {
+	/** @param preview the island preview, above every description */
+	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, ImageRenderer preview) {
 		this.drafts = drafts;
+		this.preview = preview;
 		this.catalog = catalog;
 		this.table = new BiomeTableModel(catalog, biome -> biomeName(biome).getString(), BiomeOptions::modName);
 		this.islandChunks = islandChunks;
@@ -109,12 +113,13 @@ final class BiomeOptions {
 				.option(singleBiomePicker());
 		table.groups().forEach((namespace, kinds) -> {
 			OptionGroup.Builder group = group(namespace);
-			Label summary = Label.of(Component.empty(), OptionDescription.of(Component.translatable(KEY + "group.summary.description")));
+			Label summary = Label.of(Component.empty(), ScreenOptions.description(preview, Component.translatable(KEY + "group.summary.description")));
 			summaries.put(namespace, summary);
 			group.option(summary.option()).option(groupToggle(namespace));
 			kinds.forEach((kind, biomes) -> {
 				String kindKey = KEY + "kind." + SettingsCodecs.serializedName(kind);
-				group.option(Label.of(Component.translatable(kindKey), OptionDescription.of(Component.translatable(kindKey + ".description"))).option());
+				Label kindLabel = Label.of(Component.translatable(kindKey), ScreenOptions.description(preview, Component.translatable(kindKey + ".description")));
+				group.option(kindLabel.option());
 				biomes.forEach(biome -> group.option(enabledOption(biome)));
 			});
 			category.group(group.build());
@@ -135,7 +140,7 @@ final class BiomeOptions {
 		}
 		singleBiome = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "single_biome"))
-				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "single_biome.description")))
 				.binding(drafts.bind(draft -> draft.singleBiome, (draft, value) -> draft.singleBiome = value))
 				.controller(option -> CyclingListControllerBuilder.create(option).values(singleBiomeValues)
 						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
@@ -148,7 +153,7 @@ final class BiomeOptions {
 		return ButtonOption.createBuilder()
 				.name(Component.translatable(KEY + "single_biome.choose"))
 				.text(Component.empty())
-				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.choose.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "single_biome.choose.description")))
 				.action((screen, button) -> ScreenOptions.show(singleBiomeScreen(screen)))
 				.build();
 	}
@@ -200,7 +205,7 @@ final class BiomeOptions {
 		MutableComponent summary = groupDescriptions.computeIfAbsent(namespace, key -> Component.empty());
 		return OptionGroup.createBuilder()
 				.name(Component.literal(modName(namespace)))
-				.description(OptionDescription.of(description, Component.empty(), summary))
+				.description(ScreenOptions.description(preview, description, Component.empty(), summary))
 				.collapsed(true);
 	}
 
@@ -222,7 +227,7 @@ final class BiomeOptions {
 				.name(Component.translatable(KEY + "biome.tier", biomeName(biome)))
 				.binding(drafts.bind(draft -> draft.biomeRules.get(biome).tier(),
 						(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withTier(value))))
-				.description(OptionDescription.of(Component.translatable(KEY + "tier.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "tier.description")))
 				.controller(self -> EnumControllerBuilder.create(self).enumClass(BiomeTier.class)
 						.formatValue(value -> Component.translatable("finisterra.tier." + SettingsCodecs.serializedName(value))))
 				.addListener((self, event) -> updateSummaries())
@@ -237,7 +242,7 @@ final class BiomeOptions {
 				.name(Component.translatable(KEY + "biome.weight", biomeName(biome)))
 				.binding(drafts.bind(draft -> weightStep(draft.biomeRules.get(biome).weight()),
 						(draft, step) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withWeight(weightAt(step, rule.weight())))))
-				.description(OptionDescription.of(Component.translatable(KEY + "weight.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "weight.description")))
 				.controller(self -> IntegerSliderControllerBuilder.create(self).range(0, WEIGHT_STEPS.length - 1).step(1)
 						.formatValue(value -> weightLabel(biome, WEIGHT_STEPS[value])))
 				.addListener((self, event) -> updateSummaries())
@@ -251,7 +256,7 @@ final class BiomeOptions {
 		return ButtonOption.createBuilder()
 				.name(Component.translatable(KEY + "group.toggle"))
 				.text(Component.translatable(KEY + "group.apply"))
-				.description(OptionDescription.of(Component.translatable(KEY + "group.toggle.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "group.toggle.description")))
 				.action((screen, button) -> {
 					List<Option<Boolean>> switches = table.biomesOf(namespace).stream().map(enabledOptions::get).toList();
 					boolean anyOn = switches.stream().anyMatch(Option::pendingValue);
@@ -338,7 +343,7 @@ final class BiomeOptions {
 		lines.add(Component.literal(biome).withColor(MUTED));
 		List<Climate.ParameterPoint> points = catalog.climates().getOrDefault(biome, List.of());
 		CLIMATE_AXES.forEach(axis -> lines.add(Component.literal(axis.name() + ": " + ranges(points.stream().map(axis.parameter()).toList()))));
-		return OptionDescription.createBuilder().text(lines).build();
+		return ScreenOptions.description(preview, lines.toArray(Component[]::new));
 	}
 
 	/** The ranges a biome covers in one climate parameter, overlapping ones merged. */

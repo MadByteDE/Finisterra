@@ -4,7 +4,7 @@ All settings except wrapping are fixed when the world is created and stored with
 
 ## Settings screen
 
-- **World:** a profile, island size and shape (roundness, outline deformation, coast ruggedness), ocean margin, biome size and variety, climate, inland water, mountains and rock formations; wrapping and the spawn on a beach.
+- **World:** a profile; the island's size and shape (ocean margin, roundness, outline deformation, coast ruggedness) with **Roll the dice** for a new seed; terrain and biomes (biome size and variety, climate, inland water, mountains, rock formations); wrapping and the spawn on a beach. A map of the island with its biomes stands above every description.
 - **Biomes:** a single-biome island and a switch for every biome, grouped by mod.
 - **Biome weighting:** tier and weight of each biome.
 - **Structures:** which structures the guarantee covers. Unlike vanilla, swamp huts also appear in mangrove swamps.

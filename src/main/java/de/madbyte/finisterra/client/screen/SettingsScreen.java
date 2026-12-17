@@ -1,8 +1,6 @@
 package de.madbyte.finisterra.client.screen;
 
 import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
-import static de.madbyte.finisterra.client.screen.ScreenOptions.enumOption;
-import static de.madbyte.finisterra.client.screen.ScreenOptions.option;
 
 import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.BiomeVariety;
@@ -14,12 +12,12 @@ import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.RockFrequency;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.config.ServerConfig;
+import de.madbyte.finisterra.worldgen.PreviewWorld;
 
 import dev.isxander.yacl3.api.Binding;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionEventListener;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
@@ -72,21 +70,24 @@ public final class SettingsScreen {
 	private @Nullable Option<Integer> cellSize;
 
 	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, ProfileChoice profiles,
-			IslandPreview.Seed seed) {
+			IslandPreview.Seed seed, PreviewWorld world) {
 		this.drafts = new Drafts(new SettingsDraft(settings, catalog.biomes(), guaranteedStructures),
 				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
-		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
+		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed, world);
+		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks, preview);
 		this.start = profiles.start();
-		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed);
 		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions,
 				biomes.overview(), preview);
 	}
 
-	/** @param seed the seed of the world being created, which the island preview shows */
+	/**
+	 * @param seed  the seed of the world being created, which the island preview shows
+	 * @param world the world being created, for the preview's biomes
+	 */
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,
-			ProfileChoice profiles, IslandPreview.Seed seed, Consumer<FiniteWorldSettings> onSave) {
-		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles, seed);
+			ProfileChoice profiles, IslandPreview.Seed seed, PreviewWorld world, Consumer<FiniteWorldSettings> onSave) {
+		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles, seed, world);
 		YetAnotherConfigLib config = YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.category(screen.worldCategory())
@@ -110,11 +111,12 @@ public final class SettingsScreen {
 	private ConfigCategory worldCategory() {
 		OptionGroup export = OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.save"))
+				.description(ScreenOptions.description(preview))
 				.option(saveSwitch("export", this::export))
 				.option(ButtonOption.createBuilder()
 						.name(Component.translatable(KEY + "save_profile.open"))
 						.text(Component.empty())
-						.description(OptionDescription.of(Component.translatable(KEY + "save_profile.description")))
+						.description(ScreenOptions.description(preview, Component.translatable(KEY + "save_profile.description")))
 						.action((screen, button) -> ScreenOptions.show(saveProfileScreen(screen)))
 						.build())
 				.build();
@@ -124,36 +126,35 @@ public final class SettingsScreen {
 				.name(Component.translatable(KEY + "category.world"))
 				.option(profileOption)
 				.group(islandGroup())
+				.group(terrainGroup())
 				.group(gameplayGroup())
 				.group(export)
 				.build();
 	}
 
 	private OptionGroup islandGroup() {
-		islandSize = islandOption("size", drafts.bind(draft -> draft.islandChunks, (draft, value) -> draft.islandChunks = value),
+		islandSize = option("size", drafts.bind(draft -> draft.islandChunks, (draft, value) -> draft.islandChunks = value),
 				slider(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS, ISLAND_SIZE_STEP,
 						value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
-		cellSize = option("biome_cell_size",
-				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
-				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
-		Option<Integer> margin = islandOption("ocean_margin", drafts.bind(draft -> draft.oceanMarginChunks, (draft, value) -> draft.oceanMarginChunks = value),
+		Option<Integer> margin = option("ocean_margin", drafts.bind(draft -> draft.oceanMarginChunks, (draft, value) -> draft.oceanMarginChunks = value),
 				slider(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS, 1,
 						value -> Component.translatable(KEY + "chunks", value)));
-		Option<Integer> roundness = islandOption("island_roundness",
+		Option<Integer> roundness = option("island_roundness",
 				drafts.bind(draft -> draft.islandRoundness, (draft, value) -> draft.islandRoundness = value),
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, PERCENT_STEP, value -> Component.translatable(KEY + "percent", value)));
-		Option<Integer> deformation = islandOption("outline_deformation",
+		Option<Integer> deformation = option("outline_deformation",
 				drafts.bind(draft -> draft.outlineDeformation, (draft, value) -> draft.outlineDeformation = value),
 				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, PERCENT_STEP,
 						value -> Component.translatable(KEY + "percent", FiniteWorldSettings.deformationPercent(value))));
-		Option<Integer> ruggedness = islandOption("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
+		Option<Integer> ruggedness = option("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
+				.description(ScreenOptions.description(preview))
 				.option(ButtonOption.createBuilder()
 						.name(Component.translatable(KEY + "preview.reroll"))
 						.text(Component.empty())
-						.description(ScreenOptions.description(Component.translatable(KEY + "preview.reroll.description"), preview))
+						.description(ScreenOptions.description(preview, Component.translatable(KEY + "preview.reroll.description")))
 						.action((screen, button) -> preview.reroll())
 						.build())
 				.option(islandSize)
@@ -161,6 +162,17 @@ public final class SettingsScreen {
 				.option(roundness)
 				.option(deformation)
 				.option(ruggedness)
+				.build();
+	}
+
+	/** Below the island's shape, so the shape and the preview fit on one screen. */
+	private OptionGroup terrainGroup() {
+		cellSize = option("biome_cell_size",
+				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
+				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
+		return OptionGroup.createBuilder()
+				.name(Component.translatable(KEY + "section.terrain"))
+				.description(ScreenOptions.description(preview))
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class,
 						drafts.bind(draft -> draft.biomeVariety, (draft, value) -> draft.biomeVariety = value)))
@@ -173,9 +185,13 @@ public final class SettingsScreen {
 				.build();
 	}
 
-	/** An option that shapes the island, with the preview above its description. */
-	private <T> Option<T> islandOption(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
-		return option(setting, binding, controller, preview);
+	/** Every option has the island preview above its description, so it shows whatever the pointer is on. */
+	private <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
+		return ScreenOptions.option(setting, binding, controller, preview);
+	}
+
+	private <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding) {
+		return ScreenOptions.enumOption(setting, type, binding, preview);
 	}
 
 	private Component cellSizeText(int value) {
@@ -193,6 +209,8 @@ public final class SettingsScreen {
 	private OptionGroup gameplayGroup() {
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.gameplay"))
+				.description(ScreenOptions.description(preview))
+				.collapsed(true)
 				.option(option("wrapping", drafts.bind(draft -> draft.wrapping, (draft, value) -> draft.wrapping = value), SettingsScreen::onOff))
 				.option(option("coastal_spawn", drafts.bind(draft -> draft.coastalSpawn, (draft, value) -> draft.coastalSpawn = value),
 						SettingsScreen::onOff))
@@ -216,7 +234,7 @@ public final class SettingsScreen {
 		long[] resultUntil = {0};
 		Option<Boolean> option = Option.<Boolean>createBuilder()
 				.name(Component.translatable(KEY + setting))
-				.description(OptionDescription.of(Component.translatable(KEY + setting + ".description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + setting + ".description")))
 				.binding(false, () -> false, value -> { })
 				.addListener((self, event) -> {
 					if (event == OptionEventListener.Event.STATE_CHANGE && self.pendingValue()) {
@@ -237,7 +255,7 @@ public final class SettingsScreen {
 	private Option<String> profileNameOption() {
 		Option<String> option = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "profile_name"))
-				.description(OptionDescription.of(Component.translatable(KEY + "profile_name.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile_name.description")))
 				.binding("", () -> profileName[0], value -> profileName[0] = value)
 				.controller(StringControllerBuilder::create)
 				.addListener((self, event) -> profileName[0] = self.pendingValue())
@@ -275,7 +293,7 @@ public final class SettingsScreen {
 		for (String set : guaranteedStructures) {
 			sets.add(Option.<Boolean>createBuilder()
 					.name(Component.literal(set))
-					.description(OptionDescription.of(Component.translatable(KEY + "guaranteed_structure.description")))
+					.description(ScreenOptions.description(preview, Component.translatable(KEY + "guaranteed_structure.description")))
 					.binding(drafts.bind(draft -> !draft.unguaranteedStructures.contains(set), (draft, value) -> {
 						if (value) {
 							draft.unguaranteedStructures.remove(set);
@@ -288,12 +306,14 @@ public final class SettingsScreen {
 		}
 		Option<Boolean> guarantee = Option.<Boolean>createBuilder()
 				.name(Component.translatable(KEY + "guarantee_structures"))
-				.description(OptionDescription.of(Component.translatable(KEY + "guarantee_structures.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "guarantee_structures.description")))
 				.binding(drafts.bind(draft -> draft.guaranteeStructures, (draft, value) -> draft.guaranteeStructures = value))
 				.controller(SettingsScreen::onOff)
 				.addListener((self, event) -> sets.forEach(option -> option.setAvailable(self.pendingValue())))
 				.build();
-		OptionGroup.Builder group = OptionGroup.createBuilder().name(Component.translatable(KEY + "section.guaranteed_structures"));
+		OptionGroup.Builder group = OptionGroup.createBuilder()
+				.name(Component.translatable(KEY + "section.guaranteed_structures"))
+				.description(ScreenOptions.description(preview));
 		sets.forEach(group::option);
 		return ConfigCategory.createBuilder()
 				.name(Component.translatable(KEY + "category.structures"))

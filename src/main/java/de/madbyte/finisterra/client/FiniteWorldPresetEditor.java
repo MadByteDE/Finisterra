@@ -11,6 +11,7 @@ import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
+import de.madbyte.finisterra.worldgen.PreviewWorld;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 
 import java.util.List;
@@ -22,6 +23,8 @@ import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
 /** "Customize" for the finite preset: the settings screen, which writes its settings into the world being created. */
 public final class FiniteWorldPresetEditor implements PresetEditor {
@@ -52,6 +55,8 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 		InstalledBiomes installed = Profiles.installed(registries, catalog.biomes(), catalog.modClimates());
 		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(registries), entry -> entry.profile().apply(start, installed, entry.id()));
 		IslandPreview.Seed seed = new IslandPreview.Seed(parent.getUiState()::getSeed, parent.getUiState()::setSeed);
-		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, seed, onSave);
+		NoiseGeneratorSettings vanilla = ((NoiseBasedChunkGenerator) context.selectedDimensions().overworld()).generatorSettings().value();
+		PreviewWorld world = new PreviewWorld(source, vanilla, registries);
+		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, seed, world, onSave);
 	}
 }

@@ -1,6 +1,8 @@
 package de.madbyte.finisterra.client.screen;
 
+import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.worldgen.PreviewWorld;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 import de.madbyte.finisterra.worldgen.island.IslandPicture;
@@ -23,23 +25,42 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The island's outline above the descriptions of the options that shape it. It is drawn anew only once the values have
- * rested for a moment, so dragging a slider computes it once; the old picture stays until the new one is ready.
+ * The island above the descriptions of the options that shape it: first its outline, then its biomes and relief. Each is
+ * computed anew only once the values have rested for a moment, so dragging a slider computes them once; the old picture
+ * stays until a new one is ready.
  */
 public final class IslandPreview implements ImageRenderer {
-	private static final long QUIET_MILLIS = 250;
+	private static final long OUTLINE_QUIET_MILLIS = 250;
+	private static final long SURFACE_QUIET_MILLIS = 750;
 	private static final int PIXELS = 128;
 
 	private final Supplier<FiniteWorldSettings> pending;
 	private final Seed seed;
+	private final PreviewWorld world;
 	private long changedAt;
-	private boolean changed = true;
-	private @Nullable Request requested;
-	private volatile @Nullable Request latest;
-	private volatile int @Nullable [] colors;
+	private boolean outlineDue = true;
+	private boolean surfaceDue = true;
+	private volatile @Nullable Outline outline;
+	private volatile @Nullable Surface surface;
+	private volatile @Nullable Picture shown;
 
-	/** What a picture shows: it is computed again only if this differs. */
-	private record Request(IslandGeometry geometry, long coastSeed) {
+	/** What an outline shows: it is computed again only if this differs. */
+	private record Outline(IslandGeometry geometry, long coastSeed) {
+		static Outline of(FiniteWorldSettings settings, long seed) {
+			return new Outline(IslandGeometry.of(settings), ClimateFunction.coastSeed(seed));
+		}
+
+		int[] colors() {
+			return IslandPicture.colors(geometry.withCoastSeed(coastSeed), PIXELS);
+		}
+	}
+
+	/** What a picture of the biomes shows. */
+	private record Surface(FiniteWorldSettings settings, long seed) {
+	}
+
+	/** @param surface null while only the outline is shown */
+	private record Picture(Outline outline, @Nullable Surface surface, int[] colors) {
 	}
 
 	/**
@@ -63,15 +84,17 @@ public final class IslandPreview implements ImageRenderer {
 	}
 
 	/** @param pending the settings as set so far */
-	IslandPreview(Supplier<FiniteWorldSettings> pending, Seed seed) {
+	IslandPreview(Supplier<FiniteWorldSettings> pending, Seed seed, PreviewWorld world) {
 		this.pending = pending;
 		this.seed = seed;
-		// The first picture at once.
-		this.changedAt = Util.getMillis() - QUIET_MILLIS;
+		this.world = world;
+		// The first outline at once.
+		this.changedAt = Util.getMillis() - OUTLINE_QUIET_MILLIS;
 	}
 
 	void changed() {
-		changed = true;
+		outlineDue = true;
+		surfaceDue = true;
 		changedAt = Util.getMillis();
 	}
 
@@ -87,8 +110,9 @@ public final class IslandPreview implements ImageRenderer {
 	/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
 	*///?}
 		requestIfQuiet();
-		int[] picture = colors;
-		if (picture != null) {
+		Picture current = shown;
+		if (current != null) {
+			int[] picture = current.colors();
 			// Pixels of one colour next to each other in a row are drawn as one rectangle.
 			for (int row = 0; row < PIXELS; row++) {
 				int top = y + row * renderWidth / PIXELS;
@@ -106,22 +130,43 @@ public final class IslandPreview implements ImageRenderer {
 	}
 
 	private void requestIfQuiet() {
-		if (!changed || Util.getMillis() - changedAt < QUIET_MILLIS) {
-			return;
+		long quiet = Util.getMillis() - changedAt;
+		if (outlineDue && quiet >= OUTLINE_QUIET_MILLIS) {
+			outlineDue = false;
+			Outline request = Outline.of(pending.get(), seed.value());
+			if (!request.equals(outline)) {
+				outline = request;
+				CompletableFuture.supplyAsync(request::colors, Util.backgroundExecutor()).thenAccept(colors -> show(new Picture(request, null, colors)));
+			}
 		}
-		changed = false;
-		Request request = new Request(IslandGeometry.of(pending.get()), ClimateFunction.coastSeed(seed.value()));
-		if (request.equals(requested)) {
-			return;
+		if (surfaceDue && quiet >= SURFACE_QUIET_MILLIS) {
+			surfaceDue = false;
+			Surface request = new Surface(pending.get(), seed.value());
+			if (!request.equals(surface)) {
+				surface = request;
+				Outline shape = Outline.of(request.settings(), request.seed());
+				double blocks = 2.0 * shape.geometry().halfSize() / PIXELS;
+				CompletableFuture.supplyAsync(() -> SurfaceColors.of(world.sample(request.settings(), request.seed(), PIXELS), shape.colors(), PIXELS, blocks),
+						Util.backgroundExecutor()).whenComplete((colors, error) -> {
+							if (error != null) {
+								Finisterra.LOGGER.warn("The island preview could not show the biomes", error);
+							} else {
+								show(new Picture(shape, request, colors));
+							}
+						});
+			}
 		}
-		requested = request;
-		latest = request;
-		CompletableFuture.supplyAsync(() -> IslandPicture.colors(request.geometry().withCoastSeed(request.coastSeed()), PIXELS), Util.backgroundExecutor())
-				.thenAccept(picture -> {
-					if (request == latest) {
-						colors = picture;
-					}
-				});
+	}
+
+	/** Shows a picture of the latest outline, unless the biomes of the same outline are shown or a newer picture is due. */
+	private synchronized void show(Picture picture) {
+		Picture current = shown;
+		boolean latest = picture.outline().equals(outline) && (picture.surface() == null
+				? current == null || !current.outline().equals(picture.outline()) || current.surface() == null
+				: picture.surface() == surface);
+		if (latest) {
+			shown = picture;
+		}
 	}
 
 	@Override
