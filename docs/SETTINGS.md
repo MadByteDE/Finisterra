@@ -4,14 +4,18 @@ All settings except wrapping are fixed when the world is created and stored with
 
 ## Settings screen
 
-- **World:** island size and shape (roundness, outline deformation, coast ruggedness), ocean margin, biome size and variety, climate, inland water, mountains and rock formations; wrapping and the spawn on a beach.
-- **Biomes:** a single-biome island, biome profiles such as *Frost island* or *Wasteland*, and a switch for every biome, grouped by mod.
+- **World:** a profile, island size and shape (roundness, outline deformation, coast ruggedness), ocean margin, biome size and variety, climate, inland water, mountains and rock formations; wrapping and the spawn on a beach.
+- **Biomes:** a single-biome island and a switch for every biome, grouped by mod.
 - **Biome weighting:** tier and weight of each biome.
 - **Structures:** which structures the guarantee covers. Unlike vanilla, swamp huts also appear in mangrove swamps.
 
 The ocean margin defaults to 12 chunks; with a larger render distance, land on the opposite side can come into view (most distance mods draw far terrain anyway).
 
 **Your own defaults:** **Save as default** writes the settings to `config/finisterra/settings.json`; an existing file is kept as `settings.json.bak`. Every new finite world then starts with them, in singleplayer as on a dedicated server, also without YACL. Only settings that differ from the Finisterra defaults are saved, so the others follow updates of the mod; to go back to the defaults, press **Reset** and save again. Every start of a finite world also writes `config/finisterra/defaults.json`, a reference with every setting at its default and one biome rule as an example; it is never read.
+
+**Profiles:** the switch at the top of the World tab sets all settings to a preset: *Standard*, *No snow and ice*, *Temperate island*, *Tropical island*, *Frost island*, *Wasteland* or *Castaway*. Each profile picks the biomes by climate, and some also shape the island, e.g. a jagged coast with many sea rocks for the tropical island or high mountains for the frost island. A profile starts from your own defaults, so switching between profiles leaves nothing behind; change any setting afterwards and the switch shows *Custom settings*. The biomes a profile leaves out can still be enabled by hand, e.g. dark forests on a tropical island for a woodland mansion.
+
+**Your own profiles:** **Save as profile** stores your settings under a name in `config/finisterra/profiles/` and adds them to the list at once; an older profile of that name is kept as `.bak`. Only settings that differ from your defaults are saved. Profiles of data packs and mods appear in the list as well (see [Custom profiles](#custom-profiles)).
 
 ## Dedicated server
 
@@ -40,12 +44,13 @@ Example:
 }
 ```
 
-Biome profiles only exist in the settings screen; on a server, use `enabled` per biome.
+To start from a profile, add e.g. `"profile": "finisterra:frost"`. The server then begins with the profile, and the other settings in the file go on top of it; an unknown profile is listed as a correction.
 
 ## All settings
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
+| `profile` | | profile id | Starts from a profile: `finisterra:<name>`, your own as `custom:<name>`. |
 | `island_size_chunks` | 96 | 48–512 | Width and length of the island, without the ocean margin. |
 | `ocean_margin_chunks` | 12 | 2–64 | Open ocean between the island and the edge; at least the render distance keeps wrapping invisible. |
 | `island_roundness` | 75 | 0–100 | 0 is a square, 100 a circle (about a fifth less land). |
@@ -63,6 +68,38 @@ Biome profiles only exist in the settings screen; on a server, use `enabled` per
 | `unguaranteed_structures` | `[]` | list | Structure sets left out of the guarantee, e.g. `minecraft:woodland_mansions`. |
 | `single_biome` | `""` | biome id | Makes all land one biome, e.g. `minecraft:cherry_grove`. Rivers, beaches, oceans, mushroom fields and caves stay as they are; structures of the other biomes cannot appear. |
 | `biomes` | | | Per biome: `enabled`, `tier` (`required`, `standard`, `random`), `weight` (1–100, share relative to the other biomes). |
+
+## Custom profiles
+
+A profile is a JSON file:
+
+- **Your own:** `config/finisterra/profiles/<name>.json`, id `custom:<name>`. **Save as profile** writes one.
+- **From data packs and mods:** `data/<namespace>/finisterra/profile/<name>.json`, id `<namespace>:<name>`.
+
+All fields are optional:
+
+| Field | Description |
+|---|---|
+| `name`, `description` | Text shown in the screen: a string or a text component. |
+| `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Biomes without a climate (rivers, oceans, caves) always stay. |
+| `enable_biomes`, `disable_biomes` | Biome ids or tags (`#…`), also outside the climates; disabling wins. |
+| `settings` | Any setting from the table above; biome rules merge field by field. |
+
+Example:
+
+```json
+{
+  "name": "Misty isle",
+  "description": "Cool forests on a rugged island.",
+  "climates": ["cold", "temperate"],
+  "disable_biomes": ["#minecraft:is_badlands"],
+  "settings": {
+    "island_size_chunks": 64,
+    "headland_reach": 150,
+    "mountains": "more"
+  }
+}
+```
 
 ## Biomes
 

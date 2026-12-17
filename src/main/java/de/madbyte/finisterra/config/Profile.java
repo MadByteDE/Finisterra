@@ -2,7 +2,11 @@ package de.madbyte.finisterra.config;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -20,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * A preset for the settings of new worlds, from a data pack ({@code data/<namespace>/finisterra/profile/}) or the config
@@ -41,9 +46,9 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 	public static final Codec<Profile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			ExtraCodecs.JSON.lenientOptionalFieldOf("name").forGetter(Profile::name),
 			ExtraCodecs.JSON.lenientOptionalFieldOf("description").forGetter(Profile::description),
-			Codec.STRING.listOf().lenientOptionalFieldOf("climates").forGetter(Profile::climates),
-			Codec.STRING.listOf().lenientOptionalFieldOf("enable_biomes", List.of()).forGetter(Profile::enableBiomes),
-			Codec.STRING.listOf().lenientOptionalFieldOf("disable_biomes", List.of()).forGetter(Profile::disableBiomes),
+			logged("climates", Codec.STRING.listOf()).lenientOptionalFieldOf("climates").forGetter(Profile::climates),
+			logged("enable_biomes", Codec.STRING.listOf()).lenientOptionalFieldOf("enable_biomes", List.of()).forGetter(Profile::enableBiomes),
+			logged("disable_biomes", Codec.STRING.listOf()).lenientOptionalFieldOf("disable_biomes", List.of()).forGetter(Profile::disableBiomes),
 			ExtraCodecs.JSON.lenientOptionalFieldOf("settings", new JsonObject()).forGetter(Profile::settings)
 	).apply(instance, Profile::new));
 
@@ -54,8 +59,8 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 	public FiniteWorldSettings apply(FiniteWorldSettings start, Collection<String> biomes, Map<String, ModBiomeClimate> modClimates,
 			Function<String, Collection<String>> tagMembers, String source) {
 		Optional<Set<ProfileClimate>> kept = climates.map(names -> climatesOf(names, source));
-		Set<String> enabled = expand(enableBiomes, tagMembers);
-		Set<String> disabled = expand(disableBiomes, tagMembers);
+		Set<String> enabled = expand(enableBiomes, biomes, tagMembers, source);
+		Set<String> disabled = expand(disableBiomes, biomes, tagMembers, source);
 		Map<String, BiomeRule> rules = new LinkedHashMap<>(start.biomeRules());
 		for (String biome : biomes) {
 			BiomeRule rule = start.ruleFor(biome);
@@ -63,6 +68,9 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 					|| set.stream().anyMatch(climate -> climate.matches(biome, modClimates))).orElse(true);
 			boolean on = (enabled.contains(biome) || rule.enabled() && inClimate) && !disabled.contains(biome);
 			rules.put(biome, rule.withEnabled(on));
+		}
+		if (!settings.isJsonObject()) {
+			Finisterra.LOGGER.warn("{}: settings is not an object, ignored", source);
 		}
 		JsonObject changes = settings.isJsonObject() ? settings.getAsJsonObject() : new JsonObject();
 		return overlay(start.withBiomeRules(rules), changes, source);
@@ -111,15 +119,39 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 		return climates;
 	}
 
-	private static Set<String> expand(List<String> entries, Function<String, Collection<String>> tagMembers) {
+	/**
+	 * The biomes of the entries. An entry that matches none is named in the log if biomes of its namespace exist, as it is then
+	 * likely a typo; entries of mods that are not installed stay quiet.
+	 */
+	private static Set<String> expand(List<String> entries, Collection<String> known, Function<String, Collection<String>> tagMembers,
+			String source) {
+		Set<String> namespaces = known.stream().map(Profile::namespace).collect(Collectors.toSet());
 		Set<String> biomes = new HashSet<>();
 		entries.forEach(entry -> {
-			if (entry.startsWith("#")) {
-				biomes.addAll(tagMembers.apply(entry.substring(1)));
-			} else {
-				biomes.add(entry);
+			Collection<String> matches = entry.startsWith("#") ? tagMembers.apply(entry.substring(1))
+					: known.contains(entry) ? List.of(entry) : List.of();
+			if (matches.isEmpty() && namespaces.contains(namespace(entry))) {
+				Finisterra.LOGGER.warn("{}: {} matches no biome, ignored", source, entry);
 			}
+			biomes.addAll(matches);
 		});
 		return biomes;
+	}
+
+	private static String namespace(String entry) {
+		String id = entry.startsWith("#") ? entry.substring(1) : entry;
+		int colon = id.indexOf(':');
+		return colon < 0 ? "minecraft" : id.substring(0, colon);
+	}
+
+	/** The codec, naming a value it cannot read in the log; the lenient field then counts as missing. */
+	private static <A> Codec<A> logged(String field, Codec<A> codec) {
+		Decoder<A> decoder = new Decoder<>() {
+			@Override
+			public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
+				return codec.decode(ops, input).ifError(error -> Finisterra.LOGGER.warn("Profile field {} ignored: {}", field, error.message()));
+			}
+		};
+		return Codec.of(codec, decoder);
 	}
 }

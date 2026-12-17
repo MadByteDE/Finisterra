@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0 (unreleased)
+
+### Added
+
+- **Profiles:** presets at the top of the World tab, from *Temperate island* to *Castaway*. They set the biomes, some also the island.
+- **Your own profiles:** **Save as profile** stores your settings in `config/finisterra/profiles/`. Data packs and mods can add profiles too.
+- **Profiles on servers:** `"profile"` in `settings.json` starts from a profile.
+- **More levels:** `fewest` and `most` for biome variety and inland water, `most` for rock formations.
+- **More in the screen:** outline deformation and the structure guarantee.
+
+### Changed
+
+- **Coast ruggedness:** the headland slider now sets how deep bays cut in and how far headlands reach between them, on every island shape.
+- **Outline deformation:** shown as 0–100 %; new worlds start at 30 % and keep their size whatever the seed.
+- **Config folder:** all files now lie in `config/finisterra/`; an existing `finisterra.json` is moved there once.
+- **Test builds** between releases are named `snapshot-<commit>`.
+
+### Compatibility
+
+- Existing worlds keep their island; new worlds get `worldgen_version` 3.
+
 ## 1.2.0
 
 ### Added
