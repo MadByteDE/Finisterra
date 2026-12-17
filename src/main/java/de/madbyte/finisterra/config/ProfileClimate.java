@@ -1,6 +1,12 @@
 package de.madbyte.finisterra.config;
 
+import de.madbyte.finisterra.Finisterra;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -27,6 +33,19 @@ enum ProfileClimate {
 	ProfileClimate(BiomeClimateGroup vanillaGroup, Predicate<ModBiomeClimate> modClimate) {
 		this.vanillaGroup = vanillaGroup;
 		this.modClimate = modClimate;
+	}
+
+	/** @param source names the profile in the log, which lists unknown names */
+	static Set<ProfileClimate> parse(List<String> names, String source) {
+		Set<ProfileClimate> climates = EnumSet.noneOf(ProfileClimate.class);
+		for (String name : names) {
+			try {
+				climates.add(valueOf(name.toUpperCase(Locale.ROOT)));
+			} catch (IllegalArgumentException e) {
+				Finisterra.LOGGER.warn("{}: unknown climate {}, ignored", source, name);
+			}
+		}
+		return climates;
 	}
 
 	static boolean isNeutral(String biome, Map<String, ModBiomeClimate> modClimates) {

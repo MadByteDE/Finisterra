@@ -76,7 +76,12 @@ public final class Profiles {
 	public static Function<String, Optional<FiniteWorldSettings>> resolver(HolderLookup.Provider registries, Supplier<Collection<String>> biomes,
 			Supplier<Map<String, ModBiomeClimate>> modClimates) {
 		return id -> find(all(registries), id).map(entry -> entry.profile()
-				.apply(FiniteWorldSettings.DEFAULT, biomes.get(), modClimates.get(), biomeTags(registries), entry.id()));
+				.apply(FiniteWorldSettings.DEFAULT, installed(registries, biomes.get(), modClimates.get()), entry.id()));
+	}
+
+	/** The biomes profiles are applied to, with the biome tags of the registries. */
+	public static InstalledBiomes installed(HolderLookup.Provider registries, Collection<String> biomes, Map<String, ModBiomeClimate> modClimates) {
+		return new InstalledBiomes(biomes, modClimates, biomeTags(registries));
 	}
 
 	public static Optional<Entry> find(List<Entry> entries, String id) {
@@ -84,7 +89,7 @@ public final class Profiles {
 	}
 
 	/** The members of a biome tag, by its id without {@code #}; empty for unknown tags. */
-	public static Function<String, Collection<String>> biomeTags(HolderLookup.Provider registries) {
+	private static Function<String, Collection<String>> biomeTags(HolderLookup.Provider registries) {
 		HolderLookup.RegistryLookup<Biome> biomes = registries.lookupOrThrow(Registries.BIOME);
 		return tag -> Optional.ofNullable(Identifier.tryParse(tag))
 				.flatMap(id -> biomes.get(TagKey.create(Registries.BIOME, id)))

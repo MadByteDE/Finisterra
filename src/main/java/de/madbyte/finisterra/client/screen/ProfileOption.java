@@ -29,12 +29,12 @@ import java.util.function.Supplier;
  * settings": the empty id, which is not in the list, so it is shown but never picked (cycling on from it starts at the first).
  */
 final class ProfileOption {
+	private static final String CUSTOM = "";
 	private final List<Profiles.Entry> entries;
 	private final Function<Profiles.Entry, FiniteWorldSettings> apply;
 	private final Consumer<FiniteWorldSettings> setOptions;
 	/** Enabled biomes per mod as set so far. */
 	private final Component biomeOverview;
-	private static final String CUSTOM = "";
 	/** The last line of the description: what the chosen profile does. */
 	private final MutableComponent chosenDescription = Component.empty();
 	/** Settings of each profile, applied once. */
@@ -98,20 +98,20 @@ final class ProfileOption {
 		describe(id);
 		Optional<Profiles.Entry> entry = find(id);
 		if (entry.isPresent() && !applying) {
-			applying = true;
-			try {
-				setOptions.accept(applied(entry.get()));
-			} finally {
-				applying = false;
-			}
+			whileApplying(() -> setOptions.accept(applied(entry.get())));
 		}
 	}
 
 	/** Shows the profile without applying it again. */
 	private void showOnly(String id) {
+		whileApplying(() -> option.requestSet(id));
+	}
+
+	/** Runs the change with the listeners quiet, so that the options it sets neither apply nor show a profile again. */
+	private void whileApplying(Runnable change) {
 		applying = true;
 		try {
-			option.requestSet(id);
+			change.run();
 		} finally {
 			applying = false;
 		}

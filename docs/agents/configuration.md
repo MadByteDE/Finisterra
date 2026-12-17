@@ -36,17 +36,17 @@ All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finiste
 
 - **Singleplayer:** choosing the finite preset (`WorldCreationUiState.setWorldType`) applies `settings.json` (`ServerConfig.loadIfPresent`, writes nothing). "Customize" replaces its values.
 - **Dedicated server:** for `level-type=finisterra:finite_island`, `WorldDimensionDataMixin` gives the overworld the settings of the file (`ServerConfig.load`). Without a file it writes the defaults with a rule per biome (cell size left out, so it follows the island size). Existing worlds never read the file.
-- **Field `profile`** (an id, also `custom:<name>`): the file starts from that profile applied to the defaults, its other fields go over it (`Profile.overlay`). Biome rules equal to the defaults are skipped there, so a written file with a rule per biome keeps the profile's choice. An unknown id is a correction. The biome list and mod climates are read only when a profile is named (`Profiles.resolver`): they collect the biome regions, which takes about half a second with large biome mods. The screen's export writes no `profile`.
+- **Field `profile`** (an id, also `custom:<name>`): the file starts from that profile applied to the defaults, its other fields go over it (`SettingsOverlay`, also used by `Profile.apply`). Biome rules equal to the defaults are skipped there, so a written file with a rule per biome keeps the profile's choice. An unknown id is a correction. The biome list and mod climates are read only when a profile is named (`Profiles.resolver`): they collect the biome regions, which takes about half a second with large biome mods. The screen's export writes no `profile`.
 - **Reference file** `defaults.json`: written on every start, every field at its default plus one example biome rule; never read.
 - **Corrections** (`ConfigCorrections`, before decoding): numbers are clamped to their range; an unreadable value or biome rule takes its default alone; unknown names are ignored. Each correction is logged and shown in `/finisterra info`. A file that is no JSON gives the defaults.
 
 ## Profiles (`Profile`, `Profiles`, `ProfileOption`)
 
 - A profile is a JSON file in the data pack registry `finisterra:profile` (`data/<namespace>/finisterra/profile/<name>.json`), not synced, so vanilla clients can join. Registered in the loader packages (Fabric `DynamicRegistries`, NeoForge `NewDatapackRegistryEvent`, 1.21.1 `DataPackRegistryEvent.NewRegistry`). Ours ship this way; players' own lie in `config/finisterra/profiles/` (id `custom:<name>`).
-- Fields, all optional and read leniently, so a broken profile never blocks world loading:
+- Fields, all optional and read leniently, so a broken profile never blocks world loading; a value of the wrong type is logged (`SettingsCodecs.loggingErrors`):
   - `name`, `description`: text components, kept as JSON until displayed.
-  - `climates` (`ProfileClimate`): snow, cold, temperate, warm; `warm_humid` and `warm_dry` sort only mod biomes. Neutral biomes and mod biomes without a climate always stay.
-  - `enable_biomes`, `disable_biomes`: ids or biome tags (`#…`); disable wins.
+  - `climates` (`ProfileClimate`): snow, cold, temperate, warm; `warm_humid` and `warm_dry` sort only mod biomes. Neutral biomes and mod biomes without a climate always stay. Missing keeps every climate, an empty list none (wasteland picks its biomes only by `enable_biomes`).
+  - `enable_biomes`, `disable_biomes`: ids or biome tags (`#…`); disable wins. `InstalledBiomes.resolve` logs an entry that matches nothing if biomes of its namespace exist (likely a typo); entries of mods not installed stay quiet.
   - `settings`: fields of `settings.json`; biome rules merge field by field, `worldgen_version` is ignored.
 - `Profile.apply` starts from the starting values (`settings.json` or defaults), not from the screen, so switching profiles leaves nothing behind.
 - Screen: a cycling list of the profiles at the top of the world tab; "custom settings" is shown but not in the list. Its description ends with the summaries of the biome groups (`BiomeOptions.overview`). Picking a profile sets every option through `SettingsScreen.setOptions`. After each change by hand it shows the profile the pending values equal, otherwise "custom settings"; so undoing a change also clears YACL's unsaved state.

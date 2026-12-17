@@ -81,7 +81,7 @@ All fields are optional:
 | Field | Description |
 |---|---|
 | `name`, `description` | Text shown in the screen: a string or a text component. |
-| `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Biomes without a climate (rivers, oceans, caves) always stay. |
+| `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Biomes without a climate (rivers, oceans, caves) always stay. An empty list keeps none, to pick biomes only with `enable_biomes`. |
 | `enable_biomes`, `disable_biomes` | Biome ids or tags (`#…`), also outside the climates; disabling wins. |
 | `settings` | Any setting from the table above; biome rules merge field by field. |
 

@@ -10,7 +10,7 @@ import java.util.function.Function;
  * The profiles the screen offers.
  *
  * @param start the starting values of new worlds, which profiles are applied to and saved against
- * @param apply a profile applied to them
+ * @param settingsOf a profile applied to them
  */
-public record ProfileChoice(FiniteWorldSettings start, List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> apply) {
+public record ProfileChoice(FiniteWorldSettings start, List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> settingsOf) {
 }

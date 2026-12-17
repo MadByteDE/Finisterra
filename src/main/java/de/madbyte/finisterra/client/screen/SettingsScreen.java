@@ -75,7 +75,7 @@ public final class SettingsScreen {
 		this.guaranteedStructures = guaranteedStructures;
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
 		this.start = profiles.start();
-		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.apply().apply(entry)).toSettings(), this::setOptions,
+		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions,
 				biomes.overview());
 	}
 

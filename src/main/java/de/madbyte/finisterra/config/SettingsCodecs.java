@@ -1,8 +1,13 @@
 package de.madbyte.finisterra.config;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
+
+import de.madbyte.finisterra.Finisterra;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -32,5 +37,16 @@ public final class SettingsCodecs {
 
 	public static String serializedName(Enum<?> constant) {
 		return constant.name().toLowerCase(Locale.ROOT);
+	}
+
+	/** The codec, naming in the log a value it cannot read, as a lenient field would otherwise drop it silently. */
+	public static <A> Codec<A> loggingErrors(String label, Codec<A> codec) {
+		Decoder<A> decoder = new Decoder<>() {
+			@Override
+			public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
+				return codec.decode(ops, input).ifError(error -> Finisterra.LOGGER.warn("{} ignored: {}", label, error.message()));
+			}
+		};
+		return Codec.of(codec, decoder);
 	}
 }

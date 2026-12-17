@@ -17,11 +17,13 @@ class ProfileTest {
 			"minecraft:deep_dark", "othermod:glade", "othermod:jungle", "othermod:unknown");
 	private static final Map<String, ModBiomeClimate> MOD_CLIMATES = Map.of("othermod:glade", new ModBiomeClimate(0.6F, 0.8F, false),
 			"othermod:jungle", new ModBiomeClimate(0.95F, 0.9F, false));
+	private static final InstalledBiomes INSTALLED = new InstalledBiomes(BIOMES, MOD_CLIMATES,
+			tag -> tag.equals("c:is_cold") ? List.of("minecraft:snowy_plains") : List.of());
 	private static final FiniteWorldSettings START = FiniteWorldSettings.DEFAULT.withExplicitRules(BIOMES);
 
 	private static FiniteWorldSettings apply(String json) {
 		Profile profile = Profile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
-		return profile.apply(START, BIOMES, MOD_CLIMATES, tag -> tag.equals("c:is_cold") ? List.of("minecraft:snowy_plains") : List.of(), "test");
+		return profile.apply(START, INSTALLED, "test");
 	}
 
 	@Test
