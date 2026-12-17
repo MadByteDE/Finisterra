@@ -38,6 +38,11 @@ final class BiomeParameters {
 			"minecraft:stony_shore");
 	/** Vanilla's inland begins above this; below lie its coast, oceans and mushroom islands. */
 	private static final float COAST_CONTINENTALNESS = -0.11F;
+	/** Vanilla's oceans lie between these; below lie its mushroom fields. */
+	private static final float SEA_MIN_CONTINENTALNESS = -1.05F;
+	private static final float SEA_MAX_CONTINENTALNESS = -0.19F;
+	/** From this version on, a disabled ocean hands its climate only to another ocean, not to mushroom fields or land. */
+	static final int SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION = 3;
 	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
@@ -258,16 +263,29 @@ final class BiomeParameters {
 					.toList());
 		}
 		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
+		boolean seaForSea = settings.worldgenVersion() >= SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION;
 		List<Climate.ParameterList<T>> result = new ArrayList<>();
 		for (int region = 0; region < regions.size(); region++) {
 			List<Pair<ClimateBox, T>> own = substitutes.get(region);
-			result.add(withoutHandedOver(regions.get(region), handedOver.get(region), own.isEmpty() ? anySubstitutes : own));
+			result.add(withoutHandedOver(regions.get(region), handedOver.get(region), own.isEmpty() ? anySubstitutes : own, seaForSea));
 		}
 		return result;
 	}
 
+	private static boolean isSea(ClimateBox box) {
+		return box.continentalness().max() <= SEA_MAX_CONTINENTALNESS;
+	}
+
+	/** The substitutes for a disabled ocean: other oceans, without the mushroom fields below them; all if there are none. */
+	private static <T> List<Pair<ClimateBox, T>> seaSubstitutes(List<Pair<ClimateBox, T>> substitutes) {
+		List<Pair<ClimateBox, T>> sea = substitutes.stream()
+				.filter(candidate -> isSea(candidate.getFirst()) && candidate.getFirst().continentalness().min() >= SEA_MIN_CONTINENTALNESS)
+				.toList();
+		return sea.isEmpty() ? substitutes : sea;
+	}
+
 	private static <T> Climate.ParameterList<T> withoutHandedOver(Climate.ParameterList<T> parameters,
-			Predicate<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes) {
+			Predicate<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes, boolean seaForSea) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>();
 		List<Pair<Climate.ParameterPoint, T>> disabled = new ArrayList<>();
 		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
@@ -277,7 +295,11 @@ final class BiomeParameters {
 			return parameters;
 		}
 		if (!substitutes.isEmpty()) {
-			disabled.forEach(entry -> result.add(Pair.of(entry.getFirst(), closest(substitutes, boxOf(entry.getFirst())))));
+			List<Pair<ClimateBox, T>> sea = seaForSea ? seaSubstitutes(substitutes) : substitutes;
+			disabled.forEach(entry -> {
+				ClimateBox box = boxOf(entry.getFirst());
+				result.add(Pair.of(entry.getFirst(), closest(isSea(box) ? sea : substitutes, box)));
+			});
 		}
 		return new Climate.ParameterList<>(result);
 	}

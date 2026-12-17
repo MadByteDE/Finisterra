@@ -29,6 +29,7 @@ import java.util.function.Function;
  */
 public record Profile(Optional<JsonElement> name, Optional<JsonElement> description, Optional<List<String>> climates, List<String> enableBiomes,
 		List<String> disableBiomes, JsonObject settings) {
+	private static final String OCEANS = "minecraft:is_ocean";
 	private static final Codec<List<String>> STRINGS = Codec.STRING.listOf();
 	private static final Codec<JsonObject> JSON_OBJECT = ExtraCodecs.JSON.comapFlatMap(json -> json instanceof JsonObject object
 			? DataResult.success(object) : DataResult.error(() -> "Not an object: " + json), Function.identity());
@@ -45,7 +46,8 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 	/** @param source names the profile in the log */
 	public FiniteWorldSettings apply(FiniteWorldSettings start, InstalledBiomes installed, String source) {
 		BiomeSwitches switches = new BiomeSwitches(installed.resolve(enableBiomes, source), installed.resolve(disableBiomes, source),
-				climates.map(names -> ProfileClimate.parse(names, source)), installed.modClimates());
+				climates.map(names -> ProfileClimate.parse(names, source)), installed.modClimates(),
+				Set.copyOf(installed.tagMembers().apply(OCEANS)));
 		Map<String, BiomeRule> rules = new LinkedHashMap<>(start.biomeRules());
 		for (String biome : installed.ids()) {
 			BiomeRule rule = start.ruleFor(biome);
@@ -62,9 +64,10 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 	 * Whether a biome is on under the profile: switched off, switched on, or else on as before if its climate is kept.
 	 *
 	 * @param climates the climates kept, empty for all
+	 * @param oceans   kept whatever their climate: the sea around the island follows the climate of the world, not the profile
 	 */
 	private record BiomeSwitches(Set<String> enabled, Set<String> disabled, Optional<Set<ProfileClimate>> climates,
-			Map<String, ModBiomeClimate> modClimates) {
+			Map<String, ModBiomeClimate> modClimates, Set<String> oceans) {
 		boolean switchedOn(String biome, boolean wasOn) {
 			if (disabled.contains(biome)) {
 				return false;
@@ -76,7 +79,7 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 		}
 
 		private boolean keptByClimates(String biome) {
-			return climates.isEmpty() || ProfileClimate.isNeutral(biome, modClimates)
+			return climates.isEmpty() || ProfileClimate.isNeutral(biome, modClimates) || oceans.contains(biome)
 					|| climates.get().stream().anyMatch(climate -> climate.matches(biome, modClimates));
 		}
 	}

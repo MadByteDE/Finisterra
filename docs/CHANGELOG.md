@@ -18,6 +18,10 @@
 - **Config folder:** all files now lie in `config/finisterra/`; an existing `finisterra.json` is moved there once.
 - **Test builds** between releases are named `snapshot-<commit>`.
 
+### Fixed
+
+- **Disabled oceans:** new worlds no longer fill the open sea with mushroom fields or forest where a warm or cold ocean is switched off.
+
 ### Compatibility
 
 - Existing worlds keep their island; new worlds get `worldgen_version` 3.
