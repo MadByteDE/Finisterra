@@ -541,19 +541,32 @@ public final class FiniteBiomeSource extends BiomeSource {
 	//? if >26.3 {
 	@Override
 	public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
-		debugFacts(feetPos, sampler).forEach((label, value) -> addFact.accept("(BB) " + label, value));
+		builderFacts(feetPos, sampler).forEach((label, value) -> addFact.accept("(BB) " + label, value));
+		islandFacts(feetPos, sampler).forEach((label, value) -> addFact.accept("Finisterra " + label, value));
 	}
 	//?} else {
 	/*@Override
 	public void addDebugInfo(List<String> result, BlockPos feetPos, Climate.Sampler sampler) {
 		StringBuilder line = new StringBuilder("Biome builder");
-		debugFacts(feetPos, sampler).forEach((label, value) -> line.append(' ').append(label).append(": ").append(value));
+		builderFacts(feetPos, sampler).forEach((label, value) -> line.append(' ').append(label).append(": ").append(value));
 		result.add(line.toString());
+		islandFacts(feetPos, sampler).forEach((label, value) -> result.add("Finisterra " + label + ": " + value));
 	}
 	*///?}
 
+	/** The island's own F3 lines, see {@link DebugFacts}; none before the layout exists. */
+	private Map<String, String> islandFacts(BlockPos feetPos, Climate.Sampler sampler) {
+		return layouts.current().map(layout -> {
+			int quartX = QuartPos.fromBlock(feetPos.getX());
+			int quartY = QuartPos.fromBlock(feetPos.getY());
+			int quartZ = QuartPos.fromBlock(feetPos.getZ());
+			String biome = idOf(biomeAt(layout, quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ)));
+			return DebugFacts.at(layout, settings, feetPos.getX(), feetPos.getZ(), biome);
+		}).orElse(Map.of());
+	}
+
 	/** For F3, as vanilla's multi-noise source, but with the climate the island chooses biomes with. */
-	private Map<String, String> debugFacts(BlockPos feetPos, Climate.Sampler sampler) {
+	private Map<String, String> builderFacts(BlockPos feetPos, Climate.Sampler sampler) {
 		int quartX = QuartPos.fromBlock(feetPos.getX());
 		int quartY = QuartPos.fromBlock(feetPos.getY());
 		int quartZ = QuartPos.fromBlock(feetPos.getZ());

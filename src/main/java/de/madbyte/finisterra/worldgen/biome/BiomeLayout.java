@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -504,6 +505,14 @@ public final class BiomeLayout {
 			return TargetBox.VANILLA_REGION;
 		}
 		return regions[cell.climateCell()];
+	}
+
+	/** The target biome of the island cell whose climate applies, empty on the open sea and at the seam. */
+	public Optional<String> target(CellLookup cell) {
+		if (cell.oceanShare() >= 1.0 || cell.seamFactor() > 0.0 || cell.climateCell() < 0) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(targets[cell.climateCell()]).map(BiomeTarget::biome);
 	}
 
 	public CaveSpots caveSpots() {

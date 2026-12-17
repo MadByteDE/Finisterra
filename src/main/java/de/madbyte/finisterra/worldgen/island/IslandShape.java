@@ -193,8 +193,13 @@ public final class IslandShape {
 
 	/** 0 up to {@link #INLAND_BLOCKS} behind the shoreline, rising smoothly to 1 at {@link #FULL_INLAND_BLOCKS}. */
 	public double inlandShare(double x, double z) {
-		double blocksBehindShore = (coastPosition(x, z) - SHORE_POSITION) * COAST_BLOCKS;
+		double blocksBehindShore = blocksBehindShore(coastPosition(x, z));
 		return Interpolation.smoothstep((blocksBehindShore - INLAND_BLOCKS) / (FULL_INLAND_BLOCKS - INLAND_BLOCKS));
+	}
+
+	/** Roughly how far behind the shoreline a {@link #coastPosition} within the coast band lies, negative seawards. */
+	public double blocksBehindShore(double coastPosition) {
+		return (coastPosition - SHORE_POSITION) * COAST_BLOCKS;
 	}
 
 	/** Land beyond the coast band, where the coast leaves the land as it is apart from the rise. */
