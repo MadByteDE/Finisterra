@@ -16,7 +16,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -26,9 +25,7 @@ import java.util.function.Function;
  * world creation screen. Read only when a new world is created; existing worlds keep the settings stored with them.
  */
 public final class ServerConfig {
-	/** Left out of a written file with an automatic cell size, so that it follows the island size until an admin sets it. */
-	static final String CELL_SIZE = "biome_cell_size_chunks";
-	static final String BIOMES = "biomes";
+	private static final String BIOMES = FiniteWorldSettings.BIOMES;
 	/** A profile the file starts from; its other fields go over it. */
 	private static final String PROFILE = "profile";
 	private static final List<String> EXAMPLE_BIOMES = List.of("minecraft:plains");
@@ -154,11 +151,11 @@ public final class ServerConfig {
 	 */
 	static void addMissingDefaults(JsonObject json) {
 		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
-		if (!json.has("rock_formations")) {
-			json.addProperty("rock_formations", SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
+		if (!json.has(FiniteWorldSettings.ROCK_FORMATIONS)) {
+			json.addProperty(FiniteWorldSettings.ROCK_FORMATIONS, SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
 		}
-		if (!json.has("outline_deformation")) {
-			json.addProperty("outline_deformation", FiniteWorldSettings.DEFAULT.outlineDeformation());
+		if (!json.has(FiniteWorldSettings.OUTLINE_DEFORMATION)) {
+			json.addProperty(FiniteWorldSettings.OUTLINE_DEFORMATION, FiniteWorldSettings.DEFAULT.outlineDeformation());
 		}
 	}
 
@@ -171,34 +168,22 @@ public final class ServerConfig {
 	 * @return whether the file was written
 	 */
 	public static boolean export(FiniteWorldSettings settings, boolean automaticCellSize) {
-		JsonObject json = toJson(settings, automaticCellSize);
-		keepChangesOnly(json, settings, FiniteWorldSettings.DEFAULT);
-		return writeKeepingOld(path(), json);
+		return writeKeepingOld(path(), changes(settings, FiniteWorldSettings.DEFAULT, automaticCellSize));
 	}
 
 	/**
-	 * Saves settings as the player's own profile, {@code config/finisterra/profiles/<file name>.json}, with only what differs
-	 * from the starting values the profile will be applied to.
+	 * The settings as the file writes them, with only the fields and biome rules that differ from the base.
 	 *
-	 * @return the profile as written, empty if it could not be
+	 * @param automaticCellSize whether to leave out the cell size, so that it follows the island size
 	 */
-	public static Optional<Profiles.Entry> exportProfile(String name, FiniteWorldSettings settings, FiniteWorldSettings start,
-			boolean automaticCellSize) {
-		String fileName = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
-		if (fileName.isEmpty()) {
-			return Optional.empty();
-		}
-		JsonObject changes = toJson(settings, automaticCellSize);
-		keepChangesOnly(changes, settings, start);
-		JsonObject profile = new JsonObject();
-		profile.addProperty("name", name.strip());
-		profile.add("settings", changes);
-		Path path = Profiles.configFolder().resolve(fileName + ".json");
-		return writeKeepingOld(path, profile) ? Profiles.read(path) : Optional.empty();
+	static JsonObject changes(FiniteWorldSettings settings, FiniteWorldSettings base, boolean automaticCellSize) {
+		JsonObject json = toJson(settings, automaticCellSize);
+		keepChangesOnly(json, settings, base);
+		return json;
 	}
 
 	/** An existing file is kept with the suffix {@code .bak}. */
-	private static boolean writeKeepingOld(Path path, JsonObject json) {
+	static boolean writeKeepingOld(Path path, JsonObject json) {
 		try {
 			if (Files.exists(path)) {
 				Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
@@ -263,7 +248,7 @@ public final class ServerConfig {
 	private static JsonObject toJson(FiniteWorldSettings settings, boolean automaticCellSize) {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, settings).getOrThrow().getAsJsonObject();
 		if (automaticCellSize) {
-			json.remove(CELL_SIZE);
+			json.remove(FiniteWorldSettings.BIOME_CELL_SIZE);
 		}
 		json.remove(FiniteWorldSettings.WORLDGEN_VERSION);
 		JsonObject sortedRules = new JsonObject();

@@ -22,11 +22,11 @@ final class SettingsOverlay {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, base).getOrThrow().getAsJsonObject();
 		if (base.biomeCellChunks() == FiniteWorldSettings.automaticBiomeCellChunks(base.islandChunks())) {
 			// An automatic cell size follows the island size the changes may set.
-			json.remove(ServerConfig.CELL_SIZE);
+			json.remove(FiniteWorldSettings.BIOME_CELL_SIZE);
 		}
 		corrected.entrySet().forEach(change -> {
-			if (change.getKey().equals(ServerConfig.BIOMES) && change.getValue() instanceof JsonObject rules) {
-				JsonObject baseRules = json.getAsJsonObject(ServerConfig.BIOMES);
+			if (change.getKey().equals(FiniteWorldSettings.BIOMES) && change.getValue() instanceof JsonObject rules) {
+				JsonObject baseRules = json.getAsJsonObject(FiniteWorldSettings.BIOMES);
 				rules.entrySet().forEach(rule -> baseRules.add(rule.getKey(), mergedRule(baseRules.get(rule.getKey()), rule.getValue())));
 			} else {
 				json.add(change.getKey(), change.getValue());

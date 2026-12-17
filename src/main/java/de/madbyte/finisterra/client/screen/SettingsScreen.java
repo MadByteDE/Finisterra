@@ -242,8 +242,7 @@ public final class SettingsScreen {
 	private boolean saveProfile() {
 		SettingsDraft pending = pendingDraft();
 		FiniteWorldSettings settings = pending.toSettings();
-		Optional<Profiles.Entry> saved = ServerConfig.exportProfile(profileName[0], settings, draftOf(start).toSettings(),
-				pending.automaticCellSize());
+		Optional<Profiles.Entry> saved = Profiles.save(profileName[0], settings, draftOf(start).toSettings(), pending.automaticCellSize());
 		saved.ifPresent(entry -> profile.add(entry, settings));
 		return saved.isPresent();
 	}

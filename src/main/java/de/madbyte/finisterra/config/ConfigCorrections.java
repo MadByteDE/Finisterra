@@ -15,18 +15,8 @@ import net.minecraft.resources.Identifier;
  * be read take their default one by one, instead of the whole file. Each change is reported.
  */
 final class ConfigCorrections {
-	private static final String BIOMES = "biomes";
+	private static final String BIOMES = FiniteWorldSettings.BIOMES;
 	private static final String WEIGHT = "weight";
-	private static final List<NumberField> NUMBERS = List.of(
-			new NumberField("island_size_chunks", FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS),
-			new NumberField("ocean_margin_chunks", FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS),
-			new NumberField("island_roundness", 0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS),
-			new NumberField("outline_deformation", 0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION),
-			new NumberField("headland_reach", 0, FiniteWorldSettings.MAX_HEADLAND_REACH),
-			new NumberField("biome_cell_size_chunks", FiniteWorldSettings.MIN_BIOME_CELL_CHUNKS, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS));
-
-	private record NumberField(String name, int min, int max) {
-	}
 
 	private ConfigCorrections() {
 	}
@@ -34,7 +24,7 @@ final class ConfigCorrections {
 	/** Corrects the file's content in place; unknown names stay, the codec ignores them. */
 	static List<String> apply(JsonObject json) {
 		List<String> messages = new ArrayList<>();
-		NUMBERS.forEach(field -> clamp(json, field.name(), field.name(), field.min(), field.max(), messages));
+		FiniteWorldSettings.INT_FIELDS.forEach(field -> clamp(json, field.name(), field.name(), field.min(), field.max(), messages));
 		Set<String> known = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow()
 				.getAsJsonObject().keySet();
 		for (String name : List.copyOf(json.keySet())) {

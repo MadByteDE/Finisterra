@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.config;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -114,7 +116,30 @@ public final class Profiles {
 		}
 	}
 
-	static Optional<Entry> read(Path file) {
+	/**
+	 * Saves settings as the player's own profile, {@code config/finisterra/profiles/<file name>.json}, with only what differs
+	 * from the starting values the profile will be applied to.
+	 *
+	 * @return the profile as written, empty if it could not be
+	 */
+	public static Optional<Entry> save(String name, FiniteWorldSettings settings, FiniteWorldSettings start, boolean automaticCellSize) {
+		String fileName = fileName(name);
+		if (fileName.isEmpty()) {
+			return Optional.empty();
+		}
+		JsonObject profile = new JsonObject();
+		profile.addProperty("name", name.strip());
+		profile.add("settings", ServerConfig.changes(settings, start, automaticCellSize));
+		Path path = configFolder().resolve(fileName + ".json");
+		return ServerConfig.writeKeepingOld(path, profile) ? read(path) : Optional.empty();
+	}
+
+	/** Only lower-case letters, digits and underscores, so that a name never leads out of the folder. */
+	private static String fileName(String name) {
+		return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
+	}
+
+	private static Optional<Entry> read(Path file) {
 		String name = file.getFileName().toString();
 		String id = CUSTOM + ":" + name.substring(0, name.length() - ".json".length());
 		try {

@@ -57,6 +57,22 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private static final int EIGHT_CHUNK_CELLS_AT = 128;
 	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
+
+	public static final String OUTLINE_DEFORMATION = "outline_deformation";
+	public static final String BIOME_CELL_SIZE = "biome_cell_size_chunks";
+	public static final String ROCK_FORMATIONS = "rock_formations";
+	public static final String BIOMES = "biomes";
+
+	private static final IntField ISLAND_SIZE_FIELD = new IntField("island_size_chunks", MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS);
+	private static final IntField OCEAN_MARGIN_FIELD = new IntField("ocean_margin_chunks", MIN_OCEAN_MARGIN_CHUNKS, MAX_OCEAN_MARGIN_CHUNKS);
+	private static final IntField ROUNDNESS_FIELD = new IntField("island_roundness", 0, MAX_ISLAND_ROUNDNESS);
+	private static final IntField DEFORMATION_FIELD = new IntField(OUTLINE_DEFORMATION, 0, MAX_OUTLINE_DEFORMATION);
+	private static final IntField HEADLAND_REACH_FIELD = new IntField("headland_reach", 0, MAX_HEADLAND_REACH);
+	/** The range of the config file; the codec still reads smaller sizes from worlds, which are raised. */
+	private static final IntField CELL_SIZE_FIELD = new IntField(BIOME_CELL_SIZE, MIN_BIOME_CELL_CHUNKS, MAX_BIOME_CELL_CHUNKS);
+	/** The number fields, which the config file clamps to their range. */
+	static final List<IntField> INT_FIELDS = List.of(ISLAND_SIZE_FIELD, OCEAN_MARGIN_FIELD, ROUNDNESS_FIELD, DEFORMATION_FIELD,
+			HEADLAND_REACH_FIELD, CELL_SIZE_FIELD);
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 15, 100, AUTOMATIC, ClimateLayout.RANDOM,
 			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
@@ -74,21 +90,23 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 				world.biomeRules, world.worldgenVersion);
 	}
 
+	/** A whole-number field: its name in the JSON and its range. */
+	record IntField(String name, int min, int max) {
+		MapCodec<Integer> withDefault(int defaultValue) {
+			return SettingsCodecs.fieldWithDefault(Codec.intRange(min, max), name, defaultValue);
+		}
+	}
+
 	private record IslandFields(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
 			int biomeCellChunks) {
 		static final MapCodec<IslandFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-				SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS), "island_size_chunks", DEFAULT.islandChunks)
-						.forGetter(IslandFields::islandChunks),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(MIN_OCEAN_MARGIN_CHUNKS, MAX_OCEAN_MARGIN_CHUNKS), "ocean_margin_chunks",
-						DEFAULT.oceanMarginChunks).forGetter(IslandFields::oceanMarginChunks),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_ISLAND_ROUNDNESS), "island_roundness", DEFAULT.islandRoundness)
-						.forGetter(IslandFields::islandRoundness),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_OUTLINE_DEFORMATION), "outline_deformation", LEGACY_OUTLINE_DEFORMATION)
-						.forGetter(IslandFields::outlineDeformation),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(0, MAX_HEADLAND_REACH), "headland_reach", DEFAULT.headlandReach)
-						.forGetter(IslandFields::headlandReach),
+				ISLAND_SIZE_FIELD.withDefault(DEFAULT.islandChunks).forGetter(IslandFields::islandChunks),
+				OCEAN_MARGIN_FIELD.withDefault(DEFAULT.oceanMarginChunks).forGetter(IslandFields::oceanMarginChunks),
+				ROUNDNESS_FIELD.withDefault(DEFAULT.islandRoundness).forGetter(IslandFields::islandRoundness),
+				DEFORMATION_FIELD.withDefault(LEGACY_OUTLINE_DEFORMATION).forGetter(IslandFields::outlineDeformation),
+				HEADLAND_REACH_FIELD.withDefault(DEFAULT.headlandReach).forGetter(IslandFields::headlandReach),
 				// The codec still reads smaller sizes, which are raised.
-				SettingsCodecs.fieldWithDefault(Codec.intRange(1, MAX_BIOME_CELL_CHUNKS), "biome_cell_size_chunks", AUTOMATIC)
+				SettingsCodecs.fieldWithDefault(Codec.intRange(1, MAX_BIOME_CELL_CHUNKS), BIOME_CELL_SIZE, AUTOMATIC)
 						.forGetter(IslandFields::biomeCellChunks)
 		).apply(instance, IslandFields::new));
 
@@ -114,7 +132,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 						.forGetter(WorldFields::wrapping),
 				SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
 						.forGetter(WorldFields::coastalSpawn),
-				SettingsCodecs.fieldWithDefault(RockFrequency.CODEC, "rock_formations", RockFrequency.OFF)
+				SettingsCodecs.fieldWithDefault(RockFrequency.CODEC, ROCK_FORMATIONS, RockFrequency.OFF)
 						.forGetter(WorldFields::rockFormations),
 				SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
 						.forGetter(WorldFields::guaranteeStructures),
@@ -122,7 +140,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 						.forGetter(WorldFields::unguaranteedStructures),
 				SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
 						.forGetter(WorldFields::singleBiome),
-				SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), "biomes", DEFAULT.biomeRules)
+				SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), BIOMES, DEFAULT.biomeRules)
 						.forGetter(WorldFields::biomeRules),
 				SettingsCodecs.fieldWithDefault(Codec.intRange(FIRST_WORLDGEN_VERSION, Integer.MAX_VALUE), WORLDGEN_VERSION, FIRST_WORLDGEN_VERSION)
 						.forGetter(WorldFields::worldgenVersion)
