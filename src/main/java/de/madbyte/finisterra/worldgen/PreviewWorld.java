@@ -24,7 +24,8 @@ import net.minecraft.world.level.levelgen.RandomState;
  * @param vanilla the world's own noise settings, before the island replaces their climate
  */
 public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vanilla, HolderLookup.Provider registries) {
-	private static final int SURFACE_Y = 63;
+	/** Above the ground the lookup always chooses surface biomes, below hills at sea level it would choose caves. */
+	private static final int SURFACE_Y = 256;
 
 	/** Per pixel, row by row over the whole world: the surface biome and the estimated ground height above the sea in blocks. */
 	public record Surface(List<Holder<Biome>> biomes, float[] heights) {
