@@ -10,7 +10,7 @@
 [![Modrinth](https://img.shields.io/modrinth/dt/finisterra?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/finisterra)
 -->
 
-Finisterra is a world type for Minecraft that generates a finite island world: one island of 48 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. The Nether and the End stay vanilla.
+Finisterra is a world type for Minecraft that generates a finite island world: one island of 32 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. The Nether and the End stay vanilla.
 
 > Finisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.
 

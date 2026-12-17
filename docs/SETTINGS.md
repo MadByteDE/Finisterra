@@ -51,7 +51,7 @@ To start from a profile, add e.g. `"profile": "finisterra:frost"`. The server th
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `profile` | | profile id | Starts from a profile: `finisterra:<name>`, your own as `custom:<name>`. |
-| `island_size_chunks` | 96 | 48–512 | Width and length of the island, without the ocean margin. |
+| `island_size_chunks` | 96 | 32–512 | Width and length of the island, without the ocean margin. Very small islands have no room for every biome and structure. |
 | `ocean_margin_chunks` | 12 | 2–64 | Open ocean between the island and the edge; at least the render distance keeps wrapping invisible. |
 | `island_roundness` | 75 | 0–100 | 0 is a square, 100 a circle (about a fifth less land). |
 | `outline_deformation` | 15 | 0–50 | How far bays and headlands deform the shape, in percent of the island's half-width; the screen shows twice the value (0–100 %). |

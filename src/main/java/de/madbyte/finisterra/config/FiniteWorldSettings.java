@@ -39,7 +39,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	/** What new worlds get; raised with every change to the terrain or layout of new worlds (docs/agents/configuration.md). */
 	public static final int CURRENT_WORLDGEN_VERSION = 3;
 	public static final String WORLDGEN_VERSION = "worldgen_version";
-	public static final int MIN_ISLAND_CHUNKS = 48;
+	public static final int MIN_ISLAND_CHUNKS = 32;
 	public static final int MAX_ISLAND_CHUNKS = 512;
 	public static final int MIN_OCEAN_MARGIN_CHUNKS = 2;
 	public static final int MAX_OCEAN_MARGIN_CHUNKS = 64;

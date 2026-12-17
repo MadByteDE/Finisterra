@@ -9,6 +9,7 @@
 - **Your own profiles:** **Save as profile** stores your settings in `config/finisterra/profiles/`. Data packs and mods can add profiles too.
 - **Profiles on servers:** `"profile"` in `settings.json` starts from a profile.
 - **More levels:** `fewest` and `most` for biome variety and inland water, `most` for rock formations.
+- **Tiny islands:** island size from 32 chunks; *Castaway* now starts on one. Very small islands have no room for every biome and structure.
 - **More in the screen:** outline deformation and the structure guarantee.
 
 ### Changed
