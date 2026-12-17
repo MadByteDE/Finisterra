@@ -17,6 +17,7 @@
 - **Coast ruggedness:** the headland slider now sets how deep bays cut in and how far headlands reach between them, on every island shape.
 - **Outline deformation:** shown as 0–100 %; new worlds start at 30 % and keep their size whatever the seed.
 - **Config folder:** all files now lie in `config/finisterra/`; an existing `finisterra.json` is moved there once.
+- **New icon and logo:** a real island, drawn from the new preview.
 - **Test builds** between releases are named `snapshot-<commit>`.
 
 ### Fixed
