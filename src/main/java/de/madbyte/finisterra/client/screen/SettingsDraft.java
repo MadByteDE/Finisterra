@@ -44,6 +44,7 @@ final class SettingsDraft {
 		islandChunks = settings.islandChunks();
 		oceanMarginChunks = settings.oceanMarginChunks();
 		islandRoundness = settings.islandRoundness();
+		outlineDeformation = settings.outlineDeformation();
 		headlandReach = settings.headlandReach();
 		biomeCellChunks = settings.biomeCellChunks() == FiniteWorldSettings.automaticBiomeCellChunks(settings.islandChunks())
 				? FiniteWorldSettings.AUTOMATIC
@@ -60,7 +61,6 @@ final class SettingsDraft {
 		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
 		biomes.forEach(biome -> biomeRules.put(biome, settings.ruleFor(biome)));
-		outlineDeformation = settings.outlineDeformation();
 	}
 
 	boolean automaticCellSize() {

@@ -34,10 +34,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import net.minecraft.client.gui.screens.Screen;
@@ -54,7 +54,7 @@ public final class SettingsScreen {
 	/** The leftmost position of the cell size slider stands for automatic. */
 	private static final int AUTOMATIC_CELL_SIZE = FiniteWorldSettings.MIN_BIOME_CELL_CHUNKS - 1;
 	private static final int ISLAND_SIZE_STEP = 16;
-	private static final int ROUNDNESS_STEP = 5;
+	private static final int PERCENT_STEP = 5;
 	private static final int RUGGEDNESS_STEP = 10;
 
 	private final Drafts drafts;
@@ -120,26 +120,22 @@ public final class SettingsScreen {
 	}
 
 	private OptionGroup islandGroup() {
-		SettingsDraft defaults = drafts.defaults;
-		islandSize = option("size", defaults.islandChunks, () -> drafts.source.islandChunks, value -> drafts.target.islandChunks = value,
+		islandSize = option("size", drafts.bind(draft -> draft.islandChunks, (draft, value) -> draft.islandChunks = value),
 				slider(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS, ISLAND_SIZE_STEP,
 						value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
-		cellSize = option("biome_cell_size", AUTOMATIC_CELL_SIZE, () -> drafts.source.automaticCellSize() ? AUTOMATIC_CELL_SIZE : drafts.source.biomeCellChunks,
-				value -> drafts.target.biomeCellChunks = value == AUTOMATIC_CELL_SIZE ? FiniteWorldSettings.AUTOMATIC : value,
+		cellSize = option("biome_cell_size",
+				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
 				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
-		Option<Integer> margin = option("ocean_margin", defaults.oceanMarginChunks, () -> drafts.source.oceanMarginChunks,
-				value -> drafts.target.oceanMarginChunks = value,
+		Option<Integer> margin = option("ocean_margin", drafts.bind(draft -> draft.oceanMarginChunks, (draft, value) -> draft.oceanMarginChunks = value),
 				slider(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS, 1,
 						value -> Component.translatable(KEY + "chunks", value)));
-		Option<Integer> roundness = option("island_roundness", defaults.islandRoundness, () -> drafts.source.islandRoundness,
-				value -> drafts.target.islandRoundness = value,
-				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, ROUNDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
-		Option<Integer> deformation = option("outline_deformation", defaults.outlineDeformation, () -> drafts.source.outlineDeformation,
-				value -> drafts.target.outlineDeformation = value,
-				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, ROUNDNESS_STEP,
+		Option<Integer> roundness = option("island_roundness", drafts.bind(draft -> draft.islandRoundness, (draft, value) -> draft.islandRoundness = value),
+				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, PERCENT_STEP, value -> Component.translatable(KEY + "percent", value)));
+		Option<Integer> deformation = option("outline_deformation",
+				drafts.bind(draft -> draft.outlineDeformation, (draft, value) -> draft.outlineDeformation = value),
+				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, PERCENT_STEP,
 						value -> Component.translatable(KEY + "percent", FiniteWorldSettings.deformationPercent(value))));
-		Option<Integer> ruggedness = option("headland_reach", defaults.headlandReach, () -> drafts.source.headlandReach,
-				value -> drafts.target.headlandReach = value,
+		Option<Integer> ruggedness = option("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
@@ -149,15 +145,14 @@ public final class SettingsScreen {
 				.option(deformation)
 				.option(ruggedness)
 				.option(cellSize)
-				.option(enumOption("biome_variety", BiomeVariety.class, defaults.biomeVariety, () -> drafts.source.biomeVariety,
-						value -> drafts.target.biomeVariety = value))
-				.option(enumOption("climate_layout", ClimateLayout.class, defaults.climateLayout, () -> drafts.source.climateLayout,
-						value -> drafts.target.climateLayout = value))
-				.option(enumOption("inland_water", InlandWater.class, defaults.inlandWater, () -> drafts.source.inlandWater,
-						value -> drafts.target.inlandWater = value))
-				.option(steps("mountains", Mountains.values(), defaults.mountains, () -> drafts.source.mountains, value -> drafts.target.mountains = value))
-				.option(steps("rock_formations", RockFrequency.values(), defaults.rockFormations, () -> drafts.source.rockFormations,
-						value -> drafts.target.rockFormations = value))
+				.option(enumOption("biome_variety", BiomeVariety.class,
+						drafts.bind(draft -> draft.biomeVariety, (draft, value) -> draft.biomeVariety = value)))
+				.option(enumOption("climate_layout", ClimateLayout.class,
+						drafts.bind(draft -> draft.climateLayout, (draft, value) -> draft.climateLayout = value)))
+				.option(enumOption("inland_water", InlandWater.class,
+						drafts.bind(draft -> draft.inlandWater, (draft, value) -> draft.inlandWater = value)))
+				.option(steps("mountains", Mountains.values(), draft -> draft.mountains, (draft, value) -> draft.mountains = value))
+				.option(steps("rock_formations", RockFrequency.values(), draft -> draft.rockFormations, (draft, value) -> draft.rockFormations = value))
 				.build();
 	}
 
@@ -168,17 +163,16 @@ public final class SettingsScreen {
 	}
 
 	/** A slider for settings whose values have an order. */
-	private static <T extends Enum<T>> Option<Integer> steps(String setting, T[] values, T fallback, Supplier<T> getter, Consumer<T> setter) {
-		return option(setting, fallback.ordinal(), () -> getter.get().ordinal(), value -> setter.accept(values[value]),
+	private <T extends Enum<T>> Option<Integer> steps(String setting, T[] values, Function<SettingsDraft, T> get, BiConsumer<SettingsDraft, T> set) {
+		return option(setting, drafts.bind(draft -> get.apply(draft).ordinal(), (draft, value) -> set.accept(draft, values[value])),
 				slider(0, values.length - 1, 1, value -> ScreenOptions.valueText(setting, values[value])));
 	}
 
 	private OptionGroup gameplayGroup() {
-		SettingsDraft defaults = drafts.defaults;
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.gameplay"))
-				.option(option("wrapping", defaults.wrapping, () -> drafts.source.wrapping, value -> drafts.target.wrapping = value, SettingsScreen::onOff))
-				.option(option("coastal_spawn", defaults.coastalSpawn, () -> drafts.source.coastalSpawn, value -> drafts.target.coastalSpawn = value,
+				.option(option("wrapping", drafts.bind(draft -> draft.wrapping, (draft, value) -> draft.wrapping = value), SettingsScreen::onOff))
+				.option(option("coastal_spawn", drafts.bind(draft -> draft.coastalSpawn, (draft, value) -> draft.coastalSpawn = value),
 						SettingsScreen::onOff))
 				.build();
 	}
@@ -261,20 +255,20 @@ public final class SettingsScreen {
 			sets.add(Option.<Boolean>createBuilder()
 					.name(Component.literal(set))
 					.description(OptionDescription.of(Component.translatable(KEY + "guaranteed_structure.description")))
-					.binding(true, () -> !drafts.source.unguaranteedStructures.contains(set), value -> {
+					.binding(drafts.bind(draft -> !draft.unguaranteedStructures.contains(set), (draft, value) -> {
 						if (value) {
-							drafts.target.unguaranteedStructures.remove(set);
+							draft.unguaranteedStructures.remove(set);
 						} else {
-							drafts.target.unguaranteedStructures.add(set);
+							draft.unguaranteedStructures.add(set);
 						}
-					})
+					}))
 					.controller(TickBoxControllerBuilder::create)
 					.build());
 		}
 		Option<Boolean> guarantee = Option.<Boolean>createBuilder()
 				.name(Component.translatable(KEY + "guarantee_structures"))
 				.description(OptionDescription.of(Component.translatable(KEY + "guarantee_structures.description")))
-				.binding(drafts.defaults.guaranteeStructures, () -> drafts.source.guaranteeStructures, value -> drafts.target.guaranteeStructures = value)
+				.binding(drafts.bind(draft -> draft.guaranteeStructures, (draft, value) -> draft.guaranteeStructures = value))
 				.controller(SettingsScreen::onOff)
 				.addListener((self, event) -> sets.forEach(option -> option.setAvailable(self.pendingValue())))
 				.build();
@@ -334,10 +328,17 @@ public final class SettingsScreen {
 		return islandSize != null ? islandSize.pendingValue() : drafts.saved.islandChunks;
 	}
 
+	/** The cell size set so far, automatic resolved. */
 	private int pendingCellChunks() {
-		int value = cellSize != null ? cellSize.pendingValue() : drafts.saved.biomeCellChunks;
-		return value == AUTOMATIC_CELL_SIZE || value == FiniteWorldSettings.AUTOMATIC
-				? FiniteWorldSettings.automaticBiomeCellChunks(pendingIslandChunks())
-				: value;
+		int value = cellSize != null ? cellSizeFromSlider(cellSize.pendingValue()) : drafts.saved.biomeCellChunks;
+		return value == FiniteWorldSettings.AUTOMATIC ? FiniteWorldSettings.automaticBiomeCellChunks(pendingIslandChunks()) : value;
+	}
+
+	private static int cellSizeToSlider(int cellChunks) {
+		return cellChunks == FiniteWorldSettings.AUTOMATIC ? AUTOMATIC_CELL_SIZE : cellChunks;
+	}
+
+	private static int cellSizeFromSlider(int position) {
+		return position == AUTOMATIC_CELL_SIZE ? FiniteWorldSettings.AUTOMATIC : position;
 	}
 }

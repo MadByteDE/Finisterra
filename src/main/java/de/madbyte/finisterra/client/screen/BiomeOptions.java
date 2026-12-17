@@ -55,11 +55,10 @@ final class BiomeOptions {
 	private static final String[] FREQUENCIES = {"very_rare", "rare", "normal", "common", "very_common"};
 	private static final int NORMAL = 2;
 	private static final int MUTED = 0xA0A0A0;
-	private static final Map<String, Function<Climate.ParameterPoint, Climate.Parameter>> CLIMATE_PARAMETERS = Map.of(
-			"temperature", Climate.ParameterPoint::temperature, "humidity", Climate.ParameterPoint::humidity,
-			"continentalness", Climate.ParameterPoint::continentalness, "erosion", Climate.ParameterPoint::erosion,
-			"weirdness", Climate.ParameterPoint::weirdness, "depth", Climate.ParameterPoint::depth);
-	private static final List<String> CLIMATE_ORDER = List.of("temperature", "humidity", "continentalness", "erosion", "weirdness", "depth");
+	private static final List<ClimateAxis> CLIMATE_AXES = List.of(new ClimateAxis("temperature", Climate.ParameterPoint::temperature),
+			new ClimateAxis("humidity", Climate.ParameterPoint::humidity), new ClimateAxis("continentalness", Climate.ParameterPoint::continentalness),
+			new ClimateAxis("erosion", Climate.ParameterPoint::erosion), new ClimateAxis("weirdness", Climate.ParameterPoint::weirdness),
+			new ClimateAxis("depth", Climate.ParameterPoint::depth));
 
 	private final Drafts drafts;
 	private final BiomeCatalog catalog;
@@ -137,7 +136,7 @@ final class BiomeOptions {
 		singleBiome = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "single_biome"))
 				.description(OptionDescription.of(Component.translatable(KEY + "single_biome.description")))
-				.binding(drafts.defaults.singleBiome, () -> drafts.source.singleBiome, value -> drafts.target.singleBiome = value)
+				.binding(drafts.bind(draft -> draft.singleBiome, (draft, value) -> draft.singleBiome = value))
 				.controller(option -> CyclingListControllerBuilder.create(option).values(singleBiomeValues)
 						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
 				.build();
@@ -208,8 +207,8 @@ final class BiomeOptions {
 	private Option<Boolean> enabledOption(String biome) {
 		Option<Boolean> option = Option.<Boolean>createBuilder()
 				.name(biomeName(biome))
-				.binding(drafts.defaults.biomeRules.get(biome).enabled(), () -> drafts.source.biomeRules.get(biome).enabled(),
-						value -> drafts.target.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withEnabled(value)))
+				.binding(drafts.bind(draft -> draft.biomeRules.get(biome).enabled(),
+						(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withEnabled(value))))
 				.description(biomeDescription(biome))
 				.controller(TickBoxControllerBuilder::create)
 				.addListener((self, event) -> updateSummaries())
@@ -221,8 +220,8 @@ final class BiomeOptions {
 	private Option<BiomeTier> tierOption(String biome) {
 		Option<BiomeTier> option = Option.<BiomeTier>createBuilder()
 				.name(Component.translatable(KEY + "biome.tier", biomeName(biome)))
-				.binding(drafts.defaults.biomeRules.get(biome).tier(), () -> drafts.source.biomeRules.get(biome).tier(),
-						value -> drafts.target.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withTier(value)))
+				.binding(drafts.bind(draft -> draft.biomeRules.get(biome).tier(),
+						(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withTier(value))))
 				.description(OptionDescription.of(Component.translatable(KEY + "tier.description")))
 				.controller(self -> EnumControllerBuilder.create(self).enumClass(BiomeTier.class)
 						.formatValue(value -> Component.translatable("finisterra.tier." + SettingsCodecs.serializedName(value))))
@@ -232,13 +231,12 @@ final class BiomeOptions {
 		return option;
 	}
 
-	/** The slider moves over {@link #WEIGHT_STEPS}; a weight between the steps stays as it is until the slider moves. */
+	/** The slider moves over {@link #WEIGHT_STEPS}, see {@link #weightAt}. */
 	private Option<Integer> weightOption(String biome) {
 		Option<Integer> option = Option.<Integer>createBuilder()
 				.name(Component.translatable(KEY + "biome.weight", biomeName(biome)))
-				.binding(weightStep(drafts.defaults.biomeRules.get(biome).weight()), () -> weightStep(drafts.source.biomeRules.get(biome).weight()),
-						value -> drafts.target.biomeRules.computeIfPresent(biome,
-								(key, rule) -> weightStep(rule.weight()) == value ? rule : rule.withWeight(WEIGHT_STEPS[value])))
+				.binding(drafts.bind(draft -> weightStep(draft.biomeRules.get(biome).weight()),
+						(draft, step) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withWeight(weightAt(step, rule.weight())))))
 				.description(OptionDescription.of(Component.translatable(KEY + "weight.description")))
 				.controller(self -> IntegerSliderControllerBuilder.create(self).range(0, WEIGHT_STEPS.length - 1).step(1)
 						.formatValue(value -> weightLabel(biome, WEIGHT_STEPS[value])))
@@ -270,7 +268,7 @@ final class BiomeOptions {
 			Option<BiomeTier> tier = tierOptions.get(biome);
 			Option<Integer> weight = weightOptions.get(biome);
 			rules.put(biome, new BiomeRule(enabled.pendingValue(), tier != null ? tier.pendingValue() : rule.tier(),
-					weight != null && weight.pendingValue() != weightStep(rule.weight()) ? WEIGHT_STEPS[weight.pendingValue()] : rule.weight()));
+					weight != null ? weightAt(weight.pendingValue(), rule.weight()) : rule.weight()));
 		});
 		return rules;
 	}
@@ -339,7 +337,7 @@ final class BiomeOptions {
 		}
 		lines.add(Component.literal(biome).withColor(MUTED));
 		List<Climate.ParameterPoint> points = catalog.climates().getOrDefault(biome, List.of());
-		CLIMATE_ORDER.forEach(name -> lines.add(Component.literal(name + ": " + ranges(points.stream().map(CLIMATE_PARAMETERS.get(name)).toList()))));
+		CLIMATE_AXES.forEach(axis -> lines.add(Component.literal(axis.name() + ": " + ranges(points.stream().map(axis.parameter()).toList()))));
 		return OptionDescription.createBuilder().text(lines).build();
 	}
 
@@ -365,11 +363,20 @@ final class BiomeOptions {
 		return String.format(Locale.ROOT, "%.2f", value);
 	}
 
+	/** The weight at a slider step; a weight between the steps stays as it is until the slider moves. */
+	private static int weightAt(int step, int weight) {
+		return weightStep(weight) == step ? weight : WEIGHT_STEPS[step];
+	}
+
+	/** The step a weight lies on, or the next one above it. */
 	private static int weightStep(int weight) {
 		return IntStream.range(0, WEIGHT_STEPS.length).filter(i -> WEIGHT_STEPS[i] >= weight).findFirst().orElse(WEIGHT_STEPS.length - 1);
 	}
 
 	private static String modName(String namespace) {
 		return Platform.INSTANCE.namespaceName(namespace);
+	}
+
+	private record ClimateAxis(String name, Function<Climate.ParameterPoint, Climate.Parameter> parameter) {
 	}
 }

@@ -2,15 +2,14 @@ package de.madbyte.finisterra.client.screen;
 
 import de.madbyte.finisterra.config.SettingsCodecs;
 
+import dev.isxander.yacl3.api.Binding;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
-import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,18 +32,17 @@ final class ScreenOptions {
 		*///?}
 	}
 
-	static <T> Option<T> option(String setting, T fallback, Supplier<T> getter, Consumer<T> setter,
-			Function<Option<T>, ControllerBuilder<T>> controller) {
+	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
 				.description(OptionDescription.of(Component.translatable(KEY + setting + ".description")))
-				.binding(fallback, getter, setter)
+				.binding(binding)
 				.controller(controller)
 				.build();
 	}
 
-	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, T fallback, Supplier<T> getter, Consumer<T> setter) {
-		return option(setting, fallback, getter, setter, option -> EnumControllerBuilder.create(option).enumClass(type)
+	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding) {
+		return option(setting, binding, option -> EnumControllerBuilder.create(option).enumClass(type)
 				.formatValue(value -> valueText(setting, value)));
 	}
 
