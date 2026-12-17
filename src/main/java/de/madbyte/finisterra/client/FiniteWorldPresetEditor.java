@@ -1,5 +1,6 @@
 package de.madbyte.finisterra.client;
 
+import de.madbyte.finisterra.client.screen.IslandPreview;
 import de.madbyte.finisterra.client.screen.ProfileChoice;
 import de.madbyte.finisterra.client.screen.SettingsScreen;
 import de.madbyte.finisterra.config.BiomeCatalog;
@@ -50,6 +51,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 				.orElse(FiniteWorldSettings.DEFAULT);
 		InstalledBiomes installed = Profiles.installed(registries, catalog.biomes(), catalog.modClimates());
 		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(registries), entry -> entry.profile().apply(start, installed, entry.id()));
-		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, onSave);
+		IslandPreview.Seed seed = new IslandPreview.Seed(parent.getUiState()::getSeed, parent.getUiState()::setSeed);
+		return SettingsScreen.create(parent, source.settings(), catalog, guaranteedStructures, profiles, seed, onSave);
 	}
 }

@@ -6,6 +6,7 @@ import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 
 //? if >=26.1 {
@@ -41,6 +42,11 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 
 	public ClimateFunction(DensityFunction input, ClimateParameter parameter, LayoutProvider layouts, VanillaTerrain terrain) {
 		this(input, parameter, ClimateTransform.Role.PROFILE, layouts, terrain);
+	}
+
+	/** The coast seed of a world, as its terrain derives it from the world seed, for a preview before the world exists. */
+	public static long coastSeed(long worldSeed) {
+		return WorldgenRandom.Algorithm.XOROSHIRO.newInstance(worldSeed).forkPositional().fromHashOf(COAST_RANDOM).nextLong();
 	}
 
 	//? if >=26.1 {

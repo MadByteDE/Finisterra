@@ -8,6 +8,7 @@ import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.gui.controllers.LabelController;
+import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import java.util.function.Function;
 
@@ -15,6 +16,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+
+import org.jspecify.annotations.Nullable;
 
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
 final class ScreenOptions {
@@ -33,12 +36,26 @@ final class ScreenOptions {
 	}
 
 	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
+		return option(setting, binding, controller, null);
+	}
+
+	/** @param image shown above the description, or null */
+	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller,
+			@Nullable ImageRenderer image) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
-				.description(OptionDescription.of(Component.translatable(KEY + setting + ".description")))
+				.description(description(Component.translatable(KEY + setting + ".description"), image))
 				.binding(binding)
 				.controller(controller)
 				.build();
+	}
+
+	static OptionDescription description(Component text, @Nullable ImageRenderer image) {
+		OptionDescription.Builder description = OptionDescription.createBuilder().text(text);
+		if (image != null) {
+			description.customImage(image);
+		}
+		return description.build();
 	}
 
 	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding) {

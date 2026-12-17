@@ -15,6 +15,7 @@ import de.madbyte.finisterra.config.RockFrequency;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.config.ServerConfig;
 
+import dev.isxander.yacl3.api.Binding;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
@@ -61,6 +62,7 @@ public final class SettingsScreen {
 	private final List<String> guaranteedStructures;
 	private final BiomeOptions biomes;
 	private final ProfileOption profile;
+	private final IslandPreview preview;
 	private final FiniteWorldSettings start;
 	/** Options that hold no setting: the profile, the name of a profile to save and the save switches. */
 	private final Set<Option<?>> notSettings = new HashSet<>();
@@ -69,19 +71,22 @@ public final class SettingsScreen {
 	private @Nullable Option<Integer> islandSize;
 	private @Nullable Option<Integer> cellSize;
 
-	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, ProfileChoice profiles) {
+	private SettingsScreen(FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures, ProfileChoice profiles,
+			IslandPreview.Seed seed) {
 		this.drafts = new Drafts(new SettingsDraft(settings, catalog.biomes(), guaranteedStructures),
 				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks);
 		this.start = profiles.start();
+		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed);
 		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions,
-				biomes.overview());
+				biomes.overview(), preview);
 	}
 
+	/** @param seed the seed of the world being created, which the island preview shows */
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,
-			ProfileChoice profiles, Consumer<FiniteWorldSettings> onSave) {
-		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles);
+			ProfileChoice profiles, IslandPreview.Seed seed, Consumer<FiniteWorldSettings> onSave) {
+		SettingsScreen screen = new SettingsScreen(settings, catalog, guaranteedStructures, profiles, seed);
 		YetAnotherConfigLib config = YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.category(screen.worldCategory())
@@ -94,6 +99,11 @@ public final class SettingsScreen {
 		screen.config = config;
 		screen.biomes.ready();
 		screen.profile.watch(screen.editableOptions().toList(), () -> screen.pendingDraft().toSettings());
+		screen.editableOptions().forEach(option -> option.addEventListener((self, event) -> {
+			if (event == OptionEventListener.Event.STATE_CHANGE) {
+				screen.preview.changed();
+			}
+		}));
 		return config.generateScreen(parent);
 	}
 
@@ -120,25 +130,32 @@ public final class SettingsScreen {
 	}
 
 	private OptionGroup islandGroup() {
-		islandSize = option("size", drafts.bind(draft -> draft.islandChunks, (draft, value) -> draft.islandChunks = value),
+		islandSize = islandOption("size", drafts.bind(draft -> draft.islandChunks, (draft, value) -> draft.islandChunks = value),
 				slider(FiniteWorldSettings.MIN_ISLAND_CHUNKS, FiniteWorldSettings.MAX_ISLAND_CHUNKS, ISLAND_SIZE_STEP,
 						value -> Component.translatable(KEY + "chunks_and_blocks", value, value * 16)));
 		cellSize = option("biome_cell_size",
 				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
 				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
-		Option<Integer> margin = option("ocean_margin", drafts.bind(draft -> draft.oceanMarginChunks, (draft, value) -> draft.oceanMarginChunks = value),
+		Option<Integer> margin = islandOption("ocean_margin", drafts.bind(draft -> draft.oceanMarginChunks, (draft, value) -> draft.oceanMarginChunks = value),
 				slider(FiniteWorldSettings.MIN_OCEAN_MARGIN_CHUNKS, FiniteWorldSettings.MAX_OCEAN_MARGIN_CHUNKS, 1,
 						value -> Component.translatable(KEY + "chunks", value)));
-		Option<Integer> roundness = option("island_roundness", drafts.bind(draft -> draft.islandRoundness, (draft, value) -> draft.islandRoundness = value),
+		Option<Integer> roundness = islandOption("island_roundness",
+				drafts.bind(draft -> draft.islandRoundness, (draft, value) -> draft.islandRoundness = value),
 				slider(0, FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, PERCENT_STEP, value -> Component.translatable(KEY + "percent", value)));
-		Option<Integer> deformation = option("outline_deformation",
+		Option<Integer> deformation = islandOption("outline_deformation",
 				drafts.bind(draft -> draft.outlineDeformation, (draft, value) -> draft.outlineDeformation = value),
 				slider(0, FiniteWorldSettings.MAX_OUTLINE_DEFORMATION, PERCENT_STEP,
 						value -> Component.translatable(KEY + "percent", FiniteWorldSettings.deformationPercent(value))));
-		Option<Integer> ruggedness = option("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
+		Option<Integer> ruggedness = islandOption("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
 		return OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.island"))
+				.option(ButtonOption.createBuilder()
+						.name(Component.translatable(KEY + "preview.reroll"))
+						.text(Component.empty())
+						.description(ScreenOptions.description(Component.translatable(KEY + "preview.reroll.description"), preview))
+						.action((screen, button) -> preview.reroll())
+						.build())
 				.option(islandSize)
 				.option(margin)
 				.option(roundness)
@@ -154,6 +171,11 @@ public final class SettingsScreen {
 				.option(steps("mountains", Mountains.values(), draft -> draft.mountains, (draft, value) -> draft.mountains = value))
 				.option(steps("rock_formations", RockFrequency.values(), draft -> draft.rockFormations, (draft, value) -> draft.rockFormations = value))
 				.build();
+	}
+
+	/** An option that shapes the island, with the preview above its description. */
+	private <T> Option<T> islandOption(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
+		return option(setting, binding, controller, preview);
 	}
 
 	private Component cellSizeText(int value) {

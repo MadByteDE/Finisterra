@@ -80,6 +80,8 @@
 	"finisterra.screen.outline_deformation.description": "How much the outline bulges and dents: 0 % keeps the basic shape, higher values give a more irregular coast.",
 	"finisterra.screen.headland_reach": "Coast ruggedness",
 	"finisterra.screen.headland_reach.description": "How deep bays cut in and how far headlands reach out between them: lower values give a calmer coast, higher ones a more jagged one.",
+	"finisterra.screen.preview.reroll": "New island",
+	"finisterra.screen.preview.reroll.description": "Draws a new world seed, and with it a new island. The picture shows the whole world from seam to seam, north at the top: land in green, the coast's shallows in light blue, the sea floor in blue, the open ocean in dark blue, mushroom islets in purple.",
 	"finisterra.screen.biome_cell_size": "Biome size",
 	"finisterra.screen.biome_cell_size.description": "Every cell gets one biome. Smaller cells mean more, but smaller biomes. Automatic (far left) depends on the island size.",
 	"finisterra.screen.biome_cell_size.automatic": "Automatic (%s chunks)",

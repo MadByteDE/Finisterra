@@ -4,7 +4,7 @@ What to check when a new Minecraft version comes in. Most API changes break the 
 
 ## Support window
 
-The previous version stays a full target in the source tree (all features, built and tested with the others) until the new one is released and the most important mods have followed, about two to three weeks after the release; then it is dropped from the tree and keeps only its release branch for hotfixes. Releases of the new version wait for both loaders. The legacy version (now 1.21.1) is not affected.
+The previous version stays a full target in the source tree (all features, built and tested with the others) until the new one is released and the most important mods have followed, about two to three weeks after the release; then it is dropped from the tree and keeps only its release branch for hotfixes. Releases of the new version wait for both loaders. The legacy version (now 1.21.1) is not affected: it stays supported until a newer version becomes the legacy version; older legacy versions then get only hotfixes.
 
 ## Steps
 

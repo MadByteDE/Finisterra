@@ -80,6 +80,8 @@
 	"finisterra.screen.outline_deformation.description": "Wie stark sich der Umriss aus- und einbuchtet: 0 % behält die Grundform, höhere Werte geben eine unregelmäßigere Küste.",
 	"finisterra.screen.headland_reach": "Zerklüftung der Küste",
 	"finisterra.screen.headland_reach.description": "Wie tief Buchten einschneiden und wie weit Landzungen dazwischen hinausreichen: niedrige Werte geben eine ruhigere Küste, hohe eine zerklüftetere.",
+	"finisterra.screen.preview.reroll": "Neue Insel",
+	"finisterra.screen.preview.reroll.description": "Würfelt einen neuen Welt-Seed und damit eine neue Insel. Das Bild zeigt die ganze Welt von Naht zu Naht, Norden oben: Land grün, flaches Wasser an der Küste hellblau, Meeresboden blau, offener Ozean dunkelblau, Pilz-Inselchen lila.",
 	"finisterra.screen.biome_cell_size": "Biomgröße",
 	"finisterra.screen.biome_cell_size.description": "Jede Zelle bekommt ein Biom. Kleinere Zellen ergeben mehr, aber kleinere Biome. Automatisch (ganz links) richtet sich nach der Inselgröße.",
 	"finisterra.screen.biome_cell_size.automatic": "Automatisch (%s Chunks)",
