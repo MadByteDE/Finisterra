@@ -193,6 +193,10 @@ public final class IslandPreview {
 		}
 		surface = request;
 		compute(() -> {
+			// Skipped if a newer request came while this one waited for a thread.
+			if (request != surface) {
+				return null;
+			}
 			Outline shape = Outline.of(request.settings(), request.seed());
 			double blocks = 2.0 * shape.geometry().halfSize() / PIXELS;
 			int[] colors = SurfaceColors.of(world.sample(request.settings(), request.seed(), PIXELS), shape.colors(), PIXELS, blocks);
@@ -201,11 +205,11 @@ public final class IslandPreview {
 	}
 
 	/** Computes a picture in the background and shows it, if it is still wanted. */
-	private void compute(Supplier<Picture> picture) {
+	private void compute(Supplier<@Nullable Picture> picture) {
 		CompletableFuture.supplyAsync(picture, Util.backgroundExecutor()).whenComplete((result, error) -> {
 			if (error != null) {
 				Finisterra.LOGGER.warn("The island preview could not be computed", error);
-			} else {
+			} else if (result != null) {
 				show(result);
 			}
 		});
