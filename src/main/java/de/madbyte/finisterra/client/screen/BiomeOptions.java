@@ -75,8 +75,6 @@ final class BiomeOptions {
 	private final Map<String, Label> summaries = new HashMap<>();
 	/** The summary as the last line of a group's description, which the description box reads anew while it shows. */
 	private final Map<String, MutableComponent> groupDescriptions = new HashMap<>();
-	/** The summaries of all groups, the mod's name above each, for the profile's description. */
-	private final MutableComponent overview = Component.empty();
 	private boolean ready;
 	/** Weights of the biomes with cells, the enabled ones and all, from the values set so far. */
 	private int enabledWeight;
@@ -94,10 +92,6 @@ final class BiomeOptions {
 		this.islandChunks = islandChunks;
 		this.cellChunks = cellChunks;
 		this.preview = preview;
-	}
-
-	Component overview() {
-		return overview;
 	}
 
 	/** Once all options exist. */
@@ -300,9 +294,6 @@ final class BiomeOptions {
 			description.getSiblings().clear();
 			description.append(text);
 		});
-		overview.getSiblings().clear();
-		table.groups().keySet().forEach(namespace -> overview.append(overview.getSiblings().isEmpty() ? "" : "\n\n")
-				.append(Component.literal(modName(namespace) + ":\n")).append(groupDescriptions.get(namespace).copy()));
 	}
 
 	/**

@@ -77,8 +77,7 @@ public final class SettingsScreen {
 		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed, world);
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks, preview);
 		this.start = profiles.start();
-		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions,
-				biomes.overview(), preview);
+		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions, preview);
 	}
 
 	/**

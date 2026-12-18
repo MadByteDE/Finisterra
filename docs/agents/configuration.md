@@ -50,7 +50,7 @@ All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finiste
   - `enable_biomes`, `disable_biomes`: ids or biome tags (`#…`); disable wins. `InstalledBiomes.resolve` logs an entry that matches nothing if biomes of its namespace exist (likely a typo); entries of mods not installed stay quiet.
   - `settings`: fields of `settings.json`; biome rules merge field by field, `worldgen_version` is ignored.
 - `Profile.apply` starts from the starting values (`settings.json` or defaults), not from the screen, so switching profiles leaves nothing behind.
-- Screen: a cycling list of the profiles at the top of the world tab; "custom settings" is shown but not in the list. Its description ends with the summaries of the biome groups (`BiomeOptions.overview`). Picking a profile sets every option through `SettingsScreen.setOptions`. After each change by hand it shows the profile the pending values equal, otherwise "custom settings"; so undoing a change also clears YACL's unsaved state.
+- Screen: a cycling list of the profiles at the top of the world tab; "custom settings" is shown but not in the list. Picking a profile sets every option through `SettingsScreen.setOptions`. After each change by hand it shows the profile the pending values equal, otherwise "custom settings"; so undoing a change also clears YACL's unsaved state.
 
 ## Commands (`command`)
 

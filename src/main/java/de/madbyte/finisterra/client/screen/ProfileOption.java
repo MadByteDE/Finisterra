@@ -32,8 +32,6 @@ final class ProfileOption {
 	private final List<Profiles.Entry> entries;
 	private final Function<Profiles.Entry, FiniteWorldSettings> apply;
 	private final Consumer<FiniteWorldSettings> setOptions;
-	/** Enabled biomes per mod as set so far. */
-	private final Component biomeOverview;
 	/** The island preview, above the description. */
 	private final IslandPreview preview;
 	/** The last line of the description: what the chosen profile does. */
@@ -49,11 +47,10 @@ final class ProfileOption {
 	 * @param setOptions sets every other option to these settings
 	 */
 	ProfileOption(List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> apply, Consumer<FiniteWorldSettings> setOptions,
-			Component biomeOverview, IslandPreview preview) {
+			IslandPreview preview) {
 		this.entries = new ArrayList<>(entries);
 		this.apply = apply;
 		this.setOptions = setOptions;
-		this.biomeOverview = biomeOverview;
 		this.preview = preview;
 	}
 
@@ -62,8 +59,7 @@ final class ProfileOption {
 		describe(value);
 		option = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "profile"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription,
-						Component.empty(), biomeOverview))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription))
 				.binding(value, () -> value, chosen -> value = chosen)
 				.customController(ProfileCycling::new)
 				.addListener((self, event) -> {
