@@ -11,11 +11,12 @@ var commit = git("git", "rev-parse", "--short", "HEAD").takeIf { it.matches(Rege
 if (commit.isNotEmpty() && git("git", "status", "--porcelain").isNotEmpty()) {
 	commit += "-dirty"
 }
-// Only a clean build on the release tag carries the version number; every other build is a snapshot, also in game, so
-// that test jars between releases are never taken for a release. Its commit id tells which release it follows.
+// Only a clean build on the release tag carries the plain version number; every other build is a snapshot of the release
+// it follows, also in game, so that test jars between releases are never taken for a release. NeoForge needs a version
+// that starts with a digit.
 val release = git("git", "tag", "--points-at", "HEAD").lines().contains("v${project.version}") && !commit.endsWith("-dirty")
 if (commit.isNotEmpty() && !release) {
-	version = "snapshot-$commit"
+	version = "${project.version}-snapshot-$commit"
 }
 
 repositories {
