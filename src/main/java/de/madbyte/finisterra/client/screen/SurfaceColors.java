@@ -10,9 +10,11 @@ import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 
 /** The island preview's colours: one per kind of surface biome, shaded by the slope towards the light in the north-west. */
 final class SurfaceColors {
@@ -29,11 +31,11 @@ final class SurfaceColors {
 			new Kind(common("is_mushroom"), 0xFF9A72AE),
 			new Kind(common("is_swamp"), 0xFF52683A),
 			new Kind(BiomeTags.IS_SAVANNA, 0xFFA8A454),
-			new Kind(common("primary_wood_type/cherry"), 0xFFE6A3C2),
+			new Kind(common("primary_wood_type/cherry"), Biomes.CHERRY_GROVE, 0xFFE6A3C2),
 			new Kind(BiomeTags.IS_MOUNTAIN, 0xFF9A9C94),
 			new Kind(common("is_windswept"), 0xFF7E8F6E),
 			new Kind(BiomeTags.IS_TAIGA, 0xFF3D6B4E),
-			new Kind(common("is_dark_forest"), 0xFF2C5A26),
+			new Kind(common("is_dark_forest"), Biomes.DARK_FOREST, 0xFF2C5A26),
 			new Kind(common("is_birch_forest"), 0xFF7FA84E),
 			new Kind(common("is_flower_forest"), 0xFF5A9640),
 			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34),
@@ -46,7 +48,15 @@ final class SurfaceColors {
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
 	private static final double[] RISE_STEPS = {-0.4, -0.15, 0.15};
 
-	private record Kind(TagKey<Biome> tag, int color) {
+	/** @param vanilla a vanilla biome of the kind, for Minecraft versions whose loaders lack the tag (1.21.1), or null */
+	private record Kind(TagKey<Biome> tag, ResourceKey<Biome> vanilla, int color) {
+		Kind(TagKey<Biome> tag, int color) {
+			this(tag, null, color);
+		}
+
+		boolean matches(Holder<Biome> biome) {
+			return biome.is(tag) || vanilla != null && biome.is(vanilla);
+		}
 	}
 
 	private SurfaceColors() {
@@ -88,7 +98,7 @@ final class SurfaceColors {
 	}
 
 	private static int kindColor(Holder<Biome> biome) {
-		return KINDS.stream().filter(kind -> biome.is(kind.tag())).findFirst().map(Kind::color).orElse(OTHER_LAND);
+		return KINDS.stream().filter(kind -> kind.matches(biome)).findFirst().map(Kind::color).orElse(OTHER_LAND);
 	}
 
 	/** How much higher the ground is than at the pixel towards the light; ground that rises towards the south-east faces it. */
