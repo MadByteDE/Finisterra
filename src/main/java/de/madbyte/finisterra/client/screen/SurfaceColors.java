@@ -3,7 +3,9 @@ package de.madbyte.finisterra.client.screen;
 import de.madbyte.finisterra.worldgen.PreviewWorld;
 import de.madbyte.finisterra.worldgen.island.IslandPicture;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -19,16 +21,23 @@ final class SurfaceColors {
 			new Kind(BiomeTags.IS_RIVER, IslandPicture.SHALLOWS),
 			new Kind(BiomeTags.IS_BEACH, 0xFFE3D8A8),
 			new Kind(common("is_stony_shores"), 0xFF8E8E8A),
+			new Kind(common("is_icy"), 0xFFCDE6F2),
 			new Kind(common("is_snowy"), 0xFFEDF1F4),
 			new Kind(BiomeTags.IS_BADLANDS, 0xFFC0683A),
 			new Kind(common("is_desert"), 0xFFDDC274),
+			new Kind(BiomeTags.IS_JUNGLE, 0xFF2E8A21),
 			new Kind(common("is_mushroom"), 0xFF9A72AE),
 			new Kind(common("is_swamp"), 0xFF52683A),
-			new Kind(BiomeTags.IS_JUNGLE, 0xFF2E8A21),
 			new Kind(BiomeTags.IS_SAVANNA, 0xFFA8A454),
+			new Kind(common("primary_wood_type/cherry"), 0xFFE6A3C2),
 			new Kind(BiomeTags.IS_MOUNTAIN, 0xFF9A9C94),
+			new Kind(common("is_windswept"), 0xFF7E8F6E),
 			new Kind(BiomeTags.IS_TAIGA, 0xFF3D6B4E),
-			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34));
+			new Kind(common("is_dark_forest"), 0xFF2C5A26),
+			new Kind(common("is_birch_forest"), 0xFF7FA84E),
+			new Kind(common("is_flower_forest"), 0xFF5A9640),
+			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34),
+			new Kind(common("is_plains"), 0xFF8FBF5A));
 	private static final int OTHER_LAND = 0xFF7DAE52;
 	/** Few steps of brightness, so that a row keeps long runs of one colour to draw as one rectangle. */
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
@@ -46,6 +55,7 @@ final class SurfaceColors {
 	 */
 	static int[] of(PreviewWorld.Surface surface, int[] outline, int pixels, double blocks) {
 		int[] colors = new int[outline.length];
+		Map<Holder<Biome>, Integer> kindColors = new HashMap<>();
 		for (int pixel = 0; pixel < colors.length; pixel++) {
 			// The ocean biomes begin some way off the shore; the band before them lies under water with the biomes of the land.
 			if (outline[pixel] != IslandPicture.LAND) {
@@ -57,10 +67,14 @@ final class SurfaceColors {
 				colors[pixel] = IslandPicture.SHALLOWS;
 				continue;
 			}
-			int color = KINDS.stream().filter(kind -> biome.is(kind.tag())).findFirst().map(Kind::color).orElse(OTHER_LAND);
+			int color = kindColors.computeIfAbsent(biome, SurfaceColors::kindColor);
 			colors[pixel] = color == IslandPicture.SHALLOWS ? color : shaded(color, rise(surface.heights(), pixel, pixels) / (blocks * Math.sqrt(2.0)));
 		}
 		return colors;
+	}
+
+	private static int kindColor(Holder<Biome> biome) {
+		return KINDS.stream().filter(kind -> biome.is(kind.tag())).findFirst().map(Kind::color).orElse(OTHER_LAND);
 	}
 
 	/** How much higher the ground is than at the pixel towards the light; ground that rises towards the south-east faces it. */
