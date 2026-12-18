@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import net.minecraft.client.Minecraft;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -153,11 +154,30 @@ public final class IslandPreview {
 		//?} else {
 		/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
 		*///?}
-			int size = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y)
+			int room = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y)
 					.map(pane -> pane.imageSize(text, renderWidth))
 					.orElse(DescriptionPane.minimum(renderWidth));
-			draw(graphics::fill, x + (renderWidth - size) / 2, y, size);
-			return size;
+			// Drawn in screen pixels, so that every pixel of the picture covers as many of them as the others.
+			int scale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+			int size = sharpSize(room * scale);
+			int left = x * scale + (renderWidth * scale - size) / 2;
+			//? if >=26.1 {
+			graphics.pose().pushMatrix();
+			graphics.pose().scale(1.0F / scale, 1.0F / scale);
+			draw(graphics::fill, left, y * scale, size);
+			graphics.pose().popMatrix();
+			//?} else {
+			/*graphics.pose().pushPose();
+			graphics.pose().scale(1.0F / scale, 1.0F / scale, 1.0F);
+			draw(graphics::fill, left, y * scale, size);
+			graphics.pose().popPose();
+			*///?}
+			return Math.ceilDiv(size, scale);
+		}
+
+		/** The largest whole multiple of the picture that fits; below one picture pixel per screen pixel, all the room. */
+		private static int sharpSize(int room) {
+			return room >= PIXELS ? room / PIXELS * PIXELS : room;
 		}
 
 		@Override
