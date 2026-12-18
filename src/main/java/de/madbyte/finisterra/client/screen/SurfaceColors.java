@@ -39,6 +39,9 @@ final class SurfaceColors {
 			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34),
 			new Kind(common("is_plains"), 0xFF8FBF5A));
 	private static final int OTHER_LAND = 0xFF7DAE52;
+	/** Vanilla's water colour of plain oceans; other oceans tint the sea by how their water differs from it. */
+	private static final int PLAIN_WATER = 0x3F76E4;
+	private static final float WATER_TINT = 0.5F;
 	/** Few steps of brightness, so that a row keeps long runs of one colour to draw as one rectangle. */
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
 	private static final double[] RISE_STEPS = {-0.4, -0.15, 0.15};
@@ -57,20 +60,31 @@ final class SurfaceColors {
 		int[] colors = new int[outline.length];
 		Map<Holder<Biome>, Integer> kindColors = new HashMap<>();
 		for (int pixel = 0; pixel < colors.length; pixel++) {
+			Holder<Biome> biome = surface.biomes().get(pixel);
 			// The ocean biomes begin some way off the shore; the band before them lies under water with the biomes of the land.
 			if (outline[pixel] != IslandPicture.LAND) {
-				colors[pixel] = outline[pixel];
+				colors[pixel] = biome.is(BiomeTags.IS_OCEAN) ? tinted(outline[pixel], biome.value().getWaterColor()) : outline[pixel];
 				continue;
 			}
-			Holder<Biome> biome = surface.biomes().get(pixel);
 			if (biome.is(BiomeTags.IS_OCEAN)) {
-				colors[pixel] = IslandPicture.SHALLOWS;
+				colors[pixel] = tinted(IslandPicture.SHALLOWS, biome.value().getWaterColor());
 				continue;
 			}
 			int color = kindColors.computeIfAbsent(biome, SurfaceColors::kindColor);
 			colors[pixel] = color == IslandPicture.SHALLOWS ? color : shaded(color, rise(surface.heights(), pixel, pixels) / (blocks * Math.sqrt(2.0)));
 		}
 		return colors;
+	}
+
+	/** The sea's colour, keeping its depth, shifted part of the way towards the ocean's water colour. */
+	private static int tinted(int color, int water) {
+		int tinted = 0xFF000000;
+		for (int shift = 16; shift >= 0; shift -= 8) {
+			float ratio = (float) ((water >> shift) & 0xFF) / ((PLAIN_WATER >> shift) & 0xFF);
+			int channel = Math.round(((color >> shift) & 0xFF) * (1.0F + WATER_TINT * (ratio - 1.0F)));
+			tinted |= Math.min(255, channel) << shift;
+		}
+		return tinted;
 	}
 
 	private static int kindColor(Holder<Biome> biome) {
