@@ -107,8 +107,10 @@ public final class IslandPreview {
 	/**
 	 * The preview above one description, as large as the room its text leaves: YACL scrolls an image that does not fit
 	 * together with its text out of sight.
+	 *
+	 * @param text the description as shown, the same component even when its lines change
 	 */
-	ImageRenderer fitting(Supplier<Component> text) {
+	ImageRenderer fitting(Component text) {
 		return new Fitted(text);
 	}
 
@@ -139,9 +141,9 @@ public final class IslandPreview {
 	}
 
 	private final class Fitted implements ImageRenderer {
-		private final Supplier<Component> text;
+		private final Component text;
 
-		Fitted(Supplier<Component> text) {
+		Fitted(Component text) {
 			this.text = text;
 		}
 
@@ -152,7 +154,7 @@ public final class IslandPreview {
 		/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
 		*///?}
 			int size = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y)
-					.map(pane -> pane.imageSize(text.get(), renderWidth))
+					.map(pane -> pane.imageSize(text, renderWidth))
 					.orElse(DescriptionPane.minimum(renderWidth));
 			draw(graphics::fill, x + (renderWidth - size) / 2, y, size);
 			return size;
@@ -168,38 +170,55 @@ public final class IslandPreview {
 		long quiet = Util.getMillis() - changedAt;
 		if (outlineDue && quiet >= OUTLINE_QUIET_MILLIS) {
 			outlineDue = false;
-			Outline request = Outline.of(pending.get(), seed.value());
-			if (!request.equals(outline)) {
-				outline = request;
-				CompletableFuture.supplyAsync(request::colors, Util.backgroundExecutor()).thenAccept(colors -> show(new Picture(request, null, colors)));
-			}
+			requestOutline();
 		}
 		if (surfaceDue && quiet >= SURFACE_QUIET_MILLIS) {
 			surfaceDue = false;
-			Surface request = new Surface(pending.get(), seed.value());
-			if (!request.equals(surface)) {
-				surface = request;
-				Outline shape = Outline.of(request.settings(), request.seed());
-				double blocks = 2.0 * shape.geometry().halfSize() / PIXELS;
-				CompletableFuture.supplyAsync(() -> SurfaceColors.of(world.sample(request.settings(), request.seed(), PIXELS), shape.colors(), PIXELS, blocks),
-						Util.backgroundExecutor()).whenComplete((colors, error) -> {
-							if (error != null) {
-								Finisterra.LOGGER.warn("The island preview could not show the biomes", error);
-							} else {
-								show(new Picture(shape, request, colors));
-							}
-						});
-			}
+			requestSurface();
 		}
+	}
+
+	private void requestOutline() {
+		Outline request = Outline.of(pending.get(), seed.value());
+		if (!request.equals(outline)) {
+			outline = request;
+			compute(() -> new Picture(request, null, request.colors()));
+		}
+	}
+
+	private void requestSurface() {
+		Surface request = new Surface(pending.get(), seed.value());
+		if (request.equals(surface)) {
+			return;
+		}
+		surface = request;
+		compute(() -> {
+			Outline shape = Outline.of(request.settings(), request.seed());
+			double blocks = 2.0 * shape.geometry().halfSize() / PIXELS;
+			int[] colors = SurfaceColors.of(world.sample(request.settings(), request.seed(), PIXELS), shape.colors(), PIXELS, blocks);
+			return new Picture(shape, request, colors);
+		});
+	}
+
+	/** Computes a picture in the background and shows it, if it is still wanted. */
+	private void compute(Supplier<Picture> picture) {
+		CompletableFuture.supplyAsync(picture, Util.backgroundExecutor()).whenComplete((result, error) -> {
+			if (error != null) {
+				Finisterra.LOGGER.warn("The island preview could not be computed", error);
+			} else {
+				show(result);
+			}
+		});
 	}
 
 	/** Shows a picture of the latest outline, unless the biomes of the same outline are shown or a newer picture is due. */
 	private synchronized void show(Picture picture) {
 		Picture current = shown;
-		boolean latest = picture.outline().equals(outline) && (picture.surface() == null
-				? current == null || !current.outline().equals(picture.outline()) || current.surface() == null
-				: picture.surface() == surface);
-		if (latest) {
+		boolean newerOutlineDue = !picture.outline().equals(outline);
+		boolean newerBiomesDue = picture.surface() != null && picture.surface() != surface;
+		boolean wouldHideBiomes = picture.surface() == null && current != null && current.surface() != null
+				&& current.outline().equals(picture.outline());
+		if (!newerOutlineDue && !newerBiomesDue && !wouldHideBiomes) {
 			shown = picture;
 		}
 	}

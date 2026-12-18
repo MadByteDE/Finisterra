@@ -85,15 +85,15 @@ final class BiomeOptions {
 	/**
 	 * @param islandChunks the island size set so far
 	 * @param cellChunks   the cell size set so far, automatic resolved
+	 * @param preview      the island preview, above every description
 	 */
-	/** @param preview the island preview, above every description */
 	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, IslandPreview preview) {
 		this.drafts = drafts;
-		this.preview = preview;
 		this.catalog = catalog;
 		this.table = new BiomeTableModel(catalog, biome -> biomeName(biome).getString(), BiomeOptions::modName);
 		this.islandChunks = islandChunks;
 		this.cellChunks = cellChunks;
+		this.preview = preview;
 	}
 
 	Component overview() {
@@ -117,8 +117,8 @@ final class BiomeOptions {
 			group.option(summary.option()).option(groupToggle(namespace));
 			kinds.forEach((kind, biomes) -> {
 				String kindKey = KEY + "kind." + SettingsCodecs.serializedName(kind);
-				Label kindLabel = Label.of(Component.translatable(kindKey), ScreenOptions.description(preview, Component.translatable(kindKey + ".description")));
-				group.option(kindLabel.option());
+				Component kindText = Component.translatable(kindKey + ".description");
+				group.option(Label.of(Component.translatable(kindKey), ScreenOptions.description(preview, kindText)).option());
 				biomes.forEach(biome -> group.option(enabledOption(biome)));
 			});
 			category.group(group.build());

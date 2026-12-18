@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
 final class ScreenOptions {
@@ -32,26 +33,31 @@ final class ScreenOptions {
 		*///?}
 	}
 
-	/** @param image shown above the description */
-	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, IslandPreview image) {
+	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, IslandPreview preview) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
-				.description(description(image, Component.translatable(KEY + setting + ".description")))
+				.description(description(preview, Component.translatable(KEY + setting + ".description")))
 				.binding(binding)
 				.controller(controller)
 				.build();
 	}
 
-	/** Text lines below the island preview, which shrinks to leave them room. */
+	/** Text lines below the island preview, which shrinks to leave them room; the lines may still change. */
 	static OptionDescription description(IslandPreview preview, Component... lines) {
-		OptionDescription[] built = new OptionDescription[1];
-		built[0] = OptionDescription.createBuilder().text(lines).customImage(preview.fitting(() -> built[0].text())).build();
-		return built[0];
+		// Joined as YACL joins them, so the preview measures the text that is shown.
+		MutableComponent text = Component.empty();
+		for (int line = 0; line < lines.length; line++) {
+			text.append(lines[line]);
+			if (line < lines.length - 1) {
+				text.append("\n");
+			}
+		}
+		return OptionDescription.createBuilder().text(text).customImage(preview.fitting(text)).build();
 	}
 
-	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, IslandPreview image) {
+	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, IslandPreview preview) {
 		return option(setting, binding, option -> EnumControllerBuilder.create(option).enumClass(type)
-				.formatValue(value -> valueText(setting, value)), image);
+				.formatValue(value -> valueText(setting, value)), preview);
 	}
 
 	/** A value's own text if it has one, otherwise the shared text of its level ({@code level.<name>}, e.g. more, far more). */

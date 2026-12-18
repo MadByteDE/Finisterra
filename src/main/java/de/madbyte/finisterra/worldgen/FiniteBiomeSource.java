@@ -487,7 +487,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	//?} else {
 	/*@Override
 	public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
-		return biomeAt(layouts.current().orElse(null), quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
+		return biomeAt(quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
 	}
 	*///?}
 
