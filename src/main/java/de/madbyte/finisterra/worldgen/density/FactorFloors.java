@@ -19,6 +19,8 @@ public final class FactorFloors {
 	private static final float PEAK_FULL_FROM = 0.05F;
 	private static final float PEAK_FULL_TO = 0.55F;
 	private static final float PEAK_NONE_ABOVE = 0.6F;
+	/** The peak floor inside a windswept cell, about 1.5 times vanilla's 1.37: two thirds of vanilla's ruggedness. */
+	private static final float WINDSWEPT_MIN_FACTOR = 2.0F;
 	private static final float SEA_MIN_FACTOR = 8.0F;
 	/** Seawards of the shore's shallows, faded out before the mushroom islets' climb from -1.02 to -1.1. */
 	private static final float SEA_NONE_ABOVE = -0.17F;
@@ -36,8 +38,19 @@ public final class FactorFloors {
 
 	/** Across the erosion band where vanilla drops the factor where peaks and valleys reach far, and steps cut hills off as walls. */
 	public static DensityFunction peaks(DensityFunction factor, DensityFunction erosion) {
+		return floor(factor, PEAK_MIN_FACTOR, peakShare(erosion));
+	}
+
+	/** As {@link #peaks(DensityFunction, DensityFunction)}, lowered inside windswept cells ({@code windswept} 0 to 1). */
+	public static DensityFunction peaks(DensityFunction factor, DensityFunction erosion, DensityFunction windswept) {
+		DensityFunction lowering = DensityFunctions.mul(DensityFunctions.constant(WINDSWEPT_MIN_FACTOR - PEAK_MIN_FACTOR), windswept);
+		DensityFunction minFactor = DensityFunctions.add(DensityFunctions.constant(PEAK_MIN_FACTOR), lowering);
+		return DensityFunctions.max(factor, DensityFunctions.mul(minFactor, peakShare(erosion)));
+	}
+
+	private static DensityFunction peakShare(DensityFunction erosion) {
 		DensityFunction share = DensityFunctions.min(ramp(erosion, PEAK_NONE_BELOW, PEAK_FULL_FROM), ramp(erosion, PEAK_NONE_ABOVE, PEAK_FULL_TO));
-		return floor(factor, PEAK_MIN_FACTOR, share.clamp(0.0F, 1.0F));
+		return share.clamp(0.0F, 1.0F);
 	}
 
 	/**

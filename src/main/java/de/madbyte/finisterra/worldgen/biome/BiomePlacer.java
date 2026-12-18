@@ -75,7 +75,7 @@ final class BiomePlacer {
 	private record Option<K>(K key, Fit fit) {
 	}
 
-	private record SurfaceKey(int cell, int candidate, TargetBox box) {
+	private record SurfaceKey(int cell, int candidate, TargetBox box, boolean windswept) {
 	}
 
 	private final List<Integer> cells;
@@ -281,7 +281,7 @@ final class BiomePlacer {
 		int own = tally.index(target.biome());
 		double lowestCost = options.stream().mapToDouble(option -> option.fit().cost()).min().orElseThrow();
 		return highest(options, option -> {
-			int[] surface = surfaceOf(option.key(), option.fit());
+			int[] surface = surfaceOf(option.key(), target, option.fit());
 			long ownSamples = IntStream.range(0, CANDIDATES).filter(sample -> surface[sample] == own).count();
 			return (double) ownSamples / CANDIDATES - FILL_COST_PENALTY * (option.fit().cost() - lowestCost);
 		});
@@ -343,7 +343,7 @@ final class BiomePlacer {
 		List<Option<BiomeTarget>> affordable = cheapestFirst.stream()
 				.takeWhile(option -> option.fit().cost() - lowestCost <= MAX_EXTRA_FILL_COST)
 				.toList();
-		return highest(affordable, option -> surfaceScore(surfaceOf(cell, option.fit()), desiredSamples)
+		return highest(affordable, option -> surfaceScore(surfaceOf(cell, option.key(), option.fit()), desiredSamples)
 				+ neighbourBonus(option.key(), cell, assigned, desiredSamples)
 				- FILL_COST_PENALTY * (option.fit().cost() - lowestCost));
 	}
@@ -392,7 +392,7 @@ final class BiomePlacer {
 		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), candidateOffsetX[cell][fit.candidate()],
 				candidateOffsetZ[cell][fit.candidate()], shift);
 		placedTargets.add(target);
-		for (int biome : surfaceOf(cell, fit)) {
+		for (int biome : surfaceOf(cell, target, fit)) {
 			tally.add(biome);
 		}
 	}
@@ -519,11 +519,12 @@ final class BiomePlacer {
 	 * The surface biome at every sample of the cell and of its shore, if the target were placed there: temperature and
 	 * humidity clamped into its box, the terrain shifted around its feature point as in the world.
 	 */
-	private int[] surfaceOf(int cell, Fit fit) {
-		return surfaces.computeIfAbsent(new SurfaceKey(cell, fit.candidate(), fit.box()), key -> computeSurface(cell, fit));
+	private int[] surfaceOf(int cell, BiomeTarget target, Fit fit) {
+		boolean windswept = WindsweptBiomes.IDS.contains(target.biome());
+		return surfaces.computeIfAbsent(new SurfaceKey(cell, fit.candidate(), fit.box(), windswept), key -> computeSurface(cell, fit, windswept));
 	}
 
-	private int[] computeSurface(int cell, Fit fit) {
+	private int[] computeSurface(int cell, Fit fit, boolean windswept) {
 		ClimateBox box = fit.box().climate();
 		int region = fit.box().region();
 		float[] feature = climate[cell][fit.candidate()];
@@ -543,7 +544,7 @@ final class BiomePlacer {
 			}
 			int w = ClimateParameter.WEIRDNESS.ordinal();
 			values[w] = ValleyNarrowing.narrow(values[w], stretch[cell][sample]);
-			biomes[sample] = tally.index(surfaceBiomes.biomeAt(region, values));
+			biomes[sample] = tally.index(surfaceBiome(region, values, windswept));
 		}
 		for (int sample = 0; sample < shore.size(); sample++) {
 			float[] shoreValues = shore.get(sample);
@@ -551,9 +552,13 @@ final class BiomePlacer {
 				int index = parameter.ordinal();
 				values[index] = parameter.shapesTerrain() ? shoreValues[index] : box.get(parameter).clamp(shoreValues[index]);
 			}
-			biomes[CANDIDATES + sample] = tally.index(surfaceBiomes.biomeAt(region, values));
+			biomes[CANDIDATES + sample] = tally.index(surfaceBiome(region, values, windswept));
 		}
 		return biomes;
+	}
+
+	private String surfaceBiome(int region, float[] values, boolean windsweptTarget) {
+		return windsweptTarget ? surfaceBiomes.biomeAt(region, values) : surfaceBiomes.biomeOutsideWindswept(region, values);
 	}
 
 	/** Surface samples per biome of the cells assigned so far. Targets are registered first, so their indices come first. */

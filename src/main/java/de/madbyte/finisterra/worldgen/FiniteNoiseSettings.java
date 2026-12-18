@@ -2,6 +2,7 @@ package de.madbyte.finisterra.worldgen;
 
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
+import de.madbyte.finisterra.worldgen.biome.WindsweptBiomes;
 import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.density.ClimateTransform.Role;
 import de.madbyte.finisterra.worldgen.density.CaveRoof;
@@ -64,6 +65,7 @@ public final class FiniteNoiseSettings {
 		RiseBlend blend = riseBlend(rise, rule, shore, inland);
 		boolean waterlineGap = worldgenVersion >= WaterlineGap.SINCE_WORLDGEN_VERSION;
 		boolean seaFloor = worldgenVersion >= FactorFloors.SEA_SINCE_WORLDGEN_VERSION;
+		DensityFunction windswept = worldgenVersion >= WindsweptBiomes.SINCE_WORLDGEN_VERSION ? climates.ofColumn(Role.WINDSWEPT) : null;
 		rule.replace(DensityKeys.OFFSET, original -> {
 			DensityFunction blended = blend.of(original, UnaryOperator.identity());
 			return waterlineGap ? WaterlineGap.apply(blended, rule.rewrite(router.erosion())) : blended;
@@ -72,7 +74,8 @@ public final class FiniteNoiseSettings {
 		DensityFunction shoreContinents = shore.rewrite(continents);
 		rule.replace(DensityKeys.FACTOR, original -> {
 			DensityFunction blended = blend.of(original, factor -> FactorFloors.coast(factor, shoreContinents));
-			DensityFunction withPeakFloor = FactorFloors.peaks(blended, rule.rewrite(router.erosion()));
+			DensityFunction erosion = rule.rewrite(router.erosion());
+			DensityFunction withPeakFloor = windswept == null ? FactorFloors.peaks(blended, erosion) : FactorFloors.peaks(blended, erosion, windswept);
 			DensityFunction withCoastFloor = FactorFloors.coast(withPeakFloor, rule.rewrite(continents));
 			return seaFloor ? FactorFloors.sea(withCoastFloor, rule.rewrite(continents)) : withCoastFloor;
 		});

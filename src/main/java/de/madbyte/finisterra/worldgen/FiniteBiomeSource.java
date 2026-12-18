@@ -17,12 +17,14 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.ModBiomeClimate;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
+import de.madbyte.finisterra.worldgen.biome.BiomeLookup;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
 import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.biome.TargetBox;
+import de.madbyte.finisterra.worldgen.biome.WindsweptBiomes;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
@@ -113,6 +115,14 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Supplier<InWorld> inWorld;
 	/** The world's lists for the biomes an island leaves out, by those biomes; one entry per world in practice. */
 	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersWithout = new ConcurrentHashMap<>();
+	/** As {@link #worldParametersWithout}, also without the windswept biomes, for outside their cells. */
+	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersOutsideWindswept = new ConcurrentHashMap<>();
+	/** Whether windswept biomes hand their climate to others outside their cells, see {@link WindsweptBiomes}. */
+	private final boolean windsweptInCellsOnly;
+	private final Set<ResourceKey<Biome>> windsweptKeys = WindsweptBiomes.IDS.stream()
+			.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
+			.collect(Collectors.toSet());
+	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> enabledOutsideWindswept;
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
@@ -127,10 +137,23 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.biomes = biomes;
 		this.regions = Suppliers.memoize(this::collectRegions);
 		this.inWorld = Suppliers.memoize(this::collectInWorld);
+		this.windsweptInCellsOnly = settings.worldgenVersion() >= WindsweptBiomes.SINCE_WORLDGEN_VERSION;
+		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? BiomeParameters.withoutDisabledBiomes(regions.get().island(),
+				FiniteBiomeSource::idOf, regions.get().settings().withBiomesDisabled(WindsweptBiomes.IDS), noSubstitutes()) : regions.get().enabled());
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES), settings.worldgenVersion());
-		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, this::biomeAt);
+		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, new BiomeLookup() {
+			@Override
+			public String biomeAt(int region, float[] climate, float depth) {
+				return FiniteBiomeSource.this.biomeAt(region, climate, depth);
+			}
+
+			@Override
+			public String biomeOutsideWindswept(int region, float[] climate) {
+				return idOf(find(enabledOutsideWindswept.get(), region, climate, 0.0F));
+			}
+		});
 	}
 
 	/** The biome source of the server's overworld, if it is a finite world. */
@@ -326,9 +349,21 @@ public final class FiniteBiomeSource extends BiomeSource {
 		if (layout == null || layout.statistics().leftOut().isEmpty()) {
 			return inWorld.get().worldParameters();
 		}
-		return worldParametersWithout.computeIfAbsent(layout.statistics().leftOut(), leftOut -> withHandover(BiomeParameters.withoutDisabledBiomes(
-				regions.get().island(), FiniteBiomeSource::idOf, regions.get().settings().withBiomesDisabled(leftOut), noSubstitutes()),
-				inWorld.get().handover()));
+		return worldParametersWithout.computeIfAbsent(layout.statistics().leftOut(), this::worldParametersWithout);
+	}
+
+	/** {@link #worldParameters} outside the cells of windswept targets. */
+	private List<Climate.ParameterList<Holder<Biome>>> worldParametersOutsideWindswept(BiomeLayout layout) {
+		return worldParametersOutsideWindswept.computeIfAbsent(layout.statistics().leftOut(), leftOut -> {
+			Set<String> without = new HashSet<>(leftOut);
+			without.addAll(WindsweptBiomes.IDS);
+			return worldParametersWithout(without);
+		});
+	}
+
+	private List<Climate.ParameterList<Holder<Biome>>> worldParametersWithout(Set<String> biomes) {
+		return withHandover(BiomeParameters.withoutDisabledBiomes(regions.get().island(), FiniteBiomeSource::idOf,
+				regions.get().settings().withBiomesDisabled(biomes), noSubstitutes()), inWorld.get().handover());
 	}
 
 	/** Read when the layout is created, when the biome tags are bound. */
@@ -505,11 +540,15 @@ public final class FiniteBiomeSource extends BiomeSource {
 			return find(worldParameters(null), TargetBox.VANILLA_REGION, point);
 		}
 		LookupClimate lookup = lookupClimate(layout, quartX, quartY, quartZ, point);
-		return find(worldParameters(layout), lookup.region(), lookup.climate(), lookup.depth());
+		Holder<Biome> biome = find(worldParameters(layout), lookup.region(), lookup.climate(), lookup.depth());
+		if (windsweptInCellsOnly && !lookup.windsweptCell() && windsweptKeys.stream().anyMatch(biome::is)) {
+			return find(worldParametersOutsideWindswept(layout), lookup.region(), lookup.climate(), lookup.depth());
+		}
+		return biome;
 	}
 
 	/** The climate and region a biome is chosen with, see {@link #biomeAt}. */
-	private record LookupClimate(int region, float[] climate, float depth) {
+	private record LookupClimate(int region, float[] climate, float depth, boolean windsweptCell) {
 	}
 
 	private static LookupClimate lookupClimate(BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
@@ -531,7 +570,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 			depth = spot.apply(climate, depth);
 			region = spot.box().region();
 		}
-		return new LookupClimate(region, climate, depth);
+		return new LookupClimate(region, climate, depth, layout.isWindsweptCell(cell));
 	}
 
 	private static float[] unquantized(Climate.TargetPoint point) {

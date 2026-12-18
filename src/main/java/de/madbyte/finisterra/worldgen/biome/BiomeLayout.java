@@ -54,9 +54,10 @@ public final class BiomeLayout {
 	 * @param valleyStretch        how much the weirdness is stretched away from 0, see {@link ValleyNarrowing}
 	 * @param coastPosition        {@link IslandShape#coastPosition(int, int)} of the block column, which terrain and biomes read
 	 *                             many times per column
+	 * @param windswept            how far inside a cell with a windswept target, 0 outside, see {@link WindsweptBiomes}
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,
-			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition) {
+			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition, double windswept) {
 	}
 
 	private static final int MIN_CELL_SIZE_BLOCKS = 64;
@@ -67,6 +68,8 @@ public final class BiomeLayout {
 	private static final double CORE_FADE_SHARE = 0.37;
 	/** Fade towards the border between two cells, so neighbouring cores never meet abruptly. */
 	private static final double CORE_BORDER_SHARE = 0.25;
+	/** Distance from the border of a windswept cell over which its rugged terrain fades in. */
+	private static final double WINDSWEPT_BORDER_SHARE = 0.25;
 	/** Terrain strength from which biomes are chosen with the full shift, see {@link #biomeShiftCorrection}. */
 	private static final double BIOME_SHIFT_STEP = 0.5;
 	/** The core radius varies around each feature point by up to this share, so core areas are not round. */
@@ -100,6 +103,7 @@ public final class BiomeLayout {
 	private final double halfSize;
 	private final double marginBlocks;
 	private final BiomeTarget[] targets;
+	private final boolean[] windsweptCells;
 	private final ClimateBox[] boxes;
 	private final int[] regions;
 	private final float[][] terrainShifts;
@@ -261,6 +265,7 @@ public final class BiomeLayout {
 		this.boxes = new ClimateBox[cellCount];
 		this.regions = new int[cellCount];
 		this.terrainShifts = new float[cellCount][];
+		this.windsweptCells = new boolean[cellCount];
 		for (int i = 0; i < islandCells.size(); i++) {
 			BiomePlacer.CellTarget target = assigned[i];
 			if (target != null) {
@@ -269,6 +274,7 @@ public final class BiomeLayout {
 				boxes[cell] = target.box().climate();
 				regions[cell] = target.box().region();
 				terrainShifts[cell] = target.terrainShift();
+				windsweptCells[cell] = WindsweptBiomes.IDS.contains(target.target().biome());
 			}
 		}
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, 0.0);
@@ -394,10 +400,13 @@ public final class BiomeLayout {
 		double coastPosition = shape.coastPosition(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
 		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
 		if (!at.inside()) {
-			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition);
+			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition, 0.0);
 		}
+		double windswept = windsweptCells[nearest.first()]
+				? smoothstep((nearest.secondDistance() - nearest.firstDistance()) / (WINDSWEPT_BORDER_SHARE * grid.cellSize()))
+				: 0.0;
 		return new CellLookup(nearest.first(), climateCell, terrainStrength(nearest), oceanShare, oceanU, oceanV, seamFactor(at),
-				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()), coastPosition);
+				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()), coastPosition, windswept);
 	}
 
 	private Position wrap(double x, double z) {
@@ -499,6 +508,11 @@ public final class BiomeLayout {
 		}
 		double stepped = strength >= BIOME_SHIFT_STEP ? 1.0 : 0.0;
 		return (float) ((stepped - strength) * terrainShifts[cell.terrainCell()][parameter.ordinal()]);
+	}
+
+	/** Whether the island cell whose climate applies has a windswept target. */
+	public boolean isWindsweptCell(CellLookup cell) {
+		return target(cell).filter(WindsweptBiomes.IDS::contains).isPresent();
 	}
 
 	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */

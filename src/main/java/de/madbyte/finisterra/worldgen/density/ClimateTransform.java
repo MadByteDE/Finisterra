@@ -18,7 +18,9 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 		/** The layout's climate without the coast. */
 		INLAND,
 		/** {@link IslandShape#riseWeight}, whatever the input. */
-		RISE
+		RISE,
+		/** {@link BiomeLayout.CellLookup#windswept}, whatever the input. */
+		WINDSWEPT
 	}
 
 	@Override
@@ -35,6 +37,10 @@ public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayou
 			case RISE -> {
 				float weight = (float) shape.riseWeight(cell.coastPosition());
 				yield value -> weight;
+			}
+			case WINDSWEPT -> {
+				float windswept = (float) cell.windswept();
+				yield value -> windswept;
 			}
 		};
 	}
