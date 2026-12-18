@@ -520,7 +520,7 @@ final class BiomePlacer {
 	 * humidity clamped into its box, the terrain shifted around its feature point as in the world.
 	 */
 	private int[] surfaceOf(int cell, BiomeTarget target, Fit fit) {
-		boolean windswept = WindsweptBiomes.IDS.contains(target.biome());
+		boolean windswept = target.windswept();
 		return surfaces.computeIfAbsent(new SurfaceKey(cell, fit.candidate(), fit.box(), windswept), key -> computeSurface(cell, fit, windswept));
 	}
 

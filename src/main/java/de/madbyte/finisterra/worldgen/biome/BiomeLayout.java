@@ -274,7 +274,7 @@ public final class BiomeLayout {
 				boxes[cell] = target.box().climate();
 				regions[cell] = target.box().region();
 				terrainShifts[cell] = target.terrainShift();
-				windsweptCells[cell] = WindsweptBiomes.IDS.contains(target.target().biome());
+				windsweptCells[cell] = target.target().windswept();
 			}
 		}
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, 0.0);
@@ -512,7 +512,7 @@ public final class BiomeLayout {
 
 	/** Whether the island cell whose climate applies has a windswept target. */
 	public boolean isWindsweptCell(CellLookup cell) {
-		return target(cell).filter(WindsweptBiomes.IDS::contains).isPresent();
+		return target(cell).isPresent() && targets[cell.climateCell()].windswept();
 	}
 
 	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */

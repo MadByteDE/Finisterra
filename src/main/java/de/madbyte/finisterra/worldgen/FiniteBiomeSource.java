@@ -87,6 +87,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 			MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("parameters").forGetter(source -> source.parameters),
 			// Fixed on creation, so that biome mods installed later leave the world as it is; missing means all loaded ones.
 			Codec.STRING.listOf().optionalFieldOf("biome_regions").forGetter(source -> Optional.of(source.biomeRegionIds())),
+			// Fixed on creation like the regions; missing means vanilla's for a saved world, see WindsweptBiomes.
+			Codec.STRING.listOf().optionalFieldOf("windswept_biomes").forGetter(source -> Optional.of(source.windsweptBiomes.get())),
 			RegistryOps.retrieveGetter(Registries.BIOME)
 	).apply(instance, instance.stable(FiniteBiomeSource::new)));
 
@@ -119,9 +121,9 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersOutsideWindswept = new ConcurrentHashMap<>();
 	/** Whether windswept biomes hand their climate to others outside their cells, see {@link WindsweptBiomes}. */
 	private final boolean windsweptInCellsOnly;
-	private final Set<ResourceKey<Biome>> windsweptKeys = WindsweptBiomes.IDS.stream()
-			.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
-			.collect(Collectors.toSet());
+	private final Optional<List<String>> storedWindswept;
+	private final Supplier<List<String>> windsweptBiomes;
+	private final Supplier<List<ResourceKey<Biome>>> windsweptKeys;
 	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> enabledOutsideWindswept;
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
@@ -130,7 +132,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private volatile Set<Structure> mansionStructures = Set.of();
 
 	public FiniteBiomeSource(FiniteWorldSettings settings, Holder<MultiNoiseBiomeSourceParameterList> parameters,
-			Optional<List<String>> storedRegions, HolderGetter<Biome> biomes) {
+			Optional<List<String>> storedRegions, Optional<List<String>> storedWindswept, HolderGetter<Biome> biomes) {
 		this.settings = settings;
 		this.parameters = parameters;
 		this.storedRegions = storedRegions.map(List::copyOf);
@@ -138,8 +140,16 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.regions = Suppliers.memoize(this::collectRegions);
 		this.inWorld = Suppliers.memoize(this::collectInWorld);
 		this.windsweptInCellsOnly = settings.worldgenVersion() >= WindsweptBiomes.SINCE_WORLDGEN_VERSION;
+		this.storedWindswept = storedWindswept.map(List::copyOf);
+		Optional<List<String>> savedWindswept = storedWindswept.or(() -> storedRegions.map(stored -> List.copyOf(WindsweptBiomes.VANILLA)));
+		this.windsweptBiomes = Suppliers.memoize(() -> savedWindswept.map(List::copyOf)
+				.orElseGet(() -> BiomeParameters.windsweptBiomes(regions.get().byRegion(), FiniteBiomeSource::idOf)));
+		this.windsweptKeys = Suppliers.memoize(() -> windsweptBiomes.get().stream()
+				.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
+				.toList());
 		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? BiomeParameters.withoutDisabledBiomes(regions.get().island(),
-				FiniteBiomeSource::idOf, regions.get().settings().withBiomesDisabled(WindsweptBiomes.IDS), noSubstitutes()) : regions.get().enabled());
+				FiniteBiomeSource::idOf, regions.get().settings().withBiomesDisabled(Set.copyOf(windsweptBiomes.get())), noSubstitutes())
+				: regions.get().enabled());
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES), settings.worldgenVersion());
@@ -173,7 +183,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** The same biomes with other settings, for a world about to be created. */
 	public FiniteBiomeSource withSettings(FiniteWorldSettings newSettings) {
-		return new FiniteBiomeSource(newSettings, parameters, storedRegions, biomes);
+		return new FiniteBiomeSource(newSettings, parameters, storedRegions, storedWindswept, biomes);
 	}
 
 	public LayoutProvider layouts() {
@@ -356,7 +366,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private List<Climate.ParameterList<Holder<Biome>>> worldParametersOutsideWindswept(BiomeLayout layout) {
 		return worldParametersOutsideWindswept.computeIfAbsent(layout.statistics().leftOut(), leftOut -> {
 			Set<String> without = new HashSet<>(leftOut);
-			without.addAll(WindsweptBiomes.IDS);
+			without.addAll(windsweptBiomes.get());
 			return worldParametersWithout(without);
 		});
 	}
@@ -370,7 +380,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private List<BiomeTarget> cellTargets() {
 		Set<String> without = withoutCells();
 		without.addAll(regions.get().added());
-		return BiomeParameters.cellTargets(regions.get().island(), FiniteBiomeSource::idOf, regions.get().settings(), without);
+		return BiomeParameters.cellTargets(regions.get().island(), FiniteBiomeSource::idOf, regions.get().settings(), without,
+				Set.copyOf(windsweptBiomes.get()));
 	}
 
 	private Set<String> linearBiomes() {
@@ -541,10 +552,19 @@ public final class FiniteBiomeSource extends BiomeSource {
 		}
 		LookupClimate lookup = lookupClimate(layout, quartX, quartY, quartZ, point);
 		Holder<Biome> biome = find(worldParameters(layout), lookup.region(), lookup.climate(), lookup.depth());
-		if (windsweptInCellsOnly && !lookup.windsweptCell() && windsweptKeys.stream().anyMatch(biome::is)) {
+		if (windsweptInCellsOnly && !lookup.windsweptCell() && isWindswept(biome)) {
 			return find(worldParametersOutsideWindswept(layout), lookup.region(), lookup.climate(), lookup.depth());
 		}
 		return biome;
+	}
+
+	private boolean isWindswept(Holder<Biome> biome) {
+		for (ResourceKey<Biome> key : windsweptKeys.get()) {
+			if (biome.is(key)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The climate and region a biome is chosen with, see {@link #biomeAt}. */

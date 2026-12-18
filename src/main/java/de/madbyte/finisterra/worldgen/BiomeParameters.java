@@ -113,7 +113,7 @@ final class BiomeParameters {
 	 * and sorted by terrain variety.
 	 */
 	static <T> List<BiomeTarget> cellTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
-			Set<String> withoutCells) {
+			Set<String> withoutCells, Set<String> windswept) {
 		List<Set<String>> mountainBiomes = regions.stream().map(parameters -> mountainBiomes(parameters, idOf)).toList();
 		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = byBiomeAndRegion(regions, idOf, (region, biome, point) -> {
 			boolean outsideItsMountains = mountainBiomes.get(region).contains(biome) && !isInMountains(boxOf(point));
@@ -125,7 +125,7 @@ final class BiomeParameters {
 			List<TargetBox> merged = targetBoxes(byRegion)
 					.sorted(Comparator.comparingDouble((TargetBox box) -> box.climate().terrainFreedom()).reversed())
 					.toList();
-			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier()));
+			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier(), windswept.contains(biome)));
 		});
 		targets.sort(Comparator.comparing(BiomeTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;
@@ -324,6 +324,14 @@ final class BiomeParameters {
 
 	private static boolean isInMountains(ClimateBox box) {
 		return box.erosion().max() <= MOUNTAIN_EROSION_MAX;
+	}
+
+	/** Biomes whose surface lies wholly in erosion band 5, where vanilla puts its windswept biomes; sorted, for storing. */
+	static <T> List<String> windsweptBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf) {
+		Map<String, Boolean> inBand = new TreeMap<>();
+		entries(regions).filter(entry -> isAtSurface(entry.getFirst()))
+				.forEach(entry -> inBand.merge(idOf.apply(entry.getSecond()), isShattered(boxOf(entry.getFirst())), Boolean::logicalAnd));
+		return inBand.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList();
 	}
 
 	/** Mods list mountain biomes in erosion band 5 too, which is gentle on the island. */

@@ -18,7 +18,7 @@
 - **Outline deformation:** shown as 0–100 %; new worlds start at 30 % and keep their size whatever the seed.
 - **Config folder:** all files now lie in `config/finisterra/`; an existing `finisterra.json` is moved there once.
 - **New icon and logo:** a real island, drawn from the new preview.
-- **Windswept biomes:** new worlds have them only in their own areas, which are hillier now; no more flat windswept land between other biomes.
+- **Windswept biomes:** new worlds have them only in their own areas, which are hillier now; no more flat windswept land between other biomes. This includes the windswept biomes of biome mods.
 - **Test builds** between releases are named `<last release>-snapshot-<commit>`.
 
 ### Fixed

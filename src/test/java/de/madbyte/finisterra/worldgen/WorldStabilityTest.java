@@ -135,7 +135,7 @@ class WorldStabilityTest {
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(seed ^ 0x5DEECE66DL);
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
 				settings.inlandWater(), settings.biomeVariety(), true, settings.worldgenVersion());
-		BiomeLayout layout = BiomeLayout.create(shape, config, BiomeParameters.cellTargets(island, ID_OF, settings, withoutCells),
+		BiomeLayout layout = BiomeLayout.create(shape, config, BiomeParameters.cellTargets(island, ID_OF, settings, withoutCells, Set.of()),
 				BiomeParameters.caveTargets(island, ID_OF, settings, Set.of()), TERRAIN,
 				(region, climate, depth) -> ID_OF.apply(enabled.get(region).findValue(target(climate, depth))), seed);
 
