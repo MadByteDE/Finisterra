@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.RandomState;
  * @param vanilla the world's own noise settings, before the island replaces their climate
  */
 public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vanilla, HolderLookup.Provider registries) {
-	/** Above the ground the lookup always chooses surface biomes, below hills at sea level it would choose caves. */
+	/** Above the ground no cave spot applies; below hills at sea level the lookup would choose caves. */
 	private static final int SURFACE_Y = 256;
 
 	/** Per pixel, row by row over the whole world: the surface biome and the estimated ground height above the sea in blocks. */
@@ -53,7 +53,10 @@ public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vani
 		int quartY = QuartPos.fromBlock(SURFACE_Y);
 		Climate.TargetPoint[] points = new Climate.TargetPoint[pixels * pixels];
 		for (int pixel = 0; pixel < points.length; pixel++) {
-			points[pixel] = sampler.sample(quart(pixel % pixels, pixels, size), quartY, quart(pixel / pixels, pixels, size));
+			Climate.TargetPoint point = sampler.sample(quart(pixel % pixels, pixels, size), quartY, quart(pixel / pixels, pixels, size));
+			// At the ground's depth: some mod biomes are placed by depth and fill the air high above the surface.
+			points[pixel] = new Climate.TargetPoint(point.temperature(), point.humidity(), point.continentalness(), point.erosion(), 0L,
+					point.weirdness());
 		}
 		// Compiling the climate created the layout.
 		BiomeLayout layout = island.layouts().current().orElseThrow();
