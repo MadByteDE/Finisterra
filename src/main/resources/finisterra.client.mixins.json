@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"client": [
 		"CreateWorldScreenMixin",
-		"WorldCreationUiStateMixin"
+		"WorldCreationUiStateMixin",
+		"WorldTabMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

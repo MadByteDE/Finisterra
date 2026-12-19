@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -35,6 +36,8 @@ public final class IslandPreview {
 	private static final long OUTLINE_QUIET_MILLIS = 250;
 	private static final long SURFACE_QUIET_MILLIS = 750;
 	private static final int PIXELS = 128;
+	/** Faint white, so that land under the seed (a mushroom islet) still shows. */
+	private static final int SEED_COLOR = 0x60FFFFFF;
 
 	private final Supplier<FiniteWorldSettings> pending;
 	private final Seed seed;
@@ -172,7 +175,21 @@ public final class IslandPreview {
 			draw(graphics::fill, left, y * scale, size);
 			graphics.pose().popPose();
 			*///?}
-			return Math.ceilDiv(size, scale);
+			int shown = Math.ceilDiv(size, scale);
+			// The seed on the sea at the bottom edge, so that a screenshot of the picture tells it.
+			Font font = Minecraft.getInstance().font;
+			String seedText = seed.text().get();
+			int textWidth = font.width(seedText);
+			if (textWidth <= shown - 4) {
+				int textX = x + (renderWidth - textWidth) / 2;
+				int textY = y + shown - font.lineHeight - 1;
+				//? if >=26.1 {
+				graphics.text(font, seedText, textX, textY, SEED_COLOR, true);
+				//?} else {
+				/*graphics.drawString(font, seedText, textX, textY, SEED_COLOR, true);
+				*///?}
+			}
+			return shown;
 		}
 
 		/** The largest whole multiple of the picture that fits; below one picture pixel per screen pixel, all the room. */
