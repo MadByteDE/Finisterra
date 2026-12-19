@@ -2,6 +2,7 @@ package de.madbyte.finisterra.worldgen;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 
 import com.google.gson.JsonArray;
@@ -24,14 +25,17 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /**
  * Development aid for measurements: in dev runs only (the run configurations set {@code finisterra.devTools}), the server
- * renders the island previews listed in {@code finisterra-preview-jobs.json} in its folder when it starts, as PNG and raw data.
- * Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields of settings.json}}]}}.
+ * renders the island previews listed in {@code finisterra-preview-jobs.json} in its folder when it starts, as PNG and raw data,
+ * and writes the preview's colour of every biome.
+ * Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields of settings.json}}]}}; the world's own
+ * settings play no part.
  */
 public final class PreviewExport {
 	private static final String ENABLED = "finisterra.devTools";
@@ -66,7 +70,7 @@ public final class PreviewExport {
 					JsonObject job = element.getAsJsonObject();
 					long start = System.nanoTime();
 					String name = job.get("name").getAsString();
-					FiniteWorldSettings settings = withOverrides(source.settings(), job.getAsJsonObject("settings"));
+					FiniteWorldSettings settings = settings(job.getAsJsonObject("settings"));
 					int pixels = job.get("pixels").getAsInt();
 					int scale = job.has("scale") ? job.get("scale").getAsInt() : 1;
 					PreviewWorld.Picture picture = world.picture(settings, job.get("seed").getAsLong(), pixels);
@@ -74,6 +78,11 @@ public final class PreviewExport {
 					writeRaw(out.resolve(name + ".bin"), picture, pixels, (int) Math.round(2.0 * IslandGeometry.of(settings).halfSize()));
 					done.addProperty(name, (System.nanoTime() - start) / 1_000_000);
 				}
+				// The preview's colour of every biome, so that maps drawn from world data can use the same ones.
+				JsonObject colors = new JsonObject();
+				server.registryAccess().lookupOrThrow(Registries.BIOME).listElements().forEach(biome -> colors.addProperty(
+						biome.key().identifier().toString(), String.format("#%06X", SurfaceColors.baseColor(biome) & 0xFFFFFF)));
+				Files.writeString(out.resolve("biome-colors.json"), colors.toString());
 				Files.writeString(out.resolve("done.json"), done.toString());
 				Finisterra.LOGGER.info("Preview export: {} islands written to {}", jobs.size(), out);
 			} catch (IOException | RuntimeException e) {
@@ -81,11 +90,13 @@ public final class PreviewExport {
 			}
 		}
 
-		/** The world's settings with the job's fields replaced, as a config file would replace them. */
-		private static FiniteWorldSettings withOverrides(FiniteWorldSettings base, JsonObject overrides) {
-			JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, base).getOrThrow().getAsJsonObject().deepCopy();
-			if (overrides != null) {
-				overrides.entrySet().forEach(entry -> json.add(entry.getKey(), entry.getValue()));
+		/** The job's settings as a config file gives them to new worlds; a worldgen version given stays, for older worlds. */
+		private static FiniteWorldSettings settings(JsonObject fields) {
+			JsonObject json = fields == null ? new JsonObject() : fields.deepCopy();
+			JsonElement version = json.get(FiniteWorldSettings.WORLDGEN_VERSION);
+			ServerConfig.addMissingDefaults(json);
+			if (version != null) {
+				json.add(FiniteWorldSettings.WORLDGEN_VERSION, version);
 			}
 			return FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
 		}

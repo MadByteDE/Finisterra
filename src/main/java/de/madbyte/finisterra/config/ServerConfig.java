@@ -149,7 +149,7 @@ public final class ServerConfig {
 	 * The codec reads fields added after 1.0.0 as off and old defaults as they were, for existing worlds; the file is only for new ones, which always get the
 	 * current worldgen, also from a file written before an update.
 	 */
-	static void addMissingDefaults(JsonObject json) {
+	public static void addMissingDefaults(JsonObject json) {
 		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		if (!json.has(FiniteWorldSettings.ROCK_FORMATIONS)) {
 			json.addProperty(FiniteWorldSettings.ROCK_FORMATIONS, SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));

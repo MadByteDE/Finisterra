@@ -85,6 +85,11 @@ final class SurfaceColors {
 		return colors;
 	}
 
+	/** A biome's colour before shading; oceans as the shallows tinted by their water. */
+	static int baseColor(Holder<Biome> biome) {
+		return biome.is(BiomeTags.IS_OCEAN) ? tinted(IslandPicture.SHALLOWS, biome.value().getWaterColor()) : kindColor(biome);
+	}
+
 	/** The sea's colour, keeping its depth, shifted part of the way towards the ocean's water colour. */
 	private static int tinted(int color, int water) {
 		int tinted = 0xFF000000;
