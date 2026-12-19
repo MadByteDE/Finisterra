@@ -25,6 +25,8 @@ loom {
 		runDir = rootProject.file(runRoot).relativeTo(projectDir).path
 		// Dev-only aids such as the preview export (PreviewExport); never set outside these runs.
 		property("finisterra.devTools", "true")
+		// -PcountInjections: optional injections (require = 0) that find no target fail like the others.
+		if (providers.gradleProperty("countInjections").isPresent) property("mixin.debug.countInjections", "true")
 	}
 	runConfigs.named("client") {
 		// Under XWayland, SDL3 (MC 26.x) loses OpenGL and the mouse look snaps back; native Wayland avoids both.

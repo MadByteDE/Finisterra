@@ -45,6 +45,8 @@ neoForge {
 		// Dev-only aids such as the preview export (PreviewExport); never set outside these runs.
 		configureEach {
 			systemProperty("finisterra.devTools", "true")
+			// -PcountInjections: optional injections (require = 0) that find no target fail like the others.
+			if (providers.gradleProperty("countInjections").isPresent) systemProperty("mixin.debug.countInjections", "true")
 		}
 	}
 

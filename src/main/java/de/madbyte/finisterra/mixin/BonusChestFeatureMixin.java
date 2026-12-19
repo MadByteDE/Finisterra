@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class BonusChestFeatureMixin {
 	@ModifyExpressionValue(
 			method = "place",
+			require = 0,
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/WorldGenLevel;getHeightmapPos(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;"

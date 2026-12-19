@@ -10,7 +10,7 @@ The previous version stays a full target in the source tree (all features, built
 
 1. **Dependencies:** Fabric Loader and API, NeoForge, YACL, TerraBlender for the new version (`gradle/stonecutter.properties.toml`); without YACL the settings screen is greyed out, without TerraBlender its adapter stays off, both are no blockers for a test build.
 2. **Project:** add `<mc>-fabric` and `<mc>-neoforge` (`settings.gradle.kts`, a table per loader in `gradle/stonecutter.properties.toml`, `mc_compat` ranges); `src/` moves to the newest version (`stonecutter active`), the version it replaces gets `//? if` branches or replacements in `stonecutter.gradle.kts`, or is dropped. Decide with the maintainer which versions stay supported.
-3. **Build and load:** `./gradlew build`, then a dev server and a dev client per loader; a mixin whose target moved fails at load with its name.
+3. **Build and load:** `./gradlew build`, then a dev server and a dev client per loader; a mixin whose target moved fails at load with its name. Run them once with `-PcountInjections` (no other mods installed: it applies to every mod's mixins), so that the optional injections (`require = 0`: Nether portal exit, bonus chest, seed field, Chunksmith) fail as well.
 4. **Silent spots:** go through the list below against the new sources (`.gradle/loom-cache/minecraftMaven/.../*-sources.jar`).
 5. **World compatibility:** the stability test, and a world created with the previous version opened in the new one (see below).
 6. **Docs:** README badge and requirements, `COMPATIBILITY.md`, `CHANGELOG.md`, the version lines in `AGENTS.md` and `build-release.md`.

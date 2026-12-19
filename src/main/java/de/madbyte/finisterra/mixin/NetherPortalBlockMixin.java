@@ -26,6 +26,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class NetherPortalBlockMixin {
 	@WrapOperation(
 			method = "getPortalDestination",
+			// A portal mod that replaces the method only turns this off.
+			require = 0,
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/border/WorldBorder;clampToBounds(DDD)Lnet/minecraft/core/BlockPos;")
 	)
 	private BlockPos finisterra$keepExitOnIsland(WorldBorder border, double x, double y, double z, Operation<BlockPos> original,
