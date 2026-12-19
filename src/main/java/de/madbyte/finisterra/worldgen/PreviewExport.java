@@ -2,6 +2,7 @@ package de.madbyte.finisterra.worldgen;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
+import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 
@@ -21,6 +22,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 import javax.imageio.ImageIO;
 
@@ -65,12 +68,14 @@ public final class PreviewExport {
 				PreviewWorld world = new PreviewWorld(source, ((NoiseBasedChunkGenerator) server.overworld().getChunkSource().getGenerator())
 						.generatorSettings().value(), server.registryAccess());
 				JsonArray jobs = request.getAsJsonArray("jobs");
+				Function<String, Optional<FiniteWorldSettings>> profiles = Profiles.resolver(server.registryAccess(), source::biomeIds,
+						source::modBiomeClimates);
 				JsonObject done = new JsonObject();
 				for (JsonElement element : jobs) {
 					JsonObject job = element.getAsJsonObject();
 					long start = System.nanoTime();
 					String name = job.get("name").getAsString();
-					FiniteWorldSettings settings = settings(job.getAsJsonObject("settings"));
+					FiniteWorldSettings settings = settings(job.getAsJsonObject("settings"), profiles);
 					int pixels = job.get("pixels").getAsInt();
 					int scale = job.has("scale") ? job.get("scale").getAsInt() : 1;
 					PreviewWorld.Picture picture = world.picture(settings, job.get("seed").getAsLong(), pixels);
@@ -90,9 +95,15 @@ public final class PreviewExport {
 			}
 		}
 
-		/** The job's settings as a config file gives them to new worlds; a worldgen version given stays, for older worlds. */
-		private static FiniteWorldSettings settings(JsonObject fields) {
+		/**
+		 * The job's settings as a config file gives them to new worlds, also from a profile; without one, a worldgen version
+		 * given stays, for older worlds.
+		 */
+		private static FiniteWorldSettings settings(JsonObject fields, Function<String, Optional<FiniteWorldSettings>> profiles) {
 			JsonObject json = fields == null ? new JsonObject() : fields.deepCopy();
+			if (json.has("profile")) {
+				return ServerConfig.parse(json, "preview job", profiles);
+			}
 			JsonElement version = json.get(FiniteWorldSettings.WORLDGEN_VERSION);
 			ServerConfig.addMissingDefaults(json);
 			if (version != null) {

@@ -105,23 +105,32 @@ public final class ServerConfig {
 			if (!(json instanceof JsonObject object)) {
 				throw new IllegalStateException("Not an object: " + json);
 			}
-			String fileName = path.getFileName().toString();
-			JsonElement profileId = object.remove(PROFILE);
-			List<String> found = new ArrayList<>(ConfigCorrections.apply(object));
-			Optional<FiniteWorldSettings> profile = Optional.ofNullable(profileId).flatMap(id -> startingProfile(id, profileById, found));
-			found.forEach(message -> Finisterra.LOGGER.warn("{}: {}", fileName, message));
-			if (reportCorrections) {
-				corrections = List.copyOf(found);
-			}
-			if (profile.isPresent()) {
-				return Optional.of(SettingsOverlay.over(profile.get(), withoutDefaultRules(object), fileName));
-			}
-			addMissingDefaults(object);
-			return Optional.of(FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, object).getOrThrow(IllegalStateException::new));
+			return Optional.of(parse(object, path.getFileName().toString(), reportCorrections, profileById));
 		} catch (IOException | RuntimeException e) {
 			Finisterra.LOGGER.error("Could not read {}, using the default settings", path, e);
 			return Optional.empty();
 		}
+	}
+
+	/** Settings written as in a config file, for the dev preview export; corrections go to the log. */
+	public static FiniteWorldSettings parse(JsonObject object, String name, Function<String, Optional<FiniteWorldSettings>> profileById) {
+		return parse(object.deepCopy(), name, false, profileById);
+	}
+
+	private static FiniteWorldSettings parse(JsonObject object, String fileName, boolean reportCorrections,
+			Function<String, Optional<FiniteWorldSettings>> profileById) {
+		JsonElement profileId = object.remove(PROFILE);
+		List<String> found = new ArrayList<>(ConfigCorrections.apply(object));
+		Optional<FiniteWorldSettings> profile = Optional.ofNullable(profileId).flatMap(id -> startingProfile(id, profileById, found));
+		found.forEach(message -> Finisterra.LOGGER.warn("{}: {}", fileName, message));
+		if (reportCorrections) {
+			corrections = List.copyOf(found);
+		}
+		if (profile.isPresent()) {
+			return SettingsOverlay.over(profile.get(), withoutDefaultRules(object), fileName);
+		}
+		addMissingDefaults(object);
+		return FiniteWorldSettings.CODEC.parse(JsonOps.INSTANCE, object).getOrThrow(IllegalStateException::new);
 	}
 
 	/** The profile the file starts from; one that does not exist is added to the corrections found. */
