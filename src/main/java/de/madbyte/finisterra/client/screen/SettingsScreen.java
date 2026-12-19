@@ -10,7 +10,6 @@ import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.RockFrequency;
-import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.PreviewWorld;
 

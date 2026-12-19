@@ -12,9 +12,6 @@ import net.minecraft.world.level.border.WorldBorder;
  * is left alone.
  */
 public final class FiniteWorldBorder {
-	/** Larger than the maximum render distance (32 chunks), so the border wall never becomes visible. */
-	private static final int MIN_PADDING_BLOCKS = 64 * 16;
-
 	private FiniteWorldBorder() {
 	}
 
@@ -36,7 +33,9 @@ public final class FiniteWorldBorder {
 		// Before 26.1 the overworld border applies to every dimension and would shrink the Nether, so there is none.
 		//? if >=26.1 {
 		int size = settings.worldBlocks();
-		return wrapping ? size + 2.0 * Math.max(size, MIN_PADDING_BLOCKS) : WorldBorder.MAX_SIZE;
+		// Wider than the maximum render distance (32 chunks), so the border wall never becomes visible.
+		int padding = Math.max(size, 64 * 16);
+		return wrapping ? size + 2.0 * padding : WorldBorder.MAX_SIZE;
 		//?} else {
 		/*return WorldBorder.MAX_SIZE;
 		*///?}

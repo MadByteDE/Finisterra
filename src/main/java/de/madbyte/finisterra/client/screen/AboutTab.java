@@ -29,6 +29,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+//? if >26.3
 import org.jspecify.annotations.Nullable;
 
 /**
