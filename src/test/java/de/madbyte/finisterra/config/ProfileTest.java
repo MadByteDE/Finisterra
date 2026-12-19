@@ -22,8 +22,12 @@ class ProfileTest {
 	private static final FiniteWorldSettings START = FiniteWorldSettings.DEFAULT.withExplicitRules(BIOMES);
 
 	private static FiniteWorldSettings apply(String json) {
+		return apply(json, START);
+	}
+
+	private static FiniteWorldSettings apply(String json, FiniteWorldSettings base) {
 		Profile profile = Profile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
-		return profile.apply(START, INSTALLED, "test");
+		return profile.apply(base, INSTALLED, "test");
 	}
 
 	@Test
@@ -53,6 +57,20 @@ class ProfileTest {
 		assertEquals(FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, applied.islandRoundness());
 		assertEquals(FiniteWorldSettings.CURRENT_WORLDGEN_VERSION, applied.worldgenVersion());
 		assertEquals(START.ruleFor("minecraft:plains").withWeight(3), applied.ruleFor("minecraft:plains"));
+	}
+
+	@Test
+	void switchingKeepsOnlyTheChangesByHand() {
+		FiniteWorldSettings small = apply("""
+				{"disable_biomes": ["minecraft:jungle"], "settings": {"island_size_chunks": 48}}""");
+		FiniteWorldSettings changed = apply("""
+				{"settings": {"wrapping": false, "biomes": {"minecraft:jungle": {"weight": 3}}}}""", small);
+
+		FiniteWorldSettings kept = Profiles.withChanges(START, changed, small, false);
+
+		assertEquals(START.islandChunks(), kept.islandChunks());
+		assertFalse(kept.wrapping());
+		assertEquals(START.ruleFor("minecraft:jungle").withWeight(3), kept.ruleFor("minecraft:jungle"));
 	}
 
 	@Test

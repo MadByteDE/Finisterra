@@ -86,6 +86,27 @@ public final class Profiles {
 		return new InstalledBiomes(biomes, modClimates, biomeTags(registries));
 	}
 
+	/**
+	 * The starting values with the changes made by hand over a profile's values laid over them, field by field also in the
+	 * biome rules: switching to another profile keeps what that profile does not set itself.
+	 *
+	 * @param before the values the changes were made over: the profile applied to the starting values, or these
+	 */
+	public static FiniteWorldSettings withChanges(FiniteWorldSettings start, FiniteWorldSettings current, FiniteWorldSettings before,
+			boolean automaticCellSize) {
+		JsonObject changes = ServerConfig.changes(current, before, automaticCellSize);
+		JsonObject beforeRules = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, before).getOrThrow().getAsJsonObject()
+				.getAsJsonObject(FiniteWorldSettings.BIOMES);
+		if (changes.get(FiniteWorldSettings.BIOMES) instanceof JsonObject rules) {
+			rules.entrySet().forEach(rule -> {
+				if (rule.getValue() instanceof JsonObject fields && beforeRules.get(rule.getKey()) instanceof JsonObject old) {
+					old.keySet().stream().filter(field -> old.get(field).equals(fields.get(field))).toList().forEach(fields::remove);
+				}
+			});
+		}
+		return SettingsOverlay.over(start, changes, "changes by hand");
+	}
+
 	public static Optional<Entry> find(List<Entry> entries, String id) {
 		return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
 	}

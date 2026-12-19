@@ -53,7 +53,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 		FiniteWorldSettings start = ServerConfig.loadIfPresent(Profiles.resolver(registries, catalog::biomes, catalog::modClimates))
 				.orElse(FiniteWorldSettings.DEFAULT);
 		InstalledBiomes installed = Profiles.installed(registries, catalog.biomes(), catalog.modClimates());
-		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(registries), entry -> entry.profile().apply(start, installed, entry.id()));
+		ProfileChoice profiles = new ProfileChoice(start, Profiles.all(registries), (entry, base) -> entry.profile().apply(base, installed, entry.id()));
 		IslandPreview.Seed seed = new IslandPreview.Seed(parent.getUiState()::getSeed, parent.getUiState()::setSeed);
 		NoiseGeneratorSettings vanilla = ((NoiseBasedChunkGenerator) context.selectedDimensions().overworld()).generatorSettings().value();
 		PreviewWorld world = new PreviewWorld(source, vanilla, registries);

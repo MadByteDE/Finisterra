@@ -18,19 +18,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
  * The profile at the top of the world tab, cycling through the profile ids. Picking one sets every option to the profile
- * applied to the starting values. After every change by hand it shows the profile the values equal, otherwise "custom
- * settings": the empty id, which is not in the list, so it is shown but never picked (cycling on from it starts at the first).
+ * applied to the starting values, keeping the changes made by hand that it does not set itself; while the values differ
+ * from the profile it reads "(modified)". "Custom settings" is the empty id for starting values that equal no profile: not
+ * in the list, so it is shown but never picked (cycling on from it starts at the first).
  */
 final class ProfileOption {
 	private static final String CUSTOM = "";
 	private final List<Profiles.Entry> entries;
+	private final FiniteWorldSettings start;
 	private final Function<Profiles.Entry, FiniteWorldSettings> apply;
+	private final BiFunction<Profiles.Entry, FiniteWorldSettings, FiniteWorldSettings> keepingChanges;
 	private final Consumer<FiniteWorldSettings> setOptions;
 	/** The island preview, above the description. */
 	private final IslandPreview preview;
@@ -39,23 +43,32 @@ final class ProfileOption {
 	/** Settings of each profile, applied once. */
 	private final Map<Profiles.Entry, FiniteWorldSettings> applied = new HashMap<>();
 	private String value = CUSTOM;
+	/** The profile picked last, whose values the changes by hand are made over. */
+	private String selected = CUSTOM;
+	private boolean modified;
 	private boolean applying;
 	private Option<String> option;
 
 	/**
-	 * @param apply      the profile applied to the starting values, as the screen would save them
-	 * @param setOptions sets every other option to these settings
+	 * @param start          the starting values, as the screen would save them
+	 * @param apply          the profile applied to the starting values, likewise
+	 * @param keepingChanges the profile applied to the starting values with the changes made by hand over the given values
+	 * @param setOptions     sets every other option to these settings
 	 */
-	ProfileOption(List<Profiles.Entry> entries, Function<Profiles.Entry, FiniteWorldSettings> apply, Consumer<FiniteWorldSettings> setOptions,
+	ProfileOption(List<Profiles.Entry> entries, FiniteWorldSettings start, Function<Profiles.Entry, FiniteWorldSettings> apply,
+			BiFunction<Profiles.Entry, FiniteWorldSettings, FiniteWorldSettings> keepingChanges, Consumer<FiniteWorldSettings> setOptions,
 			IslandPreview preview) {
 		this.entries = new ArrayList<>(entries);
+		this.start = start;
 		this.apply = apply;
+		this.keepingChanges = keepingChanges;
 		this.setOptions = setOptions;
 		this.preview = preview;
 	}
 
 	Option<String> build(FiniteWorldSettings saved) {
-		value = idFor(saved);
+		value = entries.stream().filter(entry -> applied(entry).equals(saved)).findFirst().map(Profiles.Entry::id).orElse(CUSTOM);
+		selected = value;
 		describe(value);
 		option = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "profile"))
@@ -75,17 +88,13 @@ final class ProfileOption {
 	void watch(Collection<Option<?>> options, Supplier<FiniteWorldSettings> pending) {
 		options.forEach(other -> other.addEventListener((self, event) -> {
 			if (event == OptionEventListener.Event.STATE_CHANGE && !applying) {
-				String id = idFor(pending.get());
-				if (!id.equals(option.pendingValue())) {
-					showOnly(id);
-				}
+				modified = !pending.get().equals(valuesOf(selected));
 			}
 		}));
 	}
 
-	/** The first profile these settings equal, otherwise custom settings. */
-	private String idFor(FiniteWorldSettings settings) {
-		return entries.stream().filter(entry -> applied(entry).equals(settings)).findFirst().map(Profiles.Entry::id).orElse(CUSTOM);
+	private FiniteWorldSettings valuesOf(String id) {
+		return find(id).map(this::applied).orElse(start);
 	}
 
 	private FiniteWorldSettings applied(Profiles.Entry entry) {
@@ -96,16 +105,14 @@ final class ProfileOption {
 		describe(id);
 		Optional<Profiles.Entry> entry = find(id);
 		if (entry.isPresent() && !applying) {
-			whileApplying(() -> setOptions.accept(applied(entry.get())));
+			FiniteWorldSettings settings = keepingChanges.apply(entry.get(), valuesOf(selected));
+			modified = !settings.equals(applied(entry.get()));
+			whileApplying(() -> setOptions.accept(settings));
 		}
+		selected = id;
 	}
 
-	/** Shows the profile without applying it again. */
-	private void showOnly(String id) {
-		whileApplying(() -> option.requestSet(id));
-	}
-
-	/** Runs the change with the listeners quiet, so that the options it sets neither apply nor show a profile again. */
+	/** Runs the change with the listeners quiet, so that the options it sets neither apply nor mark a profile again. */
 	private void whileApplying(Runnable change) {
 		applying = true;
 		try {
@@ -120,12 +127,13 @@ final class ProfileOption {
 		find(id).flatMap(Profiles.Entry::description).ifPresent(chosenDescription::append);
 	}
 
-	/** Adds a profile saved just now, or replaces the one of the same id, and shows it if the values equal it. */
+	/** Adds a profile saved just now from these values, or replaces the one of the same id, and shows it as picked. */
 	void add(Profiles.Entry entry, FiniteWorldSettings pending) {
 		entries.removeIf(old -> old.id().equals(entry.id()));
 		applied.keySet().removeIf(old -> old.id().equals(entry.id()));
 		entries.add(entry);
-		showOnly(idFor(pending));
+		whileApplying(() -> option.requestSet(entry.id()));
+		modified = !pending.equals(applied(entry));
 	}
 
 	private Optional<Profiles.Entry> find(String id) {
@@ -133,7 +141,11 @@ final class ProfileOption {
 	}
 
 	private Component name(String id) {
-		return find(id).map(Profiles.Entry::name).orElseGet(() -> Component.translatable(KEY + "profile.custom"));
+		Optional<Component> name = find(id).map(Profiles.Entry::name);
+		if (name.isEmpty()) {
+			return Component.translatable(KEY + "profile.custom");
+		}
+		return modified && id.equals(selected) ? Component.translatable(KEY + "profile.modified", name.get()) : name.get();
 	}
 
 	/** Cycles through the profiles; unlike YACL's list it sees profiles added later. */

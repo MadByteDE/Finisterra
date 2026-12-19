@@ -76,7 +76,9 @@ public final class SettingsScreen {
 		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed, world);
 		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks, preview);
 		this.start = profiles.start();
-		this.profile = new ProfileOption(profiles.entries(), entry -> draftOf(profiles.settingsOf().apply(entry)).toSettings(), this::setOptions, preview);
+		this.profile = new ProfileOption(profiles.entries(), draftOf(start).toSettings(),
+				entry -> draftOf(profiles.applyTo().apply(entry, start)).toSettings(),
+				(entry, before) -> draftOf(profiles.applyTo().apply(entry, changedStart(before))).toSettings(), this::setOptions, preview);
 	}
 
 	/**
@@ -110,6 +112,7 @@ public final class SettingsScreen {
 		OptionGroup export = OptionGroup.createBuilder()
 				.name(Component.translatable(KEY + "section.save"))
 				.description(ScreenOptions.description(preview))
+				.collapsed(true)
 				.option(saveSwitch("export", this::export))
 				.option(ButtonOption.createBuilder()
 						.name(Component.translatable(KEY + "save_profile.open"))
@@ -337,6 +340,12 @@ public final class SettingsScreen {
 			drafts.target = drafts.saved;
 		}
 		return pending;
+	}
+
+	/** The starting values with the changes made by hand over these values. */
+	private FiniteWorldSettings changedStart(FiniteWorldSettings before) {
+		SettingsDraft pending = pendingDraft();
+		return Profiles.withChanges(start, pending.toSettings(), before, pending.automaticCellSize());
 	}
 
 	/** Sets every option to these settings, as unsaved changes. */
