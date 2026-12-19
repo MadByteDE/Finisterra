@@ -5,14 +5,33 @@
 	},
 	"description": {
 		"translate": "finisterra.profile.castaway.description",
-		"fallback": "A tiny island with few biomes and no guaranteed structures, to survive from the beach up."
+		"fallback": "A tiny island with few biomes and its dangers, but no free loot. For Hard or Hardcore."
 	},
+	"disable_biomes": [
+		"minecraft:mushroom_fields"
+	],
 	"settings": {
 		"island_size_chunks": 32,
-		"biome_variety": "fewest",
+		"outline_deformation": 10,
+		"headland_reach": 30,
 		"inland_water": "less",
 		"rock_formations": "more",
-		"guarantee_structures": false,
-		"coastal_spawn": true
+		"unguaranteed_structures": [
+			"minecraft:villages",
+			"minecraft:desert_pyramids",
+			"minecraft:shipwrecks",
+			"minecraft:buried_treasures",
+			"minecraft:igloos",
+			"minecraft:ruined_portals",
+			"minecraft:trail_ruins",
+			"minecraft:abandoned_camp"
+		],
+		"coastal_spawn": true,
+		"biomes": {
+			"minecraft:snowy_plains": {"tier": "standard"},
+			"minecraft:desert": {"tier": "standard"},
+			"minecraft:savanna": {"tier": "standard"},
+			"minecraft:badlands": {"tier": "standard"}
+		}
 	}
 }
