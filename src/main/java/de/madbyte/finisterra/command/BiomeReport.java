@@ -25,13 +25,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
- * {@code /finisterra biomes}: the biomes of the island by climate group, sorted by their estimated share, as many per line
- * as fit; the rest of a group shows on hover.
+ * {@code /finisterra biomes}: the biomes of the island by climate group, sorted by their estimated share, the largest few
+ * per line; the rest of a group shows on hover.
  */
 final class BiomeReport {
 	private static final String KEY = "commands.finisterra.biomes.";
-	/** Estimated width of "+n" after the biomes of a group, see {@link ChatLines#width}. */
-	private static final int MORE_WIDTH = 20;
+	/** So that a group stays on one line of the chat at its default width, also with the long names of mod biomes. */
+	private static final int SHOWN_PER_GROUP = 3;
 
 	private BiomeReport() {
 	}
@@ -62,7 +62,7 @@ final class BiomeReport {
 		double groupShare = members.stream().mapToDouble(biomes::share).sum();
 		Component label = ServerTexts.translatable(KEY + "group." + group.name().toLowerCase(Locale.ROOT))
 				.append(String.format(Locale.ROOT, " %.0f %%", 100.0 * groupShare));
-		int shown = shownBiomes(label, members, biomes);
+		int shown = Math.min(SHOWN_PER_GROUP, members.size());
 		List<Component> entries = new ArrayList<>(members.subList(0, shown).stream().map(biome -> entry(biome, biomes)).toList());
 		if (shown < members.size()) {
 			Component rest = ChatLines.joined(members.subList(shown, members.size()).stream().map(biome -> entry(biome, biomes)).toList());
@@ -81,25 +81,6 @@ final class BiomeReport {
 		return Component.empty()
 				.append(ChatLines.suggesting(ChatLines.withDetails(name, details), "/locate biome " + biome))
 				.append(ChatLines.muted(Component.literal(" " + share)));
-	}
-
-	/**
-	 * How many biomes of a group fit onto one line, at least one. Names are measured in the server's language, which is the
-	 * player's in singleplayer and English on a dedicated server.
-	 */
-	private static int shownBiomes(Component label, List<String> members, IslandBiomes biomes) {
-		int used = ChatLines.width(" ", false) + ChatLines.width(label.getString(), true) + ChatLines.width(": ", false);
-		for (int i = 0; i < members.size(); i++) {
-			String biome = members.get(i);
-			String name = ServerTexts.biomeName(biome).getString();
-			int entry = ChatLines.width(name + " " + percent(biomes.share(biome)), false) + (i > 0 ? ChatLines.SEPARATOR_WIDTH : 0);
-			int more = i + 1 < members.size() ? ChatLines.SEPARATOR_WIDTH + MORE_WIDTH : 0;
-			if (i > 0 && used + entry + more > ChatLines.CHAT_WIDTH) {
-				return i;
-			}
-			used += entry;
-		}
-		return members.size();
 	}
 
 	private static ChatFormatting color(BiomeClimateGroup group) {

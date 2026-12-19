@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
@@ -49,7 +50,6 @@ final class InfoReport {
 		FinisterraCommand.sendSuccess(source, island(source, settings), false);
 		layout.ifPresent(current -> FinisterraCommand.sendLine(source, biomes(current, biomeSource)));
 		FinisterraCommand.sendLine(source, structures(guaranteed, outcomes));
-		biomeRegions(biomeSource).ifPresent(line -> FinisterraCommand.sendLine(source, line));
 		warnings(source, biomeSource, layout, outcomes).forEach(warning -> FinisterraCommand.sendLine(source, warning));
 		return 1;
 	}
@@ -74,7 +74,8 @@ final class InfoReport {
 
 	private static Component biomes(BiomeLayout layout, FiniteBiomeSource biomeSource) {
 		Component summary = ServerTexts.translatable(KEY + "biomes", layout.statistics().guaranteed(), layout.cellCounts().size());
-		Component details = ServerTexts.translatable(KEY + "biomes.details", layout.cellSizeBlocks());
+		MutableComponent details = ServerTexts.translatable(KEY + "biomes.details", layout.cellSizeBlocks());
+		modsOfBiomes(biomeSource).ifPresent(mods -> details.append("\n").append(ServerTexts.translatable(KEY + "biomes.mods", mods)));
 		List<Component> values = new ArrayList<>(List.of(ChatLines.suggesting(ChatLines.withDetails(summary, details), "/finisterra biomes")));
 		if (biomeSource.singleBiome().isPresent()) {
 			values.add(ServerTexts.translatable(KEY + "single_biome", ServerTexts.biomeName(biomeSource.settings().singleBiome())));
@@ -99,19 +100,14 @@ final class InfoReport {
 	}
 
 	/** The mods behind the biomes: a Biolith region mixes several, a TerraBlender region is named after its mod. */
-	private static Optional<Component> biomeRegions(FiniteBiomeSource biomeSource) {
-		List<String> regions = biomeSource.biomeRegionIds();
-		if (regions.isEmpty()) {
-			return Optional.empty();
-		}
+	private static Optional<String> modsOfBiomes(FiniteBiomeSource biomeSource) {
 		String mods = biomeSource.modRegionBiomeIds().stream()
 				.map(BiomeTableModel::namespace)
 				.distinct()
 				.filter(namespace -> !namespace.equals(BiomeTableModel.VANILLA))
 				.map(Platform.INSTANCE::namespaceName)
 				.collect(Collectors.joining(", "));
-		Component value = ChatLines.withDetails(Component.literal(mods), Component.literal(String.join(", ", regions)));
-		return Optional.of(ChatLines.line(ServerTexts.translatable(KEY + "label.biome_regions"), ChatFormatting.LIGHT_PURPLE, List.of(value)));
+		return mods.isEmpty() ? Optional.empty() : Optional.of(mods);
 	}
 
 	private static List<Component> warnings(CommandSourceStack source, FiniteBiomeSource biomeSource, Optional<BiomeLayout> layout,
@@ -126,14 +122,13 @@ final class InfoReport {
 	private static List<Component> biomeWarnings(BiomeLayout layout, FiniteBiomeSource biomeSource) {
 		BiomeLayout.Statistics statistics = layout.statistics();
 		List<Component> warnings = new ArrayList<>();
-		if (statistics.unplaced() > 0) {
-			warnings.add(warning("unplaced", statistics.unplaced()));
-		}
-		List<String> requiredWithoutTerrain = statistics.unfittingGuarantees().stream()
+		// Without a free cell (too many required biomes) or without fitting terrain; only the latter are known by name.
+		List<String> withoutTerrain = statistics.unfittingGuarantees().stream()
 				.filter(biome -> biomeSource.settings().ruleFor(biome).tier() == BiomeTier.REQUIRED)
 				.toList();
-		if (!requiredWithoutTerrain.isEmpty()) {
-			warnings.add(listWarning("required_missing", requiredWithoutTerrain.size(), ServerTexts.biomeNames(requiredWithoutTerrain)));
+		int missing = statistics.unplaced() + withoutTerrain.size();
+		if (missing > 0) {
+			warnings.add(listWarning("required_missing", missing, ServerTexts.biomeNames(withoutTerrain)));
 		}
 		if (biomeSource.singleBiomeIgnored()) {
 			warnings.add(warning("single_biome.ignored", biomeSource.settings().singleBiome()));

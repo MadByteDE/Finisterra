@@ -56,8 +56,8 @@ All files lie in `config/finisterra/` (`ServerConfig.folder`). A `config/finiste
 
 `/finisterra`; output through `ServerTexts` with the prefix of `ChatMessages`, follow-up lines indented without it.
 
-- `info` (`InfoReport`): island size and roundness, wrapping (click to switch), biomes guaranteed and placed (click runs `biomes`), structure sets and added starts. Warnings last: ignored single biome, required biomes without place or terrain, structure sets without biome or place, climate functions the terrain does not reach, no land biome, config corrections.
-- `biomes` (`BiomeReport`): island biomes by `BiomeClimateGroup`, sorted by share, as many per line as fit the chat width, the rest on hover of "+n"; click suggests `/locate biome`.
+- `info` (`InfoReport`): island size and roundness, wrapping (click to switch), biomes guaranteed and placed (click runs `biomes`; the hover names the mods of the used biome regions), structure sets and added starts. Warnings last: ignored single biome, required biomes missing (one warning for both causes: no free cell, no fitting terrain), structure sets without biome or place, climate functions the terrain does not reach, no land biome, missing biome region mods, config corrections.
+- `biomes` (`BiomeReport`): island biomes by `BiomeClimateGroup`, sorted by share, the largest three per group (one line of the chat at its default width), the rest on hover of "+n"; click suggests `/locate biome`.
 - `wrapping [on|off]`: shows the wrap state; operators switch it (also sets the world border).
 
 ## Notices
