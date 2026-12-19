@@ -3,7 +3,9 @@ package de.madbyte.finisterra.worldgen;
 import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
+import de.madbyte.finisterra.worldgen.density.ClimateFunction;
 import de.madbyte.finisterra.worldgen.island.IslandGeometry;
+import de.madbyte.finisterra.worldgen.island.IslandPicture;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +31,17 @@ public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vani
 
 	/** Per pixel, row by row over the whole world: the surface biome and the estimated ground height above the sea in blocks. */
 	public record Surface(List<Holder<Biome>> biomes, float[] heights) {
+	}
+
+	/** The preview as drawn: the outline's colours, the sampled surface and the colours drawn from both, per pixel. */
+	public record Picture(int[] outline, Surface surface, int[] colors) {
+	}
+
+	public Picture picture(FiniteWorldSettings settings, long seed, int pixels) {
+		IslandGeometry geometry = IslandGeometry.of(settings);
+		int[] outline = IslandPicture.colors(geometry.withCoastSeed(ClimateFunction.coastSeed(seed)), pixels);
+		Surface surface = sample(settings, seed, pixels);
+		return new Picture(outline, surface, SurfaceColors.of(surface, outline, pixels, 2.0 * geometry.halfSize() / pixels));
 	}
 
 	public Surface sample(FiniteWorldSettings settings, long seed, int pixels) {

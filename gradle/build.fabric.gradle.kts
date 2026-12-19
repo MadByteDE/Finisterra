@@ -23,6 +23,8 @@ loom {
 	val runRoot = if (sc.current.parsed > "26.3") "run" else "run/$minecraft/fabric"
 	runConfigs.configureEach {
 		runDir = rootProject.file(runRoot).relativeTo(projectDir).path
+		// Dev-only aids such as the preview export (PreviewExport); never set outside these runs.
+		property("finisterra.devTools", "true")
 	}
 	runConfigs.named("client") {
 		// Under XWayland, SDL3 (MC 26.x) loses OpenGL and the mouse look snaps back; native Wayland avoids both.

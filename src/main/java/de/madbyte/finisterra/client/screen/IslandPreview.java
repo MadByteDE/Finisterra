@@ -218,9 +218,7 @@ public final class IslandPreview {
 				return null;
 			}
 			Outline shape = Outline.of(request.settings(), request.seed());
-			double blocks = 2.0 * shape.geometry().halfSize() / PIXELS;
-			int[] colors = SurfaceColors.of(world.sample(request.settings(), request.seed(), PIXELS), shape.colors(), PIXELS, blocks);
-			return new Picture(shape, request, colors);
+			return new Picture(shape, request, world.picture(request.settings(), request.seed(), PIXELS).colors());
 		});
 	}
 

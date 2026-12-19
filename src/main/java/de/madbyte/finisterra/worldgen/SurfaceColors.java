@@ -1,6 +1,5 @@
-package de.madbyte.finisterra.client.screen;
+package de.madbyte.finisterra.worldgen;
 
-import de.madbyte.finisterra.worldgen.PreviewWorld;
 import de.madbyte.finisterra.worldgen.island.IslandPicture;
 
 import java.util.HashMap;

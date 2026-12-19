@@ -5,6 +5,7 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
+import de.madbyte.finisterra.worldgen.PreviewExport;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.wrap.WorldWrap;
 import de.madbyte.finisterra.wrap.WrapState;
@@ -52,6 +53,7 @@ public final class Finisterra {
 			if (WorldWrap.state(server).map(WrapState::enabled).orElse(false)) {
 				warnIfMarginNarrowerThanViewDistance(settings, server.getPlayerList().getViewDistance());
 			}
+			PreviewExport.runIfRequested(server, source);
 		});
 	}
 

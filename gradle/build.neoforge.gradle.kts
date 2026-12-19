@@ -42,6 +42,10 @@ neoForge {
 			gameDirectory = rootProject.file(runRoot)
 			programArgument("--nogui")
 		}
+		// Dev-only aids such as the preview export (PreviewExport); never set outside these runs.
+		configureEach {
+			systemProperty("finisterra.devTools", "true")
+		}
 	}
 
 	mods {

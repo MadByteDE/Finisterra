@@ -18,7 +18,7 @@ Internal development reference for the mod. It applies to everyone working on th
 ## Context
 
 Mod for Minecraft 26.4, 26.3 and 1.21.1 on Fabric and NeoForge (one jar per version and loader). Generates a **finite island world** in the overworld:
-- adjustable island size (48–512 chunks, default 96), base shape a deformed superellipse, plus an ocean margin (default 12 chunks) on each side
+- adjustable island size (32–512 chunks, default 96), base shape a deformed superellipse, plus an ocean margin (default 12 chunks) on each side
 - **wraps**: whoever crosses the border at one edge comes out on the opposite side
 - configurable biomes: by default the biomes important for play appear at least once; single biomes can be disabled or weighted
 - important structures are guaranteed at least once
@@ -70,12 +70,12 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 - `./gradlew build` green.
 - In game: ocean all around the island, cross the edge by boat/flight, `/locate biome`, F3.
-- Server with `level-type=finisterra:finite_island` and `config/finisterra.json`.
+- Server with `level-type=finisterra:finite_island` and `config/finisterra/settings.json`.
 
 ## Release
 
-- The first public release was 1.0.0; development started at 0.1.0. An earlier, unpublished line up to 2.0.0 was discontinued; it is not carried over and not listed. Version in `gradle/stonecutter.properties.toml`; changes per version in `docs/CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
-- Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z`, before `build-release.sh` runs: only a clean build on that tag carries the version number, every other build is named `<last release>-snapshot-<commit>` (jar and in game; NeoForge needs a leading digit).
+- The first public release was 1.0.0; an earlier, unpublished line up to 2.0.0 is not carried over and not listed. Version in `gradle/stonecutter.properties.toml`; changes per version in `docs/CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
+- Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z` before `build-release.sh` runs (jar names and snapshot builds: `docs/agents/build-release.md`).
 - License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The author attribution reads the same in the README, the "About" tab and `ADDITIONAL-TERMS.md`; when changing it, update all three.
 
 ## Commits
