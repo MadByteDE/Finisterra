@@ -22,6 +22,10 @@
 		"minecraft:lukewarm_ocean",
 		"minecraft:deep_lukewarm_ocean"
 	],
+	"disable_biomes": [
+		"minecraft:frozen_ocean",
+		"minecraft:deep_frozen_ocean"
+	],
 	"settings": {
 		"island_roundness": 50,
 		"outline_deformation": 35,

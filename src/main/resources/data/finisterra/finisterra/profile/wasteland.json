@@ -22,6 +22,10 @@
 		"biomesoplenty:dead_forest",
 		"biomesoplenty:old_growth_dead_forest"
 	],
+	"disable_biomes": [
+		"minecraft:frozen_ocean",
+		"minecraft:deep_frozen_ocean"
+	],
 	"settings": {
 		"inland_water": "fewest",
 		"rock_formations": "more",
