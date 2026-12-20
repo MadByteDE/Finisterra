@@ -47,4 +47,4 @@ Inspired by [this video](https://www.youtube.com/watch?v=mv8Cb-jixf0) by Thomatr
 
 ## License
 
-Finisterra is licensed under the [GNU Lesser General Public License v3.0 only](COPYING.LESSER) (LGPL-3.0-only), which builds on the [GNU General Public License v3.0](COPYING), with [additional terms](ADDITIONAL-TERMS.md) under its section 7: modified versions must keep the author attribution, be clearly marked as modified and use a different name.
+Finisterra is licensed under the [GNU Lesser General Public License v3.0 only](COPYING.LESSER) (LGPL-3.0-only), which builds on the [GNU General Public License v3.0](COPYING), with [additional terms](ADDITIONAL-TERMS.md) under its section 7: modified versions must name Finisterra by MadByte and its use of AI, must not pass as the original and must use a different name.

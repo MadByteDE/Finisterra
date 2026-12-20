@@ -34,7 +34,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Vanilla widgets in a tab of their own, as YACL's option list does not suit them. The author attribution must stay
- * visible here, worded as in the README and ADDITIONAL-TERMS.md.
+ * visible here, worded as in the README and the mod metadata.
  */
 record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 	private static final Identifier LOGO = Finisterra.id("textures/gui/logo.png");
