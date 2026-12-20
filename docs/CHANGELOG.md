@@ -24,7 +24,6 @@
 - **Shorter `/finisterra info` and `biomes`:** the three largest biomes per climate, the rest on hover; the mods behind the biomes show on hover of the biome line.
 - **Author attribution** now also stands in the mod's description in mod lists.
 - **License terms:** forks now only have to state that they are a modified version of Finisterra by MadByte and that Finisterra was written with the help of AI, also in their mod metadata.
-- **Test builds** between releases are named `<last release>-snapshot-<commit>`.
 
 ### Fixed
 
