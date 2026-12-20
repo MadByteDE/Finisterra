@@ -15,7 +15,7 @@ mod.mc_compat = "~26.3"
 # Quilt Loader reports a 0.19.x fabricloader version; Fabric API itself needs 0.19.3.
 mod.loader_compat = ">=0.19.3"
 deps.fabric_api = "0.165.0+26.3"
-deps.yacl = "3.9.7+26.3-fabric"
+deps.yacl = "3.9.12+26.3-fabric"
 deps.terrablender = "26.3.0.0.9"
 
 [fabric."26.4"]
@@ -37,7 +37,7 @@ deps.terrablender = "4.1.0.8"
 mod.mc_compat = "[26.3,26.4)"
 mod.neo_compat = "[26.3,)"
 deps.neoforge = "26.3.0.101"
-deps.yacl = "3.9.7+26.3-neoforge"
+deps.yacl = "3.9.12+26.3-neoforge"
 deps.terrablender = "26.3.0.0.9"
 
 [neoforge."26.4"]

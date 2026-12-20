@@ -11,6 +11,7 @@
 - **More levels:** `fewest` and `most` for biome variety and inland water, `most` for rock formations.
 - **Tiny islands:** island size from 32 chunks; *Castaway* now starts on one. Very small islands have no room for every biome and structure.
 - **More in the screen:** outline deformation and the structure guarantee.
+- **Island facts on F3:** how far the shore is, which biome the area was meant to get, and where its terrain comes from.
 
 ### Changed
 
@@ -19,11 +20,16 @@
 - **Config folder:** all files now lie in `config/finisterra/`; an existing `finisterra.json` is moved there once.
 - **New icon and logo:** a real island, drawn from the new preview.
 - **Windswept biomes:** new worlds have them only in their own areas, which are hillier now; no more flat windswept land between other biomes. This includes the windswept biomes of biome mods.
+- **Faster world start:** planning the guaranteed structures of a new world takes a fraction of the time.
+- **Shorter `/finisterra info` and `biomes`:** the three largest biomes per climate, the rest on hover; the mods behind the biomes show on hover of the biome line.
 - **Test builds** between releases are named `<last release>-snapshot-<commit>`.
 
 ### Fixed
 
 - **Disabled oceans:** new worlds no longer fill the open sea with mushroom fields or forest where a warm or cold ocean is switched off.
+- **Structures that were never built:** with mods that replace a vanilla structure, the guarantee no longer adds starts where only an empty placeholder stood, which `/locate` then found.
+- **Loading with conflicting mods:** the Nether portal exit and the bonus chest give way when another mod changes the same spot, instead of stopping the game from loading.
+- **Blank settings screen with YACL 3.9.12 on 26.3:** the screen works again; Finisterra now asks for at least the YACL version it was built with.
 
 ### Compatibility
 

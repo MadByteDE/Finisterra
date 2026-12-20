@@ -94,7 +94,8 @@ tasks.processResources {
 		"version" to "${project.version}",
 		"minecraft" to "${sc.properties["mod.mc_compat"]}",
 		"loader" to "${sc.properties["mod.loader_compat"]}",
-		"java" to "$java"
+		"java" to "$java",
+		"yacl" to "${sc.properties["deps.yacl"]}".substringBefore('+')
 	)
 	inputs.properties(props)
 	filesMatching(listOf("fabric.mod.json", "*.mixins.json")) {

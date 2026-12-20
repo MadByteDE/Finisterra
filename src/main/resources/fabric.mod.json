@@ -28,5 +28,8 @@
 	},
 	"recommends": {
 		"yet_another_config_lib_v3": "*"
+	},
+	"breaks": {
+		"yet_another_config_lib_v3": "<${yacl}"
 	}
 }

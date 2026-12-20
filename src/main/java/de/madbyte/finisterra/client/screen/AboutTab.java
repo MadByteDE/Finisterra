@@ -11,26 +11,26 @@ import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.CustomTabProvider;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.gui.YACLScreen;
-//? if >26.3
+//? if >=26.3
 import dev.isxander.yacl3.gui.tab.TabExt;
+
+import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
-//? if >26.3
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-//? if <=26.3
+//? if <26.3
 /*import net.minecraft.client.gui.components.tabs.Tab;*/
+import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-
-//? if >26.3
-import org.jspecify.annotations.Nullable;
 
 /**
  * Vanilla widgets in a tab of their own, as YACL's option list does not suit them. The author attribution must stay
@@ -53,29 +53,22 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 		return Component.empty();
 	}
 
-	//? if >26.3 {
 	@Override
-	public TabExt createTab(YACLScreen screen, ScreenRectangle area) {
-	//?} else {
-	/*@Override
-	public Tab createTab(YACLScreen screen, ScreenRectangle area) {
-	*///?}
+	public Content createTab(YACLScreen screen, ScreenRectangle area) {
 		return new Content(name, Math.min(area.width() - 40, MAX_TEXT_WIDTH));
 	}
 
-	//? if >26.3 {
-	private static final class Content extends GridLayoutTab implements TabExt {
-		private final Component name;
+	/** Not a GridLayoutTab, whose constructor differs between versions; methods without @Override exist only in some. */
+	//? if >=26.3 {
+	static final class Content implements TabExt {
 	//?} else {
-	/*private static final class Content extends GridLayoutTab {
+	/*static final class Content implements Tab {
 	*///?}
+		private final GridLayout layout = new GridLayout();
+		private final Component name;
 
 		Content(Component name, int textWidth) {
-			//? if >26.3 {
 			this.name = name;
-			//?} else {
-			/*super(name);
-			*///?}
 			Font font = Minecraft.getInstance().font;
 			GridLayout.RowHelper rows = layout.rowSpacing(6).createRowHelper(1);
 			rows.defaultCellSetting().alignHorizontallyCenter();
@@ -89,17 +82,32 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 			rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(MUTED), font),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
 		}
-		//? if >26.3 {
 
 		@Override
+		public void visitChildren(Consumer<AbstractWidget> consumer) {
+			layout.visitWidgets(consumer);
+		}
+
+		@Override
+		public void doLayout(ScreenRectangle area) {
+			layout.arrangeElements();
+			FrameLayout.alignInRectangle(layout, area, 0.5F, 1 / 6F);
+		}
+
+		public Layout getLayout() {
+			return layout;
+		}
+
 		public Component getTabTitle() {
 			return name;
 		}
 
-		@Override
-		public @Nullable Tooltip getTooltip() {
+		public Component getTabExtraNarration() {
+			return Component.empty();
+		}
+
+		public Tooltip getTooltip() {
 			return null;
 		}
-		//?}
 	}
 }

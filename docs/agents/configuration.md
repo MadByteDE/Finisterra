@@ -29,7 +29,7 @@
   - **Biomes** (`BiomeOptions`): single-biome island (cycling list, "Choose …" opens a searchable list), then one collapsed group per mod (`BiomeTableModel`) with a summary (enabled / all, share of the island, red without a land biome), a group toggle and a tick box per biome (tooltip: climate ranges).
   - **Biome weighting:** tier (biomes with cells, caves) and weight (biomes with cells). The weight slider moves over fixed steps containing every default weight. The word beside it estimates frequency: island cells (≈ half of (island size / cell size)²) · weight / summed weight, bounds 0.2, 0.6, 1.5, 4; guaranteed tiers at least "normal".
   - **Structures:** the guarantee as a whole (`guarantee_structures`), then a tick box per set of `#finisterra:guaranteed` (`unguaranteed_structures`), greyed out while the guarantee is off.
-  - **About** (`AboutTab`): logo, version, author attribution (same wording as README and `ADDITIONAL-TERMS.md`), credits, license.
+  - **About** (`AboutTab`): logo, version, author attribution (same wording as README and `ADDITIONAL-TERMS.md`), credits, license. `Content` implements YACL's tab interface itself (`TabExt` on 26.x, `Tab` on 1.21.1) instead of extending vanilla's `GridLayoutTab`, whose constructor differs between versions; `createTab` returns `Content`, so the compiler bridges to the return type of the YACL it was built with. A newer YACL that changes this API leaves the screen blank (YACL 3.9.12 on 26.3 broke 1.0.0–1.2.0), so the jars require at least the YACL version they are built against (`breaks` in `fabric.mod.json`, `versionRange` in `neoforge.mods.toml`, both from `deps.yacl`).
 
 ## Config file
 

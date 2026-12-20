@@ -98,6 +98,7 @@ tasks.processResources {
 		"minecraft" to "${sc.properties["mod.mc_compat"]}",
 		"neoforge" to "${sc.properties["mod.neo_compat"]}",
 		"java" to "$java",
+		"yacl" to "${sc.properties["deps.yacl"]}".substringBefore('+'),
 		"version_mixins" to listOfNotNull("client", if (legacy) "legacy" else null)
 				.joinToString("") { "[[mixins]]\nconfig = \"finisterra.$it.mixins.json\"\n" }
 	)
