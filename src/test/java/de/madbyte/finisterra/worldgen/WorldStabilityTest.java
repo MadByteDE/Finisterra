@@ -54,7 +54,9 @@ class WorldStabilityTest {
 			Map.entry("1.1 default", List.of(-9209953678953708745L, -529794020852331099L)),
 			Map.entry("1.1 small", List.of(-6427398603684941829L, 94718703389619042L)),
 			Map.entry("1.2 default", List.of(-2398732452004313819L, 6714942677333643002L)),
-			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)));
+			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)),
+			Map.entry("1.3 default", List.of(4057828300255509559L, 3830859931007435523L)),
+			Map.entry("1.3 small", List.of(1053374167115360958L, 6319986963111084661L)));
 	//?} else if >=26.1 {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
 			Map.entry("default", List.of(4057828300255509559L, 6287642745418678030L)),
@@ -64,7 +66,9 @@ class WorldStabilityTest {
 			Map.entry("1.1 default", List.of(-6420219434959204671L, -7659004517633729723L)),
 			Map.entry("1.1 small", List.of(6572927215604540090L, 94718703389619042L)),
 			Map.entry("1.2 default", List.of(5642071591627552078L, -6069342169636599369L)),
-			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)));
+			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)),
+			Map.entry("1.3 default", List.of(4057828300255509559L, 6287642745418678030L)),
+			Map.entry("1.3 small", List.of(1053374167115360958L, 1012804702997726651L)));
 	*///?} else {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
 			Map.entry("default", List.of(-8956196961140293967L, -8034149735344742208L)),
@@ -74,7 +78,9 @@ class WorldStabilityTest {
 			Map.entry("1.1 default", List.of(-7755299486010713957L, 5515710435563204036L)),
 			Map.entry("1.1 small", List.of(8298815069195211319L, -3546815927810837137L)),
 			Map.entry("1.2 default", List.of(-2635744701745931878L, -3268713489398046907L)),
-			Map.entry("1.2 small", List.of(7032747082403506066L, 119622519120339355L)));
+			Map.entry("1.2 small", List.of(7032747082403506066L, 119622519120339355L)),
+			Map.entry("1.3 default", List.of(-8956196961140293967L, -8034149735344742208L)),
+			Map.entry("1.3 small", List.of(5756926592768660291L, 2371795948695069817L)));
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
@@ -93,7 +99,8 @@ class WorldStabilityTest {
 			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
 			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	/** Released worldgen versions after 1.0, by release: today's default and small settings with that version. */
-	private static final Map<String, Integer> RELEASED = Map.of("1.1", 1, "1.2", 2);
+	private static final Map<String, Released> RELEASED = Map.of("1.1", new Released(1, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION),
+			"1.2", new Released(2, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION), "1.3", new Released(3, 15));
 	private static final Map<String, FiniteWorldSettings> SETTINGS = settings();
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */
@@ -112,12 +119,16 @@ class WorldStabilityTest {
 	private static Map<String, FiniteWorldSettings> settings() {
 		Map<String, FiniteWorldSettings> settings = new TreeMap<>(Map.of("default", FiniteWorldSettings.DEFAULT, "small", SMALL,
 				"1.0 default", DEFAULT_1_0, "1.0 small", SMALL_1_0));
-		RELEASED.forEach((release, version) -> {
-			settings.put(release + " default", withWorldgenVersion(FiniteWorldSettings.DEFAULT, version,
-					FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION));
-			settings.put(release + " small", withWorldgenVersion(SMALL, version, SMALL.outlineDeformation()));
+		RELEASED.forEach((release, released) -> {
+			settings.put(release + " default", withWorldgenVersion(FiniteWorldSettings.DEFAULT, released.worldgenVersion(),
+					released.defaultOutlineDeformation()));
+			settings.put(release + " small", withWorldgenVersion(SMALL, released.worldgenVersion(), SMALL.outlineDeformation()));
 		});
 		return settings;
+	}
+
+	/** A release's worldgen version and the outline deformation its new worlds started with. */
+	private record Released(int worldgenVersion, int defaultOutlineDeformation) {
 	}
 
 	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version, int outlineDeformation) {
