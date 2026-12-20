@@ -46,4 +46,18 @@ public final class FiniteWorldPreset {
 		FiniteBiomeSource changed = source.withSettings(changedSettings);
 		return dimensions.replaceOverworldGenerator(registries, new NoiseBasedChunkGenerator(changed, noise.generatorSettings()));
 	}
+
+	/** A finite world created anew from a saved one takes the biome mods installed now, like the data packs vanilla adds. */
+	//? if >=26.1 {
+	public static WorldDimensions withInstalledBiomeMods(WorldDimensions dimensions, HolderLookup.Provider registries) {
+	//?} else {
+	/*public static WorldDimensions withInstalledBiomeMods(WorldDimensions dimensions, RegistryAccess registries) {
+	*///?}
+		if (!(dimensions.overworld() instanceof NoiseBasedChunkGenerator noise) || !(noise.getBiomeSource() instanceof FiniteBiomeSource source)) {
+			return dimensions;
+		}
+		return source.withInstalledBiomeMods()
+				.map(changed -> dimensions.replaceOverworldGenerator(registries, new NoiseBasedChunkGenerator(changed, noise.generatorSettings())))
+				.orElse(dimensions);
+	}
 }

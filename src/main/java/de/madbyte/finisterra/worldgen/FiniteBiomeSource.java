@@ -186,6 +186,14 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return new FiniteBiomeSource(newSettings, parameters, storedRegions, storedWindswept, biomes);
 	}
 
+	/** For a world created anew from a saved one ("Re-Create"): the biome mods installed now, as in any new world. */
+	public Optional<FiniteBiomeSource> withInstalledBiomeMods() {
+		if (storedRegions.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new FiniteBiomeSource(settings, parameters, Optional.empty(), Optional.empty(), biomes));
+	}
+
 	public LayoutProvider layouts() {
 		return layouts;
 	}
