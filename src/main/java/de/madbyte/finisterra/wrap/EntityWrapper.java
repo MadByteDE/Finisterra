@@ -18,6 +18,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,7 +35,8 @@ import net.minecraft.world.level.portal.TeleportTransition;
 
 /** Moves entities that left the world to the opposite side. */
 final class EntityWrapper {
-	private static final double LEASHED_EDGE_DISTANCE = 1.0;
+	/** How far mobs and leashed entities land inside the opposite edge, so they do not wrap straight back. */
+	private static final double LANDING_EDGE_DISTANCE = 1.0;
 	/** Most entities a wrap takes along on leashes, chains included. */
 	private static final int MAX_LEASHED = 32;
 	/** How far an entity that is held at the seam stays inside the world. */
@@ -80,11 +83,14 @@ final class EntityWrapper {
 
 	/**
 	 * Leashed entities move along with their holder, down chains of leashes; otherwise they would stay behind and the leash
-	 * would snap. They usually trail behind the holder, so after the same shift they would lie outside the opposite edge and wrap straight
-	 * back. Keeping them just inside the world leaves them next to their holder instead.
+	 * would snap. They usually trail behind the holder, so after the same shift they would lie outside the opposite edge and
+	 * wrap straight back. Keeping them just inside the world leaves them next to their holder instead.
 	 */
 	private static void wrap(ServerLevel level, Entity entity, WorldBounds bounds) {
-		Vec3 seamOffset = new Vec3(bounds.wrap(entity.getX()) - entity.getX(), 0.0, bounds.wrap(entity.getZ()) - entity.getZ());
+		double edgeDistance = landsAwayFromEdge(entity) ? LANDING_EDGE_DISTANCE : 0.0;
+		double seamX = bounds.clampInside(bounds.wrap(entity.getX()), edgeDistance);
+		double seamZ = bounds.clampInside(bounds.wrap(entity.getZ()), edgeDistance);
+		Vec3 seamOffset = new Vec3(seamX - entity.getX(), 0.0, seamZ - entity.getZ());
 		Optional<Vec3> landing = landingOffset(level, entity, seamOffset);
 		if (landing.isEmpty()) {
 			holdBack(level, entity, bounds);
@@ -95,12 +101,17 @@ final class EntityWrapper {
 		shift(level, entity, offset, true);
 		for (Entity leashedEntity : leashed) {
 			if (!leashedEntity.isPassenger()) {
-				double targetX = bounds.clampInside(leashedEntity.getX() + offset.x, LEASHED_EDGE_DISTANCE);
-				double targetZ = bounds.clampInside(leashedEntity.getZ() + offset.z, LEASHED_EDGE_DISTANCE);
+				double targetX = bounds.clampInside(leashedEntity.getX() + offset.x, LANDING_EDGE_DISTANCE);
+				double targetZ = bounds.clampInside(leashedEntity.getZ() + offset.z, LANDING_EDGE_DISTANCE);
 				Vec3 leashedOffset = new Vec3(targetX - leashedEntity.getX(), offset.y, targetZ - leashedEntity.getZ());
 				landingOffset(level, leashedEntity, leashedOffset).ifPresent(free -> shift(level, leashedEntity, free, true));
 			}
 		}
+	}
+
+	/** Mobs wandering at the seam would wrap back and forth; with a player on board the wrap stays seamless. */
+	private static boolean landsAwayFromEdge(Entity entity) {
+		return entity instanceof Mob && entity.getSelfAndPassengers().noneMatch(Player.class::isInstance);
 	}
 
 	/** Everything on leashes held by the entity or its passengers, and down chains of leashes, collected before anything moves. */
