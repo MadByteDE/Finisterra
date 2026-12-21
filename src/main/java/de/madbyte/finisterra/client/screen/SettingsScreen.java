@@ -74,7 +74,8 @@ public final class SettingsScreen {
 				new SettingsDraft(FiniteWorldSettings.DEFAULT, catalog.biomes(), guaranteedStructures));
 		this.guaranteedStructures = guaranteedStructures;
 		this.preview = new IslandPreview(() -> pendingDraft().toSettings(), seed, world);
-		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks, preview);
+		this.biomes = new BiomeOptions(drafts, catalog, this::pendingIslandChunks, this::pendingCellChunks, preview,
+				biome -> BiomeLook.of(world.registries(), biome, catalog.kind(biome)));
 		this.start = profiles.start();
 		this.profile = new ProfileOption(profiles.entries(), draftOf(start).toSettings(),
 				entry -> draftOf(profiles.applyTo().apply(entry, start)).toSettings(),

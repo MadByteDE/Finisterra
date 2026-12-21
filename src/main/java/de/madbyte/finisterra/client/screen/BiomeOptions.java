@@ -29,16 +29,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.level.biome.Climate;
 
 /**
  * The biome tabs: one group per mod with a switch per biome, and the tier and weight of each biome in a
@@ -54,10 +53,6 @@ final class BiomeOptions {
 	private static final String[] FREQUENCIES = {"very_rare", "rare", "normal", "common", "very_common"};
 	private static final int NORMAL = 2;
 	private static final int MUTED = 0xA0A0A0;
-	private static final List<ClimateAxis> CLIMATE_AXES = List.of(new ClimateAxis("temperature", Climate.ParameterPoint::temperature),
-			new ClimateAxis("humidity", Climate.ParameterPoint::humidity), new ClimateAxis("continentalness", Climate.ParameterPoint::continentalness),
-			new ClimateAxis("erosion", Climate.ParameterPoint::erosion), new ClimateAxis("weirdness", Climate.ParameterPoint::weirdness),
-			new ClimateAxis("depth", Climate.ParameterPoint::depth));
 
 	private final Drafts drafts;
 	private final BiomeCatalog catalog;
@@ -65,6 +60,7 @@ final class BiomeOptions {
 	private final IntSupplier islandChunks;
 	private final IntSupplier cellChunks;
 	private final IslandPreview preview;
+	private final Function<String, Optional<BiomeLook>> looks;
 	/** The single-biome option and its values, for the list that picks one. */
 	private Option<String> singleBiome;
 	private List<String> singleBiomeValues = List.of();
@@ -83,14 +79,17 @@ final class BiomeOptions {
 	 * @param islandChunks the island size set so far
 	 * @param cellChunks   the cell size set so far, automatic resolved
 	 * @param preview      the island preview, above every description
+	 * @param looks        weather and colours of a biome, for its description
 	 */
-	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, IslandPreview preview) {
+	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, IslandPreview preview,
+			Function<String, Optional<BiomeLook>> looks) {
 		this.drafts = drafts;
 		this.catalog = catalog;
 		this.table = new BiomeTableModel(catalog, biome -> biomeName(biome).getString(), BiomeOptions::modName);
 		this.islandChunks = islandChunks;
 		this.cellChunks = cellChunks;
 		this.preview = preview;
+		this.looks = looks;
 	}
 
 	/** Once all options exist. */
@@ -322,7 +321,7 @@ final class BiomeOptions {
 		return Component.translatable(KEY + "weight_frequency", weight, Component.translatable(KEY + "frequency." + FREQUENCIES[level]));
 	}
 
-	/** The biome's climate as the parameter list has it (not translated), after a note for biomes without cells. */
+	/** The biome's id, weather and colours, after a note for biomes without cells. */
 	private OptionDescription biomeDescription(String biome) {
 		List<Component> lines = new ArrayList<>();
 		if (catalog.withoutCells().contains(biome)) {
@@ -330,31 +329,8 @@ final class BiomeOptions {
 			lines.add(Component.empty());
 		}
 		lines.add(Component.literal(biome).withColor(MUTED));
-		List<Climate.ParameterPoint> points = catalog.climates().getOrDefault(biome, List.of());
-		CLIMATE_AXES.forEach(axis -> lines.add(Component.literal(axis.name() + ": " + ranges(points.stream().map(axis.parameter()).toList()))));
+		looks.apply(biome).ifPresent(look -> lines.addAll(look.lines()));
 		return ScreenOptions.description(preview, lines.toArray(Component[]::new));
-	}
-
-	/** The ranges a biome covers in one climate parameter, overlapping ones merged. */
-	private static String ranges(List<Climate.Parameter> parameters) {
-		List<float[]> merged = new ArrayList<>();
-		parameters.stream()
-				.map(parameter -> new float[] {Climate.unquantizeCoord(parameter.min()), Climate.unquantizeCoord(parameter.max())})
-				.sorted(Comparator.comparingDouble(range -> range[0]))
-				.forEach(range -> {
-					if (!merged.isEmpty() && range[0] <= merged.getLast()[1]) {
-						merged.getLast()[1] = Math.max(merged.getLast()[1], range[1]);
-					} else {
-						merged.add(range);
-					}
-				});
-		return merged.stream()
-				.map(range -> range[0] == range[1] ? format(range[0]) : format(range[0]) + " … " + format(range[1]))
-				.collect(Collectors.joining(", "));
-	}
-
-	private static String format(float value) {
-		return String.format(Locale.ROOT, "%.2f", value);
 	}
 
 	/** The weight at a slider step; a weight between the steps stays as it is until the slider moves. */
@@ -371,6 +347,4 @@ final class BiomeOptions {
 		return Platform.INSTANCE.namespaceName(namespace);
 	}
 
-	private record ClimateAxis(String name, Function<Climate.ParameterPoint, Climate.Parameter> parameter) {
-	}
 }

@@ -5,6 +5,7 @@ import de.madbyte.finisterra.worldgen.island.IslandPicture;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
 /** The island preview's colours: one per kind of surface biome, shaded by the slope towards the light in the north-west. */
-final class SurfaceColors {
+public final class SurfaceColors {
 	/** The first kind whose tag a biome has gives its colour; mod biomes join through the same tags. */
 	private static final List<Kind> KINDS = List.of(
 			new Kind(BiomeTags.IS_RIVER, IslandPicture.SHALLOWS),
@@ -99,6 +100,13 @@ final class SurfaceColors {
 			tinted |= Math.min(255, channel) << shift;
 		}
 		return tinted;
+	}
+
+	/** For the settings screen: the colour of biomes with bare ground (sand, terracotta, stone), which show no grass or trees. */
+	public static OptionalInt bareGround(Holder<Biome> biome) {
+		boolean bare = biome.is(BiomeTags.IS_BEACH) || biome.is(common("is_stony_shores")) || biome.is(BiomeTags.IS_BADLANDS)
+				|| biome.is(common("is_desert"));
+		return bare ? OptionalInt.of(kindColor(biome) & 0xFFFFFF) : OptionalInt.empty();
 	}
 
 	private static int kindColor(Holder<Biome> biome) {

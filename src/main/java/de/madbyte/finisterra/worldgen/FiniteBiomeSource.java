@@ -423,10 +423,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Set<String> linear = linearBiomes();
 		Map<String, BiomeKind> kinds = new HashMap<>();
 		Set<String> atSurface = new HashSet<>();
-		Map<String, List<Climate.ParameterPoint>> climates = new HashMap<>();
 		for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : BiomeParameters.entries(regions.get().byRegion()).toList()) {
 			String biome = idOf(entry.getSecond());
-			climates.computeIfAbsent(biome, key -> new ArrayList<>()).add(entry.getFirst());
 			if (BiomeParameters.isAtSurface(entry.getFirst())) {
 				atSurface.add(biome);
 			}
@@ -435,7 +433,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		}
 		kinds.replaceAll((biome, kind) -> atSurface.contains(biome) ? kind : BiomeKind.CAVE);
 		placeholders.forEach(kinds::remove);
-		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), climates, modBiomeClimates());
+		return new BiomeCatalog(biomeIds(), kinds, withoutCells(), modBiomeClimates());
 	}
 
 	/**

@@ -5,6 +5,7 @@
 ### Changed
 
 - **Customize** opens faster the first time, most noticeably with many biome mods.
+- **Biome descriptions** in the settings screen show the biome's weather and its grass, leaf and water colours instead of raw climate values, also for biomes from mods.
 
 ### Fixed
 
