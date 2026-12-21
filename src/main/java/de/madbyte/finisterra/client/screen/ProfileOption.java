@@ -72,7 +72,7 @@ final class ProfileOption {
 		describe(value);
 		option = Option.<String>createBuilder()
 				.name(Component.translatable(KEY + "profile"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile.description"), Component.empty(), chosenDescription))
+				.description(ScreenOptions.description(preview, chosenDescription, Component.empty(), Component.translatable(KEY + "profile.description")))
 				.binding(value, () -> value, chosen -> value = chosen)
 				.customController(ProfileCycling::new)
 				.addListener((self, event) -> {

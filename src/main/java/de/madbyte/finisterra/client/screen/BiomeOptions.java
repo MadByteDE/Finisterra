@@ -196,7 +196,7 @@ final class BiomeOptions {
 		MutableComponent summary = groupDescriptions.computeIfAbsent(namespace, key -> Component.empty());
 		return OptionGroup.createBuilder()
 				.name(Component.literal(modName(namespace)))
-				.description(ScreenOptions.description(preview, description, Component.empty(), summary))
+				.description(ScreenOptions.description(preview, summary, Component.empty(), description))
 				.collapsed(true);
 	}
 
@@ -321,15 +321,15 @@ final class BiomeOptions {
 		return Component.translatable(KEY + "weight_frequency", weight, Component.translatable(KEY + "frequency." + FREQUENCIES[level]));
 	}
 
-	/** The biome's id, weather and colours, after a note for biomes without cells. */
+	/** The biome's id, weather and colours, before a note for biomes without cells. */
 	private OptionDescription biomeDescription(String biome) {
 		List<Component> lines = new ArrayList<>();
-		if (catalog.withoutCells().contains(biome)) {
-			lines.add(Component.translatable(KEY + "without_cells"));
-			lines.add(Component.empty());
-		}
 		lines.add(Component.literal(biome).withColor(MUTED));
 		looks.apply(biome).ifPresent(look -> lines.addAll(look.lines()));
+		if (catalog.withoutCells().contains(biome)) {
+			lines.add(Component.empty());
+			lines.add(Component.translatable(KEY + "without_cells"));
+		}
 		return ScreenOptions.description(preview, lines.toArray(Component[]::new));
 	}
 
