@@ -108,7 +108,8 @@ final class EntityWrapper {
 	private static boolean fits(ServerLevel level, Entity entity, Vec3 offset) {
 		return entity.getSelfAndPassengers().allMatch(part -> {
 			AABB box = part.getBoundingBox().move(offset);
-			return !chunksReady(level, box) || level.noCollision(part, box);
+			// Blocks only: entities may overlap and push apart, and a ridden happy ghast is solid to the ghasts it takes along.
+			return !chunksReady(level, box) || level.noBlockCollision(part, box);
 		});
 	}
 

@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Re-Create World** now brings in biome mods installed since the old world was made; before, their biomes were missing from the settings screen and the island.
+- **Leashed happy ghasts** no longer stay behind at the world edge while you ride another happy ghast.
 
 ## 1.3.0
 
