@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
 /**
@@ -37,8 +38,11 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 	private static final String[] TEMPERATURES = {"cold", "cool", "mild", "warm", "hot"};
 	/** Paler than the weather symbols. */
 	private static final int[] TEMPERATURE_COLORS = {0x9FC3E8, 0xB8CCD8, 0xC8DCB4, 0xE8C39A, 0xE8A08C};
-	private static final Map<String, Integer> CAVE_COLORS = Map.of("minecraft:dripstone_caves", 0x866043, "minecraft:lush_caves", 0x6A8A3A,
+	private static final int LUSH = 0x6A8A3A;
+	private static final Map<String, Integer> CAVE_COLORS = Map.of("minecraft:dripstone_caves", 0x866043, "minecraft:lush_caves", LUSH,
 			"minecraft:deep_dark", 0x1D4B53, "minecraft:ice_caves", 0xA9C8F0, "minecraft:sulfur_caves", 0xC9B23A);
+	/** Lush caves of mods join it. */
+	private static final TagKey<Biome> IS_LUSH = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_lush"));
 	private static final int GRAVEL = 0x8A8580;
 	private static final int SNOW = 0xE0F0FF;
 	/** Vanilla cools the air from sea level + 17 by 0.05 per 40 blocks; snow lines above the usual heights are left out. */
@@ -49,7 +53,8 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 	static Optional<BiomeLook> of(HolderLookup.Provider registries, String id, BiomeKind kind) {
 		return registries.lookupOrThrow(Registries.BIOME).get(ResourceKey.create(Registries.BIOME, Identifier.parse(id))).map(holder -> {
 			Biome biome = holder.value();
-			OptionalInt caveColor = CAVE_COLORS.containsKey(id) ? OptionalInt.of(CAVE_COLORS.get(id)) : OptionalInt.empty();
+			OptionalInt caveColor = CAVE_COLORS.containsKey(id) ? OptionalInt.of(CAVE_COLORS.get(id))
+					: holder.is(IS_LUSH) ? OptionalInt.of(LUSH) : OptionalInt.empty();
 			// No tag tells gravel: vanilla's gravelly hills are about half gravel, gravel beaches of mods carry only the beach tag.
 			OptionalInt ground = id.contains("gravel") ? OptionalInt.of(GRAVEL) : SurfaceColors.bareGround(holder);
 			float base = biome.getBaseTemperature();
@@ -57,7 +62,8 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 			boolean snow = base < TEMPERATURE_BOUNDS[0];
 			int line = COOLING_START + Math.round((base - TEMPERATURE_BOUNDS[0]) * BLOCKS_PER_DEGREE / 10.0F) * 10;
 			OptionalInt snowLine = !snow && biome.hasPrecipitation() && line <= HIGHEST_SNOW_LINE ? OptionalInt.of(line) : OptionalInt.empty();
-			return new BiomeLook(kind, ground, caveColor, biome.getGrassColor(0.0, 0.0), biome.getFoliageColor(), biome.getWaterColor(), level,
+			int foliage = SurfaceColors.fixedLeaves(holder).orElse(biome.getFoliageColor());
+			return new BiomeLook(kind, ground, caveColor, biome.getGrassColor(0.0, 0.0), foliage, biome.getWaterColor(), level,
 					snow, snowLine, biome.hasPrecipitation());
 		});
 	}

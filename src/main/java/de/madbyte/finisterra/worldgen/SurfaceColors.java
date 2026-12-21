@@ -16,11 +16,27 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
+import org.jspecify.annotations.Nullable;
+
 /** The island preview's colours: one per kind of surface biome, shaded by the slope towards the light in the north-west. */
 public final class SurfaceColors {
+	private static final Kind CHERRY = new Kind(common("primary_wood_type/cherry"), Biomes.CHERRY_GROVE, 0xFFE6A3C2);
+	// Biomes of Terrestria and Regions Unexplored whose look their tags miss: leaves of a fixed colour (not tinted by the
+	// biome), basalt, red sand.
+	private static final Kind SAKURA = new Kind(null, biome("terrestria:sakura_forest"), 0xFFE6A3C2);
+	private static final Kind JAPANESE_MAPLE = new Kind(null, biome("terrestria:japanese_maple_forest"), 0xFF8C2430);
+	private static final Kind OUTBACK = new Kind(null, biome("terrestria:outback"), 0xFFB8652E);
+	private static final Kind AUTUMN_MAPLE = new Kind(null, biome("regions_unexplored:autumnal_maple_forest"), 0xFFB0502A);
+	private static final Kind MAGNOLIA = new Kind(null, biome("regions_unexplored:magnolia_woodland"), 0xFFD9A3A0);
+	/** Fields with a few autumn maples: their leaves, but the colour of fields on the map. */
+	private static final Kind PUMPKIN_FIELDS = new Kind(null, biome("regions_unexplored:pumpkin_fields"), 0xFFB0502A);
+	/** After the forests: mods tag forests with mushrooms too (blackwood taiga of Regions Unexplored). */
+	private static final Kind MUSHROOM = new Kind(common("is_mushroom"), 0xFF9A72AE);
+	private static final List<Kind> FIXED_LEAVES = List.of(CHERRY, SAKURA, JAPANESE_MAPLE, AUTUMN_MAPLE, MAGNOLIA, PUMPKIN_FIELDS);
 	/** The first kind whose tag a biome has gives its colour; mod biomes join through the same tags. */
 	private static final List<Kind> KINDS = List.of(
 			new Kind(BiomeTags.IS_RIVER, IslandPicture.SHALLOWS),
+			new Kind(null, biome("terrestria:volcanic_island"), 0xFF4A4A4E),
 			new Kind(BiomeTags.IS_BEACH, 0xFFE3D8A8),
 			new Kind(common("is_stony_shores"), 0xFF8E8E8A),
 			new Kind(common("is_icy"), 0xFFCDE6F2),
@@ -28,10 +44,18 @@ public final class SurfaceColors {
 			new Kind(BiomeTags.IS_BADLANDS, 0xFFC0683A),
 			new Kind(common("is_desert"), 0xFFDDC274),
 			new Kind(BiomeTags.IS_JUNGLE, 0xFF2E8A21),
-			new Kind(common("is_mushroom"), 0xFF9A72AE),
 			new Kind(common("is_swamp"), 0xFF52683A),
+			OUTBACK,
 			new Kind(BiomeTags.IS_SAVANNA, 0xFFA8A454),
-			new Kind(common("primary_wood_type/cherry"), Biomes.CHERRY_GROVE, 0xFFE6A3C2),
+			CHERRY,
+			SAKURA,
+			JAPANESE_MAPLE,
+			AUTUMN_MAPLE,
+			MAGNOLIA,
+			// Biomes whose other tags give the wrong look: a flower meadow among the mountains, pale and red forests.
+			new Kind(null, vanilla("meadow"), 0xFF8FC75E),
+			new Kind(common("primary_wood_type/pale_oak"), vanilla("pale_garden"), 0xFFB4B9AC),
+			new Kind(null, vanilla("dappled_forest"), 0xFFD9742F),
 			new Kind(BiomeTags.IS_MOUNTAIN, 0xFF9A9C94),
 			new Kind(common("is_windswept"), 0xFF7E8F6E),
 			new Kind(BiomeTags.IS_TAIGA, 0xFF3D6B4E),
@@ -39,6 +63,7 @@ public final class SurfaceColors {
 			new Kind(common("is_birch_forest"), 0xFF7FA84E),
 			new Kind(common("is_flower_forest"), 0xFF5A9640),
 			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34),
+			MUSHROOM,
 			new Kind(common("is_plains"), 0xFF8FBF5A));
 	private static final int OTHER_LAND = 0xFF7DAE52;
 	/** Vanilla's water colour of plain oceans; other oceans tint the sea by how their water differs from it. */
@@ -48,15 +73,24 @@ public final class SurfaceColors {
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
 	private static final double[] RISE_STEPS = {-0.4, -0.15, 0.15};
 
-	/** @param vanilla a vanilla biome of the kind, for Minecraft versions whose loaders lack the tag (1.21.1), or null */
-	private record Kind(TagKey<Biome> tag, ResourceKey<Biome> vanilla, int color) {
+	/** @param id a biome of the kind, for one its tags miss or Minecraft versions whose loaders lack the tag (1.21.1), or null */
+	private record Kind(@Nullable TagKey<Biome> tag, @Nullable ResourceKey<Biome> id, int color) {
 		Kind(TagKey<Biome> tag, int color) {
 			this(tag, null, color);
 		}
 
 		boolean matches(Holder<Biome> biome) {
-			return biome.is(tag) || vanilla != null && biome.is(vanilla);
+			return tag != null && biome.is(tag) || id != null && biome.is(id);
 		}
+	}
+
+	/** By id, as older versions lack some of these biomes. */
+	private static ResourceKey<Biome> vanilla(String path) {
+		return ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(path));
+	}
+
+	private static ResourceKey<Biome> biome(String id) {
+		return ResourceKey.create(Registries.BIOME, Identifier.parse(id));
 	}
 
 	private SurfaceColors() {
@@ -102,15 +136,25 @@ public final class SurfaceColors {
 		return tinted;
 	}
 
-	/** For the settings screen: the colour of biomes with bare ground (sand, terracotta, stone), which show no grass or trees. */
+	/** For the settings screen: the colour of biomes with bare ground (sand, terracotta, stone, mycelium), which show no grass or trees. */
 	public static OptionalInt bareGround(Holder<Biome> biome) {
 		boolean bare = biome.is(BiomeTags.IS_BEACH) || biome.is(common("is_stony_shores")) || biome.is(BiomeTags.IS_BADLANDS)
-				|| biome.is(common("is_desert"));
+				|| biome.is(common("is_desert")) || kind(biome) == MUSHROOM || OUTBACK.matches(biome);
 		return bare ? OptionalInt.of(kindColor(biome) & 0xFFFFFF) : OptionalInt.empty();
 	}
 
+	/** For the settings screen: the colour of leaves that the biome does not tint, which show instead of its foliage colour. */
+	public static OptionalInt fixedLeaves(Holder<Biome> biome) {
+		return FIXED_LEAVES.stream().filter(kind -> kind.matches(biome)).mapToInt(kind -> kind.color() & 0xFFFFFF).findFirst();
+	}
+
 	private static int kindColor(Holder<Biome> biome) {
-		return KINDS.stream().filter(kind -> kind.matches(biome)).findFirst().map(Kind::color).orElse(OTHER_LAND);
+		Kind kind = kind(biome);
+		return kind == null ? OTHER_LAND : kind.color();
+	}
+
+	private static @Nullable Kind kind(Holder<Biome> biome) {
+		return KINDS.stream().filter(kind -> kind.matches(biome)).findFirst().orElse(null);
 	}
 
 	/** How much higher the ground is than at the pixel towards the light; ground that rises towards the south-east faces it. */
