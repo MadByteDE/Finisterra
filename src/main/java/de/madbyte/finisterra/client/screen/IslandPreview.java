@@ -9,6 +9,7 @@ import de.madbyte.finisterra.worldgen.island.IslandPicture;
 
 import dev.isxander.yacl3.gui.image.ImageRenderer;
 
+import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -22,6 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.levelgen.WorldOptions;
 
@@ -109,10 +111,10 @@ public final class IslandPreview {
 	}
 
 	/**
-	 * The preview above one description, as large as the room its text leaves: YACL scrolls an image that does not fit
-	 * together with its text out of sight.
+	 * The preview with one description's text below it, drawn here and not by YACL, so that scrolling a long text leaves
+	 * the picture in place.
 	 *
-	 * @param text the description as shown, the same component even when its lines change
+	 * @param text the description, the same component even when its lines change
 	 */
 	ImageRenderer fitting(Component text) {
 		return new Fitted(text);
@@ -144,6 +146,11 @@ public final class IslandPreview {
 		void fill(int x0, int y0, int x1, int y1, int color);
 	}
 
+	/** The graphics' text with shadow, whose type differs between versions. */
+	private interface Writer {
+		void text(FormattedCharSequence text, int x, int y, int color);
+	}
+
 	private final class Fitted implements ImageRenderer {
 		private final Component text;
 
@@ -157,44 +164,55 @@ public final class IslandPreview {
 		//?} else {
 		/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
 		*///?}
-			int room = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y)
-					.map(pane -> pane.imageSize(text, renderWidth))
-					.orElse(DescriptionPane.minimum(renderWidth));
+			Font font = Minecraft.getInstance().font;
+			List<FormattedCharSequence> lines = font.split(text, renderWidth);
+			int textHeight = lines.size() * font.lineHeight;
+			DescriptionPane pane = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y).orElse(new DescriptionPane(y, y));
+			int room = pane.imageSize(renderWidth, font.lineHeight);
+			// The picture stays at the pane's top while YACL scrolls; only the text below it moves.
+			int top = Math.max(pane.top(), y);
+			int scrolled = top - y;
 			// Drawn in screen pixels, so that every pixel of the picture covers as many of them as the others.
 			int scale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
 			int size = sharpSize(room * scale);
 			int left = x * scale + (renderWidth * scale - size) / 2;
+			int shown = Math.ceilDiv(size, scale);
+			//? if >=26.1 {
+			Writer writer = (text, textX, textY, color) -> graphics.text(font, text, textX, textY, color, true);
+			//?} else {
+			/*Writer writer = (text, textX, textY, color) -> graphics.drawString(font, text, textX, textY, color, true);
+			*///?}
 			//? if >=26.1 {
 			graphics.pose().pushMatrix();
 			graphics.pose().scale(1.0F / scale, 1.0F / scale);
-			draw(graphics::fill, left, y * scale, size);
+			draw(graphics::fill, left, top * scale, size);
 			graphics.pose().popMatrix();
 			//?} else {
 			/*graphics.pose().pushPose();
 			graphics.pose().scale(1.0F / scale, 1.0F / scale, 1.0F);
-			draw(graphics::fill, left, y * scale, size);
+			draw(graphics::fill, left, top * scale, size);
 			graphics.pose().popPose();
 			*///?}
-			int shown = Math.ceilDiv(size, scale);
 			// The seed on the sea at the bottom edge, so that a screenshot of the picture tells it.
-			Font font = Minecraft.getInstance().font;
-			String seedText = seed.text().get();
+			Component seedText = Component.literal(seed.text().get());
 			int textWidth = font.width(seedText);
 			if (textWidth <= shown - 4) {
-				int textX = x + (renderWidth - textWidth) / 2;
-				int textY = y + shown - font.lineHeight - 1;
-				//? if >=26.1 {
-				graphics.text(font, seedText, textX, textY, SEED_COLOR, true);
-				//?} else {
-				/*graphics.drawString(font, seedText, textX, textY, SEED_COLOR, true);
-				*///?}
+				writer.text(seedText.getVisualOrderText(), x + (renderWidth - textWidth) / 2, top + shown - font.lineHeight - 1, SEED_COLOR);
 			}
-			return shown;
+			int textTop = top + shown + DescriptionPane.TEXT_GAP;
+			graphics.enableScissor(x, textTop, x + renderWidth, pane.bottom());
+			for (int line = 0; line < lines.size(); line++) {
+				writer.text(lines.get(line), x, textTop - scrolled + line * font.lineHeight, 0xFFFFFFFF);
+			}
+			graphics.disableScissor();
+			// YACL's own text is empty and follows this height after its gap, so it scrolls exactly as far as this text needs.
+			return shown + textHeight;
 		}
 
-		/** The largest whole multiple of the picture that fits; below one picture pixel per screen pixel, all the room. */
+		/** The largest whole multiple of the picture that fits, unless that loses more than an eighth: then all the room. */
 		private static int sharpSize(int room) {
-			return room >= PIXELS ? room / PIXELS * PIXELS : room;
+			int sharp = room / PIXELS * PIXELS;
+			return sharp >= room - room / 8 ? sharp : room;
 		}
 
 		@Override

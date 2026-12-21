@@ -44,7 +44,7 @@ final class ScreenOptions {
 
 	/** Text lines below the island preview, which shrinks to leave them room; the lines may still change. */
 	static OptionDescription description(IslandPreview preview, Component... lines) {
-		// Joined as YACL joins them, so the preview measures the text that is shown.
+		// Joined as YACL joins them; the preview draws the text, YACL gets none (its narrator then reads only the name).
 		MutableComponent text = Component.empty();
 		for (int line = 0; line < lines.length; line++) {
 			text.append(lines[line]);
@@ -52,7 +52,7 @@ final class ScreenOptions {
 				text.append("\n");
 			}
 		}
-		return OptionDescription.createBuilder().text(text).customImage(preview.fitting(text)).build();
+		return OptionDescription.createBuilder().customImage(preview.fitting(text)).build();
 	}
 
 	static <T extends Enum<T>> Option<T> enumOption(String setting, Class<T> type, Binding<T> binding, IslandPreview preview) {
