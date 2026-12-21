@@ -2,6 +2,10 @@
 
 ## 1.3.1 (unreleased)
 
+### Changed
+
+- **Customize** opens faster the first time, most noticeably with many biome mods.
+
 ### Fixed
 
 - **Re-Create World** now brings in biome mods installed since the old world was made; before, their biomes were missing from the settings screen and the island.

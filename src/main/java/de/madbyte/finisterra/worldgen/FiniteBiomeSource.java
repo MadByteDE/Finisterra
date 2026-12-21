@@ -212,8 +212,16 @@ public final class FiniteBiomeSource extends BiomeSource {
 	 * @param enabled   the island's lists without the disabled biomes
 	 */
 	private record Regions(List<BiomeRegion> available, List<BiomeRegion> used, List<Climate.ParameterList<Holder<Biome>>> byRegion,
-			FiniteWorldSettings settings, Set<String> added, List<Climate.ParameterList<Holder<Biome>>> island,
-			List<Climate.ParameterList<Holder<Biome>>> enabled) {
+			FiniteWorldSettings settings, Set<String> added, Supplier<List<Climate.ParameterList<Holder<Biome>>>> lazyIsland,
+			Supplier<List<Climate.ParameterList<Holder<Biome>>>> lazyEnabled) {
+		// Built on first use: every new list builds vanilla's search tree, and the settings screen needs neither.
+		List<Climate.ParameterList<Holder<Biome>>> island() {
+			return lazyIsland.get();
+		}
+
+		List<Climate.ParameterList<Holder<Biome>>> enabled() {
+			return lazyEnabled.get();
+		}
 	}
 
 	private Regions collectRegions() {
@@ -229,11 +237,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Set<String> added = storedRegions.isEmpty() ? Set.of() : biomeIds(byRegion).stream()
 				.filter(biome -> !settings.biomeRules().containsKey(biome))
 				.collect(Collectors.toUnmodifiableSet());
-		List<Climate.ParameterList<Holder<Biome>>> island = BiomeParameters.withCaveContinentalnessShift(byRegion, FiniteBiomeSource::idOf,
-				FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT);
-		List<Climate.ParameterList<Holder<Biome>>> enabled = BiomeParameters.withoutDisabledBiomes(island, FiniteBiomeSource::idOf, biomeSettings,
-				noSubstitutes());
-		return new Regions(available, used, List.copyOf(byRegion), biomeSettings, added, island, enabled);
+		List<Climate.ParameterList<Holder<Biome>>> lists = List.copyOf(byRegion);
+		Supplier<List<Climate.ParameterList<Holder<Biome>>>> island = Suppliers.memoize(() -> BiomeParameters.withCaveContinentalnessShift(lists,
+				FiniteBiomeSource::idOf, FiniteNoiseSettings.CAVE_CONTINENTALNESS_SHIFT));
+		Supplier<List<Climate.ParameterList<Holder<Biome>>>> enabled = Suppliers.memoize(() -> BiomeParameters.withoutDisabledBiomes(island.get(),
+				FiniteBiomeSource::idOf, biomeSettings, noSubstitutes()));
+		return new Regions(available, used, lists, biomeSettings, added, island, enabled);
 	}
 
 	/**
@@ -403,7 +412,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** Placeholders included, which never become targets. */
 	private Set<String> withoutCells() {
-		Set<String> without = BiomeParameters.withoutCells(regions.get().island(), FiniteBiomeSource::idOf, linearBiomes());
+		// The cave shift moves no surface entry across the coast, so the unshifted lists give the same set.
+		Set<String> without = BiomeParameters.withoutCells(regions.get().byRegion(), FiniteBiomeSource::idOf, linearBiomes());
 		without.addAll(placeholders);
 		return without;
 	}
