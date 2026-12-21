@@ -6,6 +6,7 @@
 
 - **Re-Create World** now brings in biome mods installed since the old world was made; before, their biomes were missing from the settings screen and the island.
 - **Leashed happy ghasts** no longer stay behind at the world edge while you ride another happy ghast.
+- **Leashes across the world edge** hold now: chains of leashed animals, such as happy ghasts tied to each other, come along, and a leashed animal no longer wraps back alone when it drifts over the edge.
 
 ## 1.3.0
 

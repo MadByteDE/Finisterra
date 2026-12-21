@@ -5,8 +5,10 @@ import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.world.WorldBounds;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -32,6 +34,8 @@ import net.minecraft.world.level.portal.TeleportTransition;
 /** Moves entities that left the world to the opposite side. */
 final class EntityWrapper {
 	private static final double LEASHED_EDGE_DISTANCE = 1.0;
+	/** Most entities a wrap takes along on leashes, chains included. */
+	private static final int MAX_LEASHED = 32;
 	/** How far an entity that is held at the seam stays inside the world. */
 	private static final double HOLD_BACK_DISTANCE = 0.05;
 	/** How many blocks up or down the landing spot on the opposite side may move to find room. */
@@ -57,12 +61,26 @@ final class EntityWrapper {
 				outside.add(entity);
 			}
 		}
-		outside.forEach(entity -> wrap(level, entity, bounds));
+		for (Entity entity : outside) {
+			if (bounds.contains(entity.getX(), entity.getZ())) {
+				continue; // already taken along by its holder
+			}
+			if (isHeldOnLeash(entity)) {
+				holdBack(level, entity, bounds);
+			} else {
+				wrap(level, entity, bounds);
+			}
+		}
+	}
+
+	/** Leashed entities never wrap on their own: their holder takes them along, otherwise the leash would snap. */
+	private static boolean isHeldOnLeash(Entity entity) {
+		return entity instanceof Leashable leashable && leashable.getLeashHolder() instanceof Entity holder && holder.level() == entity.level();
 	}
 
 	/**
-	 * Leashed entities move along with their holder; otherwise they would stay behind and the leash would snap. They
-	 * usually trail behind the holder, so after the same shift they would lie outside the opposite edge and wrap straight
+	 * Leashed entities move along with their holder, down chains of leashes; otherwise they would stay behind and the leash
+	 * would snap. They usually trail behind the holder, so after the same shift they would lie outside the opposite edge and wrap straight
 	 * back. Keeping them just inside the world leaves them next to their holder instead.
 	 */
 	private static void wrap(ServerLevel level, Entity entity, WorldBounds bounds) {
@@ -73,17 +91,30 @@ final class EntityWrapper {
 			return;
 		}
 		Vec3 offset = landing.get();
-		// The holder may also ride along, e.g. in a boat.
-		List<Leashable> leashed = entity.getSelfAndPassengers().flatMap(rider -> VersionCompat.leashedTo(rider).stream()).toList();
+		Set<Entity> leashed = leashedTo(entity);
 		shift(level, entity, offset, true);
-		for (Leashable leashable : leashed) {
-			if (leashable instanceof Entity leashedEntity && !leashedEntity.isPassenger()) {
+		for (Entity leashedEntity : leashed) {
+			if (!leashedEntity.isPassenger()) {
 				double targetX = bounds.clampInside(leashedEntity.getX() + offset.x, LEASHED_EDGE_DISTANCE);
 				double targetZ = bounds.clampInside(leashedEntity.getZ() + offset.z, LEASHED_EDGE_DISTANCE);
 				Vec3 leashedOffset = new Vec3(targetX - leashedEntity.getX(), offset.y, targetZ - leashedEntity.getZ());
 				landingOffset(level, leashedEntity, leashedOffset).ifPresent(free -> shift(level, leashedEntity, free, true));
 			}
 		}
+	}
+
+	/** Everything on leashes held by the entity or its passengers, and down chains of leashes, collected before anything moves. */
+	private static Set<Entity> leashedTo(Entity entity) {
+		Set<Entity> leashed = new LinkedHashSet<>();
+		List<Entity> holders = new ArrayList<>(entity.getSelfAndPassengers().toList());
+		for (int next = 0; next < holders.size() && leashed.size() < MAX_LEASHED; next++) {
+			for (Leashable leashable : VersionCompat.leashedTo(holders.get(next))) {
+				if (leashable instanceof Entity leashedEntity && leashedEntity != entity && leashed.add(leashedEntity)) {
+					holders.addAll(leashedEntity.getSelfAndPassengers().toList());
+				}
+			}
+		}
+		return leashed;
 	}
 
 	/**
