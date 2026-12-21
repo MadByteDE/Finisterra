@@ -2,6 +2,8 @@ package de.madbyte.finisterra.client.screen;
 
 import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
 
+import de.madbyte.finisterra.ServerTexts;
+import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.BiomeKind;
 import de.madbyte.finisterra.worldgen.SurfaceColors;
 
@@ -11,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -57,6 +60,14 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 			return new BiomeLook(kind, ground, caveColor, biome.getGrassColor(0.0, 0.0), biome.getFoliageColor(), biome.getWaterColor(), level,
 					snow, snowLine, biome.hasPrecipitation());
 		});
+	}
+
+	/** The biome's name above its weather and colours, for the island preview under the mouse. */
+	static List<Component> hoverLines(HolderLookup.Provider registries, Holder<Biome> biome, BiomeCatalog catalog) {
+		String id = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
+		List<Component> lines = new ArrayList<>(List.of(ServerTexts.biomeName(id)));
+		of(registries, id, catalog.kind(id)).ifPresent(look -> lines.addAll(look.lines()));
+		return lines;
 	}
 
 	List<Component> lines() {

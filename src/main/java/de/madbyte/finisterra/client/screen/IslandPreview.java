@@ -13,10 +13,12 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.Holder;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -25,6 +27,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.WorldOptions;
 
 import org.jspecify.annotations.Nullable;
@@ -40,10 +43,14 @@ public final class IslandPreview {
 	private static final int PIXELS = 128;
 	/** Faint white, so that land under the seed (a mushroom islet) still shows. */
 	private static final int SEED_COLOR = 0x60FFFFFF;
+	private static final long HOVER_DELAY_MILLIS = 1000;
 
 	private final Supplier<FiniteWorldSettings> pending;
 	private final Seed seed;
 	private final PreviewWorld world;
+	private final Function<Holder<Biome>, List<Component>> biomeInfo;
+	/** Since when the mouse is on the picture, or -1. */
+	private long hoverSince = -1;
 	private long changedAt;
 	private boolean outlineDue = true;
 	private boolean surfaceDue = true;
@@ -66,8 +73,8 @@ public final class IslandPreview {
 	private record Surface(FiniteWorldSettings settings, long seed) {
 	}
 
-	/** @param surface null while only the outline is shown */
-	private record Picture(Outline outline, @Nullable Surface surface, int[] colors) {
+	/** @param surface null while only the outline is shown, as {@code biomes} */
+	private record Picture(Outline outline, @Nullable Surface surface, int[] colors, @Nullable List<Holder<Biome>> biomes) {
 	}
 
 	/**
@@ -90,11 +97,15 @@ public final class IslandPreview {
 		}
 	}
 
-	/** @param pending the settings as set so far */
-	IslandPreview(Supplier<FiniteWorldSettings> pending, Seed seed, PreviewWorld world) {
+	/**
+	 * @param pending   the settings as set so far
+	 * @param biomeInfo the lines shown for the biome under the mouse
+	 */
+	IslandPreview(Supplier<FiniteWorldSettings> pending, Seed seed, PreviewWorld world, Function<Holder<Biome>, List<Component>> biomeInfo) {
 		this.pending = pending;
 		this.seed = seed;
 		this.world = world;
+		this.biomeInfo = biomeInfo;
 		// The first outline at once.
 		this.changedAt = Util.getMillis() - OUTLINE_QUIET_MILLIS;
 	}
@@ -205,8 +216,44 @@ public final class IslandPreview {
 				writer.text(lines.get(line), x, textTop - scrolled + line * font.lineHeight, 0xFFFFFFFF);
 			}
 			graphics.disableScissor();
+			// Mouse in GUI units, as the tooltip takes it.
+			var window = Minecraft.getInstance().getWindow();
+			//? if >=26.1 {
+			double mouseX = Minecraft.getInstance().mouseHandler.getScaledXPos(window);
+			double mouseY = Minecraft.getInstance().mouseHandler.getScaledYPos(window);
+			//?} else {
+			/*double mouseX = Minecraft.getInstance().mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
+			double mouseY = Minecraft.getInstance().mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
+			*///?}
+			int column = (int) Math.floor((mouseX * scale - left) * PIXELS / size);
+			int row = (int) Math.floor((mouseY * scale - top * scale) * PIXELS / size);
+			List<FormattedCharSequence> hovered = hoveredLines(font, column, row, renderWidth);
+			if (!hovered.isEmpty()) {
+				//? if >=26.1 {
+				graphics.setTooltipForNextFrame(font, hovered, (int) mouseX, (int) mouseY);
+				//?} else {
+				/*Minecraft.getInstance().screen.setTooltipForNextRenderPass(hovered);
+				*///?}
+			}
 			// YACL's own text is empty and follows this height after its gap, so it scrolls exactly as far as this text needs.
 			return shown + textHeight;
+		}
+
+		/** The lines of the biome at a picture pixel, once the mouse has rested on the picture for a second; else none. */
+		private List<FormattedCharSequence> hoveredLines(Font font, int column, int row, int width) {
+			Picture current = shown;
+			if (current == null || current.biomes() == null || column < 0 || row < 0 || column >= PIXELS || row >= PIXELS) {
+				hoverSince = -1;
+				return List.of();
+			}
+			long now = Util.getMillis();
+			hoverSince = hoverSince < 0 ? now : hoverSince;
+			if (now - hoverSince < HOVER_DELAY_MILLIS) {
+				return List.of();
+			}
+			return biomeInfo.apply(current.biomes().get(row * PIXELS + column)).stream()
+					.flatMap(line -> font.split(line, width).stream())
+					.toList();
 		}
 
 		/** The largest whole multiple of the picture that fits, unless that loses more than an eighth: then all the room. */
@@ -237,7 +284,7 @@ public final class IslandPreview {
 		Outline request = Outline.of(pending.get(), seed.value());
 		if (!request.equals(outline)) {
 			outline = request;
-			compute(() -> new Picture(request, null, request.colors()));
+			compute(() -> new Picture(request, null, request.colors(), null));
 		}
 	}
 
@@ -253,7 +300,8 @@ public final class IslandPreview {
 				return null;
 			}
 			Outline shape = Outline.of(request.settings(), request.seed());
-			return new Picture(shape, request, world.picture(request.settings(), request.seed(), PIXELS).colors());
+			PreviewWorld.Picture picture = world.picture(request.settings(), request.seed(), PIXELS);
+			return new Picture(shape, request, picture.colors(), picture.surface().biomes());
 		});
 	}
 
