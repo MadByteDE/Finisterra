@@ -41,8 +41,8 @@ final class EntityWrapper {
 	private static final int MAX_LEASHED = 32;
 	/** How far an entity that is held at the seam stays inside the world. */
 	private static final double HOLD_BACK_DISTANCE = 0.05;
-	/** How many blocks up or down the landing spot on the opposite side may move to find room. */
-	private static final int LANDING_SEARCH_BLOCKS = 3;
+	/** How far up or down the landing spot on the opposite side may move to find room, nearest first. */
+	private static final int[] LANDING_HEIGHTS = {0, 1, -1, 2, -2, 3, -3};
 	/** Entities that other mods move themselves, which a teleport would tear apart. */
 	private static final TagKey<EntityType<?>> NO_WRAP = TagKey.create(Registries.ENTITY_TYPE, Finisterra.id("no_wrap"));
 	//? if >=26.1 {
@@ -88,9 +88,7 @@ final class EntityWrapper {
 	 */
 	private static void wrap(ServerLevel level, Entity entity, WorldBounds bounds) {
 		double edgeDistance = landsAwayFromEdge(entity) ? LANDING_EDGE_DISTANCE : 0.0;
-		double seamX = bounds.clampInside(bounds.wrap(entity.getX()), edgeDistance);
-		double seamZ = bounds.clampInside(bounds.wrap(entity.getZ()), edgeDistance);
-		Vec3 seamOffset = new Vec3(seamX - entity.getX(), 0.0, seamZ - entity.getZ());
+		Vec3 seamOffset = offsetInside(bounds, entity, bounds.wrap(entity.getX()), bounds.wrap(entity.getZ()), edgeDistance);
 		Optional<Vec3> landing = landingOffset(level, entity, seamOffset);
 		if (landing.isEmpty()) {
 			holdBack(level, entity, bounds);
@@ -101,12 +99,16 @@ final class EntityWrapper {
 		shift(level, entity, offset, true);
 		for (Entity leashedEntity : leashed) {
 			if (!leashedEntity.isPassenger()) {
-				double targetX = bounds.clampInside(leashedEntity.getX() + offset.x, LANDING_EDGE_DISTANCE);
-				double targetZ = bounds.clampInside(leashedEntity.getZ() + offset.z, LANDING_EDGE_DISTANCE);
-				Vec3 leashedOffset = new Vec3(targetX - leashedEntity.getX(), offset.y, targetZ - leashedEntity.getZ());
+				Vec3 leashedOffset = offsetInside(bounds, leashedEntity, leashedEntity.getX() + offset.x, leashedEntity.getZ() + offset.z,
+						LANDING_EDGE_DISTANCE).add(0.0, offset.y, 0.0);
 				landingOffset(level, leashedEntity, leashedOffset).ifPresent(free -> shift(level, leashedEntity, free, true));
 			}
 		}
+	}
+
+	/** The horizontal offset that moves the entity to the given spot, kept at least {@code margin} inside the world. */
+	private static Vec3 offsetInside(WorldBounds bounds, Entity entity, double x, double z, double margin) {
+		return new Vec3(bounds.clampInside(x, margin) - entity.getX(), 0.0, bounds.clampInside(z, margin) - entity.getZ());
 	}
 
 	/** Mobs wandering at the seam would wrap back and forth; with a player on board the wrap stays seamless. */
@@ -137,8 +139,7 @@ final class EntityWrapper {
 		if (entity.noPhysics) {
 			return Optional.of(offset);
 		}
-		for (int step = 0; step <= 2 * LANDING_SEARCH_BLOCKS; step++) {
-			int up = (step + 1) / 2 * (step % 2 == 1 ? 1 : -1);
+		for (int up : LANDING_HEIGHTS) {
 			Vec3 candidate = offset.add(0.0, up, 0.0);
 			if (fits(level, entity, candidate)) {
 				return Optional.of(candidate);
@@ -179,14 +180,12 @@ final class EntityWrapper {
 	 * server it may have moved further out, even down a hole; if the spot at the edge is blocked, it stays outside for now.
 	 */
 	private static void holdBack(ServerLevel level, Entity entity, WorldBounds bounds) {
-		double x = bounds.clampInside(entity.getX(), HOLD_BACK_DISTANCE);
-		double z = bounds.clampInside(entity.getZ(), HOLD_BACK_DISTANCE);
-		Vec3 offset = new Vec3(x - entity.getX(), 0.0, z - entity.getZ());
+		Vec3 offset = offsetInside(bounds, entity, entity.getX(), entity.getZ(), HOLD_BACK_DISTANCE);
 		if (!fits(level, entity, offset)) {
 			return;
 		}
 		Vec3 velocity = entity.getDeltaMovement();
-		entity.setDeltaMovement(x == entity.getX() ? velocity.x : 0.0, velocity.y, z == entity.getZ() ? velocity.z : 0.0);
+		entity.setDeltaMovement(offset.x == 0.0 ? velocity.x : 0.0, velocity.y, offset.z == 0.0 ? velocity.z : 0.0);
 		shift(level, entity, offset, false);
 	}
 
