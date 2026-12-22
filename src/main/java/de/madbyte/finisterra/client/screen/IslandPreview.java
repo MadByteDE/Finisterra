@@ -43,14 +43,15 @@ public final class IslandPreview {
 	private static final int PIXELS = 128;
 	/** Faint white, so that land under the seed (a mushroom islet) still shows. */
 	private static final int SEED_COLOR = 0x60FFFFFF;
-	private static final long HOVER_DELAY_MILLIS = 1000;
+	private static final long HOVER_DELAY_MILLIS = 500;
 
 	private final Supplier<FiniteWorldSettings> pending;
 	private final Seed seed;
 	private final PreviewWorld world;
 	private final Function<Holder<Biome>, List<Component>> biomeInfo;
-	/** Since when the mouse is on the picture, or -1. */
-	private long hoverSince = -1;
+	/** The picture pixel under the mouse, or -1, and since when the mouse is on it. */
+	private int hoverPixel = -1;
+	private long hoverSince;
 	private long changedAt;
 	private boolean outlineDue = true;
 	private boolean surfaceDue = true;
@@ -239,19 +240,22 @@ public final class IslandPreview {
 			return shown + textHeight;
 		}
 
-		/** The lines of the biome at a picture pixel, once the mouse has rested on the picture for a second; else none. */
+		/** The lines of the biome at a picture pixel, once the mouse has rested on that pixel for a moment; else none. */
 		private List<FormattedCharSequence> hoveredLines(Font font, int column, int row, int width) {
 			Picture current = shown;
 			if (current == null || current.biomes() == null || column < 0 || row < 0 || column >= PIXELS || row >= PIXELS) {
-				hoverSince = -1;
+				hoverPixel = -1;
 				return List.of();
 			}
-			long now = Util.getMillis();
-			hoverSince = hoverSince < 0 ? now : hoverSince;
-			if (now - hoverSince < HOVER_DELAY_MILLIS) {
+			int pixel = row * PIXELS + column;
+			if (pixel != hoverPixel) {
+				hoverPixel = pixel;
+				hoverSince = Util.getMillis();
+			}
+			if (Util.getMillis() - hoverSince < HOVER_DELAY_MILLIS) {
 				return List.of();
 			}
-			return biomeInfo.apply(current.biomes().get(row * PIXELS + column)).stream()
+			return biomeInfo.apply(current.biomes().get(pixel)).stream()
 					.flatMap(line -> font.split(line, width).stream())
 					.toList();
 		}
