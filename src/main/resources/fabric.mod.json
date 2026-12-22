@@ -3,10 +3,13 @@
 	"id": "finisterra",
 	"version": "${version}",
 	"name": "Finisterra",
-	"description": "Generates a finite, wrapping island world with configurable size and biomes.\\n\\nFinisterra is a project by MadByte: the concept, design and every decision about the world and how it plays come from the author, who tested each version in game. An AI language model helped write the code and documentation.",
+	"description": "Generates a finite, wrapping island world with configurable size and biomes.\\n\\nAI disclosure: This project uses AI to write code and documentation.",
 	"authors": [
 		"MadByte"
 	],
+	"contact": {
+		"sources": "https://github.com/MadByteDE/Finisterra"
+	},
 	"license": "LGPL-3.0-only",
 	"icon": "assets/finisterra/icon.png",
 	"environment": "*",

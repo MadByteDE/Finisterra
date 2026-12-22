@@ -76,7 +76,7 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 
 - The first public release was 1.0.0; an earlier, unpublished line up to 2.0.0 is not carried over and not listed. Version in `gradle/stonecutter.properties.toml`; changes per version in `docs/CHANGELOG.md`, changes to existing worlds under "Compatibility". Worldgen tuning and fixes are PATCH, new features MINOR.
 - Every release commit `chore(release): x.y.z` gets the annotated tag `vx.y.z` before `build-release.sh` runs (jar names and snapshot builds: `docs/agents/build-release.md`).
-- License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The author attribution reads the same in the README, the "About" tab and the mod metadata description (`fabric.mod.json`, `neoforge.mods.toml`); when changing it, update all of them. `ADDITIONAL-TERMS.md` asks forks only for a shorter notice of origin.
+- License LGPL-3.0-only with the additional terms in `ADDITIONAL-TERMS.md`. The AI disclosure reads the same everywhere (README, mod pages, release notes, the "About" tab, the mod metadata description in `fabric.mod.json` and `neoforge.mods.toml`): "AI disclosure: This project uses AI to write code and documentation." The "About" tab and the mod metadata also name MadByte as author; the metadata links the repository as source. `ADDITIONAL-TERMS.md` asks forks for their own notice of origin.
 
 ## Commits
 

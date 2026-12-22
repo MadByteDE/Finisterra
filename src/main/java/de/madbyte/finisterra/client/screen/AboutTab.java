@@ -75,7 +75,8 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 			rows.addChild(ImageWidget.texture(LOGO_WIDTH, LOGO_HEIGHT, LOGO, LOGO_WIDTH, LOGO_HEIGHT));
 			Platform.INSTANCE.modVersion(Finisterra.MOD_ID).ifPresent(version ->
 					rows.addChild(new StringWidget(Component.translatable(KEY + "about.version", version).withColor(MUTED), font)));
-			rows.addChild(new MultiLineTextWidget(Component.translatable(KEY + "about.attribution"), font).setMaxWidth(textWidth).setCentered(true),
+			rows.addChild(new StringWidget(Component.translatable(KEY + "about.author"), font));
+			rows.addChild(new MultiLineTextWidget(Component.translatable(KEY + "about.ai_disclosure"), font).setMaxWidth(textWidth).setCentered(true),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
 			rows.addChild(new StringWidget(Component.translatable(KEY + "about.credits").withColor(MUTED), font),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
