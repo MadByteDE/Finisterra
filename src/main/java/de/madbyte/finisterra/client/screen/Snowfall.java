@@ -3,6 +3,8 @@ package de.madbyte.finisterra.client.screen;
 import java.time.LocalDate;
 import java.time.Month;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.util.Util;
 
 /** Snow drifting down over the island preview on the Christmas days. */
@@ -17,9 +19,12 @@ final class Snowfall {
 	private Snowfall() {
 	}
 
-	static boolean inSeason() {
+	/** On the Christmas days, unless the player turned off lightning flashes or distortion effects, which motion-sensitive players do. */
+	static boolean wanted() {
 		LocalDate today = LocalDate.now();
-		return today.getMonth() == Month.DECEMBER && today.getDayOfMonth() >= FIRST_DAY && today.getDayOfMonth() <= LAST_DAY;
+		Options options = Minecraft.getInstance().options;
+		return today.getMonth() == Month.DECEMBER && today.getDayOfMonth() >= FIRST_DAY && today.getDayOfMonth() <= LAST_DAY
+				&& !options.hideLightningFlash().get() && options.screenEffectScale().get() > 0;
 	}
 
 	/** Draws the flakes on a square of {@code size} at {@code x}, {@code y}; each flake falls and sways on its own track. */

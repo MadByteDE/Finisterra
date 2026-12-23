@@ -152,7 +152,7 @@ public final class IslandPreview {
 				}
 			}
 		}
-		if (Snowfall.inSeason()) {
+		if (Snowfall.wanted()) {
 			Snowfall.draw(painter, x, y, size);
 		}
 	}
