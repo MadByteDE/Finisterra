@@ -152,10 +152,13 @@ public final class IslandPreview {
 				}
 			}
 		}
+		if (Snowfall.inSeason()) {
+			Snowfall.draw(painter, x, y, size);
+		}
 	}
 
 	/** The graphics' fill, whose type differs between versions. */
-	private interface Painter {
+	interface Painter {
 		void fill(int x0, int y0, int x1, int y1, int color);
 	}
 
