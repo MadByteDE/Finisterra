@@ -56,6 +56,7 @@
 	"finisterra.screen.save_profile.description": "Saves these settings as your own profile in config/finisterra/profiles and adds it to the profile list. Only changes from the starting values are saved; an older profile of that name is kept as .bak.",
 	"finisterra.screen.section.save": "Save",
 	"finisterra.screen.save_profile.open": "Save as profile …",
+	"finisterra.screen.save_profile.open.description": "Opens a screen to name these settings and save them as your own profile.",
 	"finisterra.screen.guarantee_structures": "Structure guarantee",
 	"finisterra.screen.guarantee_structures.description": "On: the ticked structures appear at least once where one of their biomes is. Off: all structures follow vanilla's spread.",
 	"finisterra.screen.section.guaranteed_structures": "Guaranteed on the island",

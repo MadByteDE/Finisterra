@@ -16,7 +16,6 @@ import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionGroup;
-import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
@@ -141,19 +140,14 @@ final class BiomeOptions {
 
 	/** A list of its own with YACL's search, as a cycling list is too long; a click takes the biome back to the screen. */
 	private ButtonOption singleBiomePicker() {
-		return ButtonOption.createBuilder()
-				.name(Component.translatable(KEY + "single_biome.choose"))
-				.text(Component.empty())
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "single_biome.choose.description")))
-				.action((screen, button) -> ScreenOptions.show(singleBiomeScreen(screen)))
-				.build();
+		return ScreenOptions.button("single_biome.choose", Component.empty(), (screen, button) -> ScreenOptions.show(singleBiomeScreen(screen)), preview);
 	}
 
 	private Screen singleBiomeScreen(YACLScreen parent) {
-		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "single_biome"));
+		List<ButtonOption> buttons = new ArrayList<>();
 		for (String biome : singleBiomeValues) {
 			Component name = biome.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(biome);
-			category.option(ButtonOption.createBuilder()
+			buttons.add(ButtonOption.createBuilder()
 					.name(biome.equals(singleBiome.pendingValue()) ? Component.literal("\u2714 ").append(name) : name)
 					.text(Component.empty())
 					.action((screen, button) -> {
@@ -162,13 +156,7 @@ final class BiomeOptions {
 					})
 					.build());
 		}
-		return YetAnotherConfigLib.createBuilder()
-				.title(Component.translatable(KEY + "single_biome"))
-				.category(category.build())
-				.save(() -> {
-				})
-				.build()
-				.generateScreen(parent);
+		return ScreenOptions.subScreen(Component.translatable(KEY + "single_biome"), buttons, parent);
 	}
 
 	/** Tier and weight per biome, in the same groups. */
@@ -244,16 +232,11 @@ final class BiomeOptions {
 
 	/** Switches all biomes of the group off if any is on, otherwise all on. */
 	private ButtonOption groupToggle(String namespace) {
-		return ButtonOption.createBuilder()
-				.name(Component.translatable(KEY + "group.toggle"))
-				.text(Component.translatable(KEY + "group.apply"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "group.toggle.description")))
-				.action((screen, button) -> {
-					List<Option<Boolean>> switches = table.biomesOf(namespace).stream().map(enabledOptions::get).toList();
-					boolean anyOn = switches.stream().anyMatch(Option::pendingValue);
-					switches.forEach(option -> option.requestSet(!anyOn));
-				})
-				.build();
+		return ScreenOptions.button("group.toggle", Component.translatable(KEY + "group.apply"), (screen, button) -> {
+			List<Option<Boolean>> switches = table.biomesOf(namespace).stream().map(enabledOptions::get).toList();
+			boolean anyOn = switches.stream().anyMatch(Option::pendingValue);
+			switches.forEach(option -> option.requestSet(!anyOn));
+		}, preview);
 	}
 
 	/** The rules as set so far. */

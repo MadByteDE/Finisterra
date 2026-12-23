@@ -3,12 +3,18 @@ package de.madbyte.finisterra.client.screen;
 import de.madbyte.finisterra.config.SettingsCodecs;
 
 import dev.isxander.yacl3.api.Binding;
+import dev.isxander.yacl3.api.ButtonOption;
+import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import dev.isxander.yacl3.gui.YACLScreen;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
+import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
@@ -33,12 +39,33 @@ final class ScreenOptions {
 		*///?}
 	}
 
+	/** A screen of a few options under its title; it saves nothing itself. */
+	static Screen subScreen(Component title, List<? extends Option<?>> options, Screen parent) {
+		return YetAnotherConfigLib.createBuilder()
+				.title(title)
+				.category(ConfigCategory.createBuilder().name(title).options(options).build())
+				.save(() -> {
+				})
+				.build()
+				.generateScreen(parent);
+	}
+
 	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, IslandPreview preview) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
 				.description(description(preview, Component.translatable(KEY + setting + ".description")))
 				.binding(binding)
 				.controller(controller)
+				.build();
+	}
+
+	/** A button with the text beside it, usually none. */
+	static ButtonOption button(String setting, Component text, BiConsumer<YACLScreen, ButtonOption> action, IslandPreview preview) {
+		return ButtonOption.createBuilder()
+				.name(Component.translatable(KEY + setting))
+				.text(text)
+				.description(description(preview, Component.translatable(KEY + setting + ".description")))
+				.action(action)
 				.build();
 	}
 

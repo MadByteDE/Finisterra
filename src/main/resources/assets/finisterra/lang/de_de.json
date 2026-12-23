@@ -56,6 +56,7 @@
 	"finisterra.screen.save_profile.description": "Speichert diese Einstellungen als eigenes Profil in config/finisterra/profiles und nimmt es in die Profilliste auf. Gespeichert wird nur, was von den Startwerten abweicht; ein älteres Profil gleichen Namens bleibt als .bak.",
 	"finisterra.screen.section.save": "Speichern",
 	"finisterra.screen.save_profile.open": "Als Profil speichern …",
+	"finisterra.screen.save_profile.open.description": "Öffnet ein Fenster, um diese Einstellungen zu benennen und als eigenes Profil zu speichern.",
 	"finisterra.screen.guarantee_structures": "Strukturgarantie",
 	"finisterra.screen.guarantee_structures.description": "An: Die angehakten Strukturen kommen mindestens einmal vor, wo eines ihrer Biome liegt. Aus: Alle folgen Vanillas Verteilung.",
 	"finisterra.screen.section.guaranteed_structures": "Auf der Insel garantiert",

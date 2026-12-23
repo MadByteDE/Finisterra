@@ -110,17 +110,11 @@ public final class SettingsScreen {
 	}
 
 	private ConfigCategory worldCategory() {
-		OptionGroup export = OptionGroup.createBuilder()
-				.name(Component.translatable(KEY + "section.save"))
-				.description(ScreenOptions.description(preview))
+		OptionGroup export = section("save")
 				.collapsed(true)
 				.option(saveSwitch("export", this::export))
-				.option(ButtonOption.createBuilder()
-						.name(Component.translatable(KEY + "save_profile.open"))
-						.text(Component.empty())
-						.description(ScreenOptions.description(preview, Component.translatable(KEY + "save_profile.description")))
-						.action((screen, button) -> ScreenOptions.show(saveProfileScreen(screen)))
-						.build())
+				.option(ScreenOptions.button("save_profile.open", Component.empty(),
+						(screen, button) -> ScreenOptions.show(saveProfileScreen(screen)), preview))
 				.build();
 		Option<String> profileOption = profile.build(drafts.saved.toSettings());
 		notSettings.add(profileOption);
@@ -150,15 +144,8 @@ public final class SettingsScreen {
 						value -> Component.translatable(KEY + "percent", FiniteWorldSettings.deformationPercent(value))));
 		Option<Integer> ruggedness = option("headland_reach", drafts.bind(draft -> draft.headlandReach, (draft, value) -> draft.headlandReach = value),
 				slider(0, FiniteWorldSettings.MAX_HEADLAND_REACH, RUGGEDNESS_STEP, value -> Component.translatable(KEY + "percent", value)));
-		return OptionGroup.createBuilder()
-				.name(Component.translatable(KEY + "section.island"))
-				.description(ScreenOptions.description(preview))
-				.option(ButtonOption.createBuilder()
-						.name(Component.translatable(KEY + "preview.reroll"))
-						.text(Component.empty())
-						.description(ScreenOptions.description(preview, Component.translatable(KEY + "preview.reroll.description")))
-						.action((screen, button) -> preview.reroll())
-						.build())
+		return section("island")
+				.option(ScreenOptions.button("preview.reroll", Component.empty(), (screen, button) -> preview.reroll(), preview))
 				.option(islandSize)
 				.option(margin)
 				.option(roundness)
@@ -172,9 +159,7 @@ public final class SettingsScreen {
 		cellSize = option("biome_cell_size",
 				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
 				slider(AUTOMATIC_CELL_SIZE, FiniteWorldSettings.MAX_BIOME_CELL_CHUNKS, 1, this::cellSizeText));
-		return OptionGroup.createBuilder()
-				.name(Component.translatable(KEY + "section.terrain"))
-				.description(ScreenOptions.description(preview))
+		return section("terrain")
 				.option(cellSize)
 				.option(enumOption("biome_variety", BiomeVariety.class,
 						drafts.bind(draft -> draft.biomeVariety, (draft, value) -> draft.biomeVariety = value)))
@@ -185,6 +170,11 @@ public final class SettingsScreen {
 				.option(steps("mountains", Mountains.values(), draft -> draft.mountains, (draft, value) -> draft.mountains = value))
 				.option(steps("rock_formations", RockFrequency.values(), draft -> draft.rockFormations, (draft, value) -> draft.rockFormations = value))
 				.build();
+	}
+
+	/** A group whose description is the island preview alone. */
+	private OptionGroup.Builder section(String name) {
+		return OptionGroup.createBuilder().name(Component.translatable(KEY + "section." + name)).description(ScreenOptions.description(preview));
 	}
 
 	/** Every option has the island preview above its description, so it shows whatever the pointer is on. */
@@ -209,9 +199,7 @@ public final class SettingsScreen {
 	}
 
 	private OptionGroup gameplayGroup() {
-		return OptionGroup.createBuilder()
-				.name(Component.translatable(KEY + "section.gameplay"))
-				.description(ScreenOptions.description(preview))
+		return section("gameplay")
 				.collapsed(true)
 				.option(option("wrapping", drafts.bind(draft -> draft.wrapping, (draft, value) -> draft.wrapping = value), SettingsScreen::onOff))
 				.option(option("coastal_spawn", drafts.bind(draft -> draft.coastalSpawn, (draft, value) -> draft.coastalSpawn = value),
@@ -268,17 +256,8 @@ public final class SettingsScreen {
 
 	/** A screen of its own for the name and the switch, so the world tab keeps one line for it. */
 	private Screen saveProfileScreen(Screen parent) {
-		return YetAnotherConfigLib.createBuilder()
-				.title(Component.translatable(KEY + "save_profile"))
-				.category(ConfigCategory.createBuilder()
-						.name(Component.translatable(KEY + "save_profile"))
-						.option(profileNameOption())
-						.option(saveSwitch("save_profile", this::saveProfile))
-						.build())
-				.save(() -> {
-				})
-				.build()
-				.generateScreen(parent);
+		List<Option<?>> options = List.of(profileNameOption(), saveSwitch("save_profile", this::saveProfile));
+		return ScreenOptions.subScreen(Component.translatable(KEY + "save_profile"), options, parent);
 	}
 
 	private boolean saveProfile() {
@@ -313,9 +292,7 @@ public final class SettingsScreen {
 				.controller(SettingsScreen::onOff)
 				.addListener((self, event) -> sets.forEach(option -> option.setAvailable(self.pendingValue())))
 				.build();
-		OptionGroup.Builder group = OptionGroup.createBuilder()
-				.name(Component.translatable(KEY + "section.guaranteed_structures"))
-				.description(ScreenOptions.description(preview));
+		OptionGroup.Builder group = section("guaranteed_structures");
 		sets.forEach(group::option);
 		return ConfigCategory.createBuilder()
 				.name(Component.translatable(KEY + "category.structures"))
