@@ -45,6 +45,7 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 	private static final TagKey<Biome> IS_LUSH = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_lush"));
 	private static final int GRAVEL = 0x8A8580;
 	private static final int SNOW = 0xE0F0FF;
+	private static final int CLICK_HINT = 0xA0A0A0;
 	/** Vanilla cools the air from sea level + 17 by 0.05 per 40 blocks; snow lines above the usual heights are left out. */
 	private static final int COOLING_START = 80;
 	private static final float BLOCKS_PER_DEGREE = 800.0F;
@@ -73,6 +74,7 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 		String id = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
 		List<Component> lines = new ArrayList<>(List.of(ServerTexts.biomeName(id)));
 		of(registries, id, catalog.kind(id)).ifPresent(look -> lines.addAll(look.lines()));
+		lines.add(Component.translatable(KEY + "preview.click").withColor(CLICK_HINT));
 		return lines;
 	}
 

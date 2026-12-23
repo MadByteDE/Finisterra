@@ -11,6 +11,7 @@ import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.platform.Platform;
 
+import dev.isxander.yacl3.api.Binding;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
@@ -187,7 +188,35 @@ final class BiomeOptions {
 		return options;
 	}
 
-	/** An option of the biome tab, bound to a part of the biome's rule and kept for the summaries. */
+	/**
+	 * The options of a biome from the biome tab in a screen of their own, for a click on the island preview. They set the
+	 * options of the biome tab at once, which keep the values, so the screen needs no save of its own.
+	 */
+	Optional<Screen> biomeScreen(Screen parent, String biome) {
+		Option<Boolean> enabled = enabledOptions.get(biome);
+		if (enabled == null) {
+			return Optional.empty();
+		}
+		List<Option<?>> options = new ArrayList<>(List.of(linked(enabledBuilder(biome), enabled)));
+		Option<BiomeTier> tier = tierOptions.get(biome);
+		if (tier != null) {
+			options.add(linked(tierBuilder(biome), tier));
+		}
+		Option<Integer> weight = weightOptions.get(biome);
+		if (weight != null) {
+			options.add(linked(weightBuilder(biome), weight));
+		}
+		return Optional.of(ScreenOptions.subScreen(biomeName(biome), options, parent));
+	}
+
+	/** An option of the biome screen that reads and sets the option of the biome tab. */
+	private static <T> Option<T> linked(Option.Builder<T> builder, Option<T> tabOption) {
+		return builder.binding(Binding.generic(tabOption.binding().defaultValue(), tabOption::pendingValue, tabOption::requestSet))
+				.instant(true)
+				.build();
+	}
+
+	/** An option of the biome tab, bound to a part of the biome's rule and kept for the summaries and the biome screen. */
 	private <T> Option<T> tabOption(Map<String, Option<T>> kept, String biome, Option.Builder<T> builder, Function<BiomeRule, T> get,
 			BiFunction<BiomeRule, T, BiomeRule> set) {
 		Option<T> option = builder.binding(drafts.bind(draft -> get.apply(draft.biomeRules.get(biome)),
@@ -196,7 +225,7 @@ final class BiomeOptions {
 		return option;
 	}
 
-	/** The options without a binding, which {@link #tabOption} gives them. */
+	/** The options without a binding, shared by the biome tab and the biome screen. */
 	private Option.Builder<Boolean> enabledBuilder(String biome) {
 		return Option.<Boolean>createBuilder()
 				.name(biomeName(biome))

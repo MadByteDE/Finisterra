@@ -2,6 +2,8 @@ package de.madbyte.finisterra.client.screen;
 
 import static de.madbyte.finisterra.client.screen.ScreenOptions.KEY;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import de.madbyte.finisterra.config.BiomeCatalog;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
@@ -25,6 +27,7 @@ import dev.isxander.yacl3.api.controller.ControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
+import dev.isxander.yacl3.gui.YACLScreen;
 import dev.isxander.yacl3.gui.controllers.LabelController;
 
 import java.util.ArrayList;
@@ -39,6 +42,8 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import org.jspecify.annotations.Nullable;
@@ -105,7 +110,37 @@ public final class SettingsScreen {
 				screen.preview.changed();
 			}
 		}));
-		return config.generateScreen(parent);
+		return screen.new PreviewScreen(config, parent);
+	}
+
+	/** YACL's screen, in which a click on the island preview opens the settings of the biome under the mouse. */
+	private final class PreviewScreen extends YACLScreen {
+		PreviewScreen(YetAnotherConfigLib config, Screen parent) {
+			super(config, parent);
+		}
+
+		@Override
+		//? if >=26.1 {
+		public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+			return event.button() == InputConstants.MOUSE_BUTTON_LEFT && showHoveredBiome() || super.mouseClicked(event, doubleClick);
+		}
+		//?} else {
+		/*public boolean mouseClicked(double mouseX, double mouseY, int button) {
+			return button == InputConstants.MOUSE_BUTTON_LEFT && showHoveredBiome() || super.mouseClicked(mouseX, mouseY, button);
+		}
+		*///?}
+
+		/** False if the mouse is not on the preview. */
+		private boolean showHoveredBiome() {
+			// Only option tabs draw the preview, so on the About tab the hovered biome is the one of an earlier frame.
+			if (popupControllerVisible || !(tabManager.getCurrentTab() instanceof CategoryTab)) {
+				return false;
+			}
+			Optional<Screen> settings = preview.hoveredBiome().flatMap(biome -> biome.unwrapKey())
+					.flatMap(key -> biomes.biomeScreen(this, key.identifier().toString()));
+			settings.ifPresent(ScreenOptions::show);
+			return settings.isPresent();
+		}
 	}
 
 	private ConfigCategory worldCategory() {

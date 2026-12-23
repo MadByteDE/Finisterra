@@ -10,6 +10,7 @@ import de.madbyte.finisterra.worldgen.island.IslandPicture;
 import dev.isxander.yacl3.gui.image.ImageRenderer;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -161,6 +162,12 @@ public final class IslandPreview {
 	/** The graphics' text with shadow, whose type differs between versions. */
 	private interface Writer {
 		void text(FormattedCharSequence text, int x, int y, int color);
+	}
+
+	/** The biome under the mouse on the picture as last drawn. */
+	Optional<Holder<Biome>> hoveredBiome() {
+		Picture current = shown;
+		return hoverPixel >= 0 && current != null && current.biomes() != null ? Optional.of(current.biomes().get(hoverPixel)) : Optional.empty();
 	}
 
 	private final class Fitted implements ImageRenderer {

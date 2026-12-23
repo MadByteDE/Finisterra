@@ -83,6 +83,7 @@
 	"finisterra.screen.outline_deformation.description": "Wie stark sich der Umriss aus- und einbuchtet: 0 % behält die Grundform, höhere Werte geben eine unregelmäßigere Küste.",
 	"finisterra.screen.headland_reach": "Zerklüftung der Küste",
 	"finisterra.screen.headland_reach.description": "Wie tief Buchten einschneiden und wie weit Landzungen dazwischen hinausreichen: niedrige Werte geben eine ruhigere Küste, hohe eine zerklüftetere.",
+	"finisterra.screen.preview.click": "Klicken, um es einzustellen",
 	"finisterra.screen.preview.reroll": "Würfeln",
 	"finisterra.screen.preview.reroll.description": "Neuer Seed, neue Insel – mit denselben Einstellungen. Den Seed findest du zum Kopieren im Seed-Feld.",
 	"finisterra.screen.biome_cell_size": "Biomgröße",
