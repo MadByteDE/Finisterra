@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- **Fabric on 1.21.1** also starts with older Fabric API versions, as found in many modpacks.
 - **Island preview colours** now match meadows, pale gardens, dappled forests, cherry groves and a few Terrestria and Regions Unexplored biomes; biome descriptions show their pink or red leaves too, and the mycelium of mushroom fields.
 - **Re-Create World** now brings in biome mods installed since the old world was made; before, their biomes were missing from the settings screen and the island.
 - **Leashed happy ghasts** no longer stay behind at the world edge while you ride another happy ghast.

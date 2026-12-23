@@ -18,7 +18,7 @@ public final class FabricPlatform implements Platform {
 
 	/** Persistent attachments must exist before a world loads. */
 	static void registerAttachments() {
-		wrapState = AttachmentRegistry.create(WorldWrap.STATE, builder -> builder.persistent(WrapState.CODEC));
+		wrapState = AttachmentRegistry.createPersistent(WorldWrap.STATE, WrapState.CODEC);
 	}
 
 	@Override
