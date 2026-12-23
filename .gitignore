@@ -38,7 +38,6 @@ tests/
 # Local development notes; the agent reference is tracked
 docs/*
 !docs/agents/
-!docs/images/
 docs/agents/local.md
 CLAUDE.local.md
 

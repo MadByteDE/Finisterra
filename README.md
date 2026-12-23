@@ -1,4 +1,4 @@
-# Finisterra
+# <img src="src/main/resources/assets/finisterra/icon.png" alt="" width="48" align="center"> Finisterra
 
 ![Minecraft 26.4 | 26.3 | 1.21.1](https://img.shields.io/badge/Minecraft-26.4%20%7C%2026.3%20%7C%201.21.1-62B47A)
 ![Fabric](https://img.shields.io/badge/loader-Fabric-DBD0B4)
@@ -13,8 +13,6 @@
 Finisterra is a world type for Minecraft that generates a finite island world: one island of 32 to 512 chunks, surrounded by ocean, that wraps around at its edges. The important biomes and structures are guaranteed, and the island, its climate and its biomes are configurable. The Nether and the End stay vanilla.
 
 > **AI disclosure:** This project uses AI to write code and documentation.
-
-![A Finisterra island from above, with open ocean all around](docs/images/overview_island.jpg)
 
 ## Usage
 
