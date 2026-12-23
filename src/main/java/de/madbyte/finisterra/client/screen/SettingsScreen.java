@@ -44,7 +44,7 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The settings screen of a finite world, built with YACL: tabs for the world, the biomes, their weighting, the structures
+ * The settings screen of a finite world, built with YACL: tabs for the world, the biomes, the structures
  * and the mod itself. The options edit a draft, which YACL's save button hands to the world being created.
  */
 public final class SettingsScreen {
@@ -93,7 +93,6 @@ public final class SettingsScreen {
 				.title(Component.translatable(KEY + "title"))
 				.category(screen.worldCategory())
 				.category(screen.biomes.biomeCategory())
-				.category(screen.biomes.weightingCategory())
 				.category(screen.structureCategory())
 				.category(new AboutTab(Component.translatable(KEY + "category.about")))
 				.save(() -> onSave.accept(screen.drafts.saved.toSettings()))

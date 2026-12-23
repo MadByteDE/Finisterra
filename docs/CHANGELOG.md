@@ -7,6 +7,7 @@
 - **Customize** opens faster the first time, most noticeably with many biome mods.
 - **Biome descriptions** in the settings screen show the biome's weather and its grass, leaf and water colours instead of raw climate values, also for biomes from mods.
 - **Biome under the mouse:** rest the mouse on the island preview to see the biome there, with its weather and colours.
+- **Biome tab:** each biome's tier and weight sit right below its switch in the mod's group; the separate biome weighting tab is gone.
 - **Descriptions** of profiles, biome groups and biomes start with what is particular to them, before the general text.
 - **Island preview** stays in place while a long description scrolls below it, and it is the same, larger size for every option.
 

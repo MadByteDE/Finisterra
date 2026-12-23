@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.stream.IntStream;
@@ -39,8 +40,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The biome tabs: one group per mod with a switch per biome, and the tier and weight of each biome in a
- * second tab. Group summaries and the frequency words follow the values set so far.
+ * The biome tab: per mod a collapsed group with a summary, a toggle and per biome a switch, its tier and its weight. Group
+ * summaries and the frequency words follow the values set so far.
  */
 final class BiomeOptions {
 	/** The weights the slider moves over; every default weight is one of them. */
@@ -102,7 +103,7 @@ final class BiomeOptions {
 				.option(singleBiomeOption())
 				.option(singleBiomePicker());
 		table.groups().forEach((namespace, kinds) -> {
-			OptionGroup.Builder group = group(namespace);
+			OptionGroup.Builder group = modGroup(namespace);
 			Label summary = Label.of(Component.empty(), ScreenOptions.description(preview, Component.translatable(KEY + "group.summary.description")));
 			summaries.put(namespace, summary);
 			group.option(summary.option()).option(groupToggle(namespace));
@@ -110,7 +111,7 @@ final class BiomeOptions {
 				String kindKey = KEY + "kind." + SettingsCodecs.serializedName(kind);
 				Component kindText = Component.translatable(kindKey + ".description");
 				group.option(Label.of(Component.translatable(kindKey), ScreenOptions.description(preview, kindText)).option());
-				biomes.forEach(biome -> group.option(enabledOption(biome)));
+				biomes.forEach(biome -> group.options(biomeOptions(biome)));
 			});
 			category.group(group.build());
 		});
@@ -159,75 +160,68 @@ final class BiomeOptions {
 		return ScreenOptions.subScreen(Component.translatable(KEY + "single_biome"), buttons, parent);
 	}
 
-	/** Tier and weight per biome, in the same groups. */
-	ConfigCategory weightingCategory() {
-		ConfigCategory.Builder category = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category.weighting"));
-		table.groups().forEach((namespace, kinds) -> {
-			OptionGroup.Builder group = group(namespace);
-			kinds.values().stream().flatMap(List::stream).forEach(biome -> {
-				if (catalog.hasTier(biome)) {
-					group.option(tierOption(biome));
-				}
-				if (catalog.hasCells(biome)) {
-					group.option(weightOption(biome));
-				}
-			});
-			category.group(group.build());
-		});
-		return category.build();
-	}
-
-	private OptionGroup.Builder group(String namespace) {
-		Component description = namespace.equals(BiomeTableModel.VANILLA)
+	/** A collapsed group whose description starts with the summary of the mod's biomes. */
+	private OptionGroup.Builder modGroup(String namespace) {
+		MutableComponent summary = Component.empty();
+		groupDescriptions.put(namespace, summary);
+		Component text = namespace.equals(BiomeTableModel.VANILLA)
 				? Component.translatable(KEY + "group.vanilla.description")
 				: Component.translatable(KEY + "group.mod.description", modName(namespace));
-		MutableComponent summary = groupDescriptions.computeIfAbsent(namespace, key -> Component.empty());
 		return OptionGroup.createBuilder()
 				.name(Component.literal(modName(namespace)))
-				.description(ScreenOptions.description(preview, summary, Component.empty(), description))
+				.description(ScreenOptions.description(preview, summary, Component.empty(), text))
 				.collapsed(true);
 	}
 
-	private Option<Boolean> enabledOption(String biome) {
-		Option<Boolean> option = Option.<Boolean>createBuilder()
-				.name(biomeName(biome))
-				.binding(drafts.bind(draft -> draft.biomeRules.get(biome).enabled(),
-						(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withEnabled(value))))
-				.description(biomeDescription(biome))
-				.controller(TickBoxControllerBuilder::create)
-				.addListener((self, event) -> updateSummaries())
-				.build();
-		enabledOptions.put(biome, option);
+	/** A biome's switch, then its tier and its weight if it has them. */
+	private List<Option<?>> biomeOptions(String biome) {
+		List<Option<?>> options = new ArrayList<>();
+		options.add(tabOption(enabledOptions, biome, enabledBuilder(biome), BiomeRule::enabled, BiomeRule::withEnabled));
+		if (catalog.hasTier(biome)) {
+			options.add(tabOption(tierOptions, biome, tierBuilder(biome), BiomeRule::tier, BiomeRule::withTier));
+		}
+		if (catalog.hasCells(biome)) {
+			options.add(tabOption(weightOptions, biome, weightBuilder(biome), rule -> weightStep(rule.weight()),
+					(rule, step) -> rule.withWeight(weightAt(step, rule.weight()))));
+		}
+		return options;
+	}
+
+	/** An option of the biome tab, bound to a part of the biome's rule and kept for the summaries. */
+	private <T> Option<T> tabOption(Map<String, Option<T>> kept, String biome, Option.Builder<T> builder, Function<BiomeRule, T> get,
+			BiFunction<BiomeRule, T, BiomeRule> set) {
+		Option<T> option = builder.binding(drafts.bind(draft -> get.apply(draft.biomeRules.get(biome)),
+				(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> set.apply(rule, value)))).build();
+		kept.put(biome, option);
 		return option;
 	}
 
-	private Option<BiomeTier> tierOption(String biome) {
-		Option<BiomeTier> option = Option.<BiomeTier>createBuilder()
+	/** The options without a binding, which {@link #tabOption} gives them. */
+	private Option.Builder<Boolean> enabledBuilder(String biome) {
+		return Option.<Boolean>createBuilder()
+				.name(biomeName(biome))
+				.description(biomeDescription(biome))
+				.controller(TickBoxControllerBuilder::create)
+				.addListener((self, event) -> updateSummaries());
+	}
+
+	private Option.Builder<BiomeTier> tierBuilder(String biome) {
+		return Option.<BiomeTier>createBuilder()
 				.name(Component.translatable(KEY + "biome.tier", biomeName(biome)))
-				.binding(drafts.bind(draft -> draft.biomeRules.get(biome).tier(),
-						(draft, value) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withTier(value))))
 				.description(ScreenOptions.description(preview, Component.translatable(KEY + "tier.description")))
 				.controller(self -> EnumControllerBuilder.create(self).enumClass(BiomeTier.class)
 						.formatValue(value -> Component.translatable("finisterra.tier." + SettingsCodecs.serializedName(value))))
-				.addListener((self, event) -> updateSummaries())
-				.build();
-		tierOptions.put(biome, option);
-		return option;
+				.addListener((self, event) -> updateSummaries());
 	}
 
 	/** The slider moves over {@link #WEIGHT_STEPS}, see {@link #weightAt}. */
-	private Option<Integer> weightOption(String biome) {
-		Option<Integer> option = Option.<Integer>createBuilder()
+	private Option.Builder<Integer> weightBuilder(String biome) {
+		return Option.<Integer>createBuilder()
 				.name(Component.translatable(KEY + "biome.weight", biomeName(biome)))
-				.binding(drafts.bind(draft -> weightStep(draft.biomeRules.get(biome).weight()),
-						(draft, step) -> draft.biomeRules.computeIfPresent(biome, (key, rule) -> rule.withWeight(weightAt(step, rule.weight())))))
 				.description(ScreenOptions.description(preview, Component.translatable(KEY + "weight.description")))
 				.controller(self -> IntegerSliderControllerBuilder.create(self).range(0, WEIGHT_STEPS.length - 1).step(1)
 						.formatValue(value -> weightLabel(biome, WEIGHT_STEPS[value])))
-				.addListener((self, event) -> updateSummaries())
-				.build();
-		weightOptions.put(biome, option);
-		return option;
+				.addListener((self, event) -> updateSummaries());
 	}
 
 	/** Switches all biomes of the group off if any is on, otherwise all on. */
@@ -242,14 +236,16 @@ final class BiomeOptions {
 	/** The rules as set so far. */
 	private Map<String, BiomeRule> pendingRules() {
 		Map<String, BiomeRule> rules = new HashMap<>();
-		drafts.saved.biomeRules.forEach((biome, rule) -> {
-			Option<Boolean> enabled = enabledOptions.get(biome);
-			Option<BiomeTier> tier = tierOptions.get(biome);
-			Option<Integer> weight = weightOptions.get(biome);
-			rules.put(biome, new BiomeRule(enabled.pendingValue(), tier != null ? tier.pendingValue() : rule.tier(),
-					weight != null ? weightAt(weight.pendingValue(), rule.weight()) : rule.weight()));
-		});
+		drafts.saved.biomeRules.keySet().forEach(biome -> rules.put(biome, pendingRule(biome)));
 		return rules;
+	}
+
+	private BiomeRule pendingRule(String biome) {
+		BiomeRule rule = drafts.saved.biomeRules.get(biome);
+		Option<BiomeTier> tier = tierOptions.get(biome);
+		Option<Integer> weight = weightOptions.get(biome);
+		return new BiomeRule(enabledOptions.get(biome).pendingValue(), tier != null ? tier.pendingValue() : rule.tier(),
+				weight != null ? weightAt(weight.pendingValue(), rule.weight()) : rule.weight());
 	}
 
 	/** Enabled biomes per group and the share of the island their weights ask for. */
@@ -286,8 +282,8 @@ final class BiomeOptions {
 		if (!ready) {
 			return Component.literal(Integer.toString(weight));
 		}
-		boolean enabled = enabledOptions.get(biome).pendingValue();
-		int total = enabled ? enabledWeight : allWeight;
+		BiomeRule rule = pendingRule(biome);
+		int total = rule.enabled() ? enabledWeight : allWeight;
 		if (total <= 0) {
 			return Component.literal(Integer.toString(weight));
 		}
@@ -297,8 +293,7 @@ final class BiomeOptions {
 		while (level < FREQUENCY_BOUNDS.length && cells >= FREQUENCY_BOUNDS[level]) {
 			level++;
 		}
-		Option<BiomeTier> tier = tierOptions.get(biome);
-		if (tier != null && tier.pendingValue() != BiomeTier.RANDOM) {
+		if (rule.tier() != BiomeTier.RANDOM) {
 			level = Math.max(level, NORMAL);
 		}
 		return Component.translatable(KEY + "weight_frequency", weight, Component.translatable(KEY + "frequency." + FREQUENCIES[level]));
