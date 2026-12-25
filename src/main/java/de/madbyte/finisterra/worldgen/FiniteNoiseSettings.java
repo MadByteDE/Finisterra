@@ -13,14 +13,16 @@ import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 import de.madbyte.finisterra.worldgen.density.WaterlineGap;
 
-import java.util.EnumSet;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.minecraft.resources.ResourceKey;
@@ -106,13 +108,10 @@ public final class FiniteNoiseSettings {
 		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
 		Map<ClimateParameter, Set<ResourceKey<DensityFunction>>> replaced = Map.of(ClimateParameter.CONTINENTALNESS, DensityKeys.CONTINENTS,
 				ClimateParameter.EROSION, DensityKeys.EROSION, ClimateParameter.WEIRDNESS, Set.of(DensityKeys.RIDGES));
-		Set<ClimateParameter> missing = EnumSet.noneOf(ClimateParameter.class);
-		replaced.forEach((parameter, keys) -> {
-			if (keys.stream().noneMatch(reached::contains)) {
-				missing.add(parameter);
-			}
-		});
-		return missing;
+		return replaced.entrySet().stream()
+				.filter(entry -> Collections.disjoint(entry.getValue(), reached))
+				.map(Map.Entry::getKey)
+				.collect(Collectors.toCollection(TreeSet::new));
 	}
 
 	/**
@@ -122,7 +121,7 @@ public final class FiniteNoiseSettings {
 	public static List<String> missingTerrainFunctions(NoiseGeneratorSettings vanilla) {
 		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
 		return Stream.of(DensityKeys.OFFSET, DensityKeys.FACTOR, DensityKeys.JAGGEDNESS, DensityKeys.SLOPED_CHEESE, Set.of(DensityKeys.ENTRANCES))
-				.filter(keys -> keys.stream().noneMatch(reached::contains))
+				.filter(keys -> Collections.disjoint(keys, reached))
 				.map(keys -> keys.stream().map(key -> key.identifier().toString()).sorted().findFirst().orElseThrow())
 				.toList();
 	}

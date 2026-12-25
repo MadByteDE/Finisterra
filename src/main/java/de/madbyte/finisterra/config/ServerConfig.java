@@ -181,14 +181,26 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * The settings as the file writes them, with only the fields and biome rules that differ from the base.
+	 * The settings as the file writes them, with only the fields and biome rules that differ from the base; {@link #addMissingDefaults}
+	 * restores those read as off.
 	 *
 	 * @param automaticCellSize whether to leave out the cell size, so that it follows the island size
 	 */
 	static JsonObject changes(FiniteWorldSettings settings, FiniteWorldSettings base, boolean automaticCellSize) {
 		JsonObject json = toJson(settings, automaticCellSize);
-		keepChangesOnly(json, settings, base);
+		JsonObject baseJson = toJson(base.withExplicitRules(settings.biomeRules().keySet()), false);
+		JsonObject rules = json.getAsJsonObject(BIOMES);
+		removeEqual(rules, baseJson.getAsJsonObject(BIOMES));
+		if (rules.isEmpty()) {
+			json.remove(BIOMES);
+		}
+		removeEqual(json, baseJson);
 		return json;
+	}
+
+	/** Removes the fields that have the same value in the base. */
+	static void removeEqual(JsonObject json, JsonObject base) {
+		base.keySet().stream().filter(key -> base.get(key).equals(json.get(key))).forEach(json::remove);
 	}
 
 	/** An existing file is kept with the suffix {@code .bak}. */
@@ -232,21 +244,6 @@ public final class ServerConfig {
 		} catch (IOException e) {
 			Finisterra.LOGGER.error("Could not write {}", path, e);
 		}
-	}
-
-	/** Removes the biome rules and fields that equal those of the base; {@link #addMissingDefaults} restores those read as off. */
-	private static void keepChangesOnly(JsonObject json, FiniteWorldSettings settings, FiniteWorldSettings base) {
-		JsonObject rules = json.getAsJsonObject(BIOMES);
-		settings.biomeRules().forEach((biome, rule) -> {
-			if (rule.equals(base.ruleFor(biome))) {
-				rules.remove(biome);
-			}
-		});
-		if (rules.isEmpty()) {
-			json.remove(BIOMES);
-		}
-		JsonObject baseJson = toJson(base, false);
-		baseJson.keySet().stream().filter(key -> baseJson.get(key).equals(json.get(key))).toList().forEach(json::remove);
 	}
 
 	private static void writeFile(Path path, JsonObject json) throws IOException {

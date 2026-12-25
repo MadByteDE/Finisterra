@@ -99,7 +99,7 @@ public final class Profiles {
 		if (changes.get(FiniteWorldSettings.BIOMES) instanceof JsonObject rules) {
 			rules.entrySet().forEach(rule -> {
 				if (rule.getValue() instanceof JsonObject fields && beforeRules.get(rule.getKey()) instanceof JsonObject old) {
-					old.keySet().stream().filter(field -> old.get(field).equals(fields.get(field))).toList().forEach(fields::remove);
+					ServerConfig.removeEqual(fields, old);
 				}
 			});
 		}
