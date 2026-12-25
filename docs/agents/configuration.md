@@ -5,7 +5,7 @@
 `FiniteWorldSettings` lives in the overworld's biome source (`FiniteBiomeSource.CODEC`, field `settings`) and is fixed when the world is created.
 
 - **Codec rules** (`SettingsCodecs`): a missing field takes the default (for fields added after 1.0.0: the old behavior, e.g. `rock_formations` off); every field is always written; every biome gets an explicit rule (`withExplicitRules`).
-- `CODEC` joins two map codecs (`IslandFields`, `WorldFields`), as a record codec takes at most 16 fields. Both write into one flat object; new fields go into either group, never into a nested object.
+- A record codec takes at most 16 components, so in `CODEC` the island's fields are one group (`IslandFields`) next to the other fields. All write into one flat object; new fields go into either place, never into a nested object.
 - **`worldgen_version`**: which terrain changes a world has, so saved worlds keep their terrain. Missing = 0; new worlds get `CURRENT_WORLDGEN_VERSION`. A terrain or layout change for new worlds raises it and checks `worldgenVersion >= <constant>`. Not in the screen; the config file never writes it and is always read as the current version.
 
 | Version | Since | Change |

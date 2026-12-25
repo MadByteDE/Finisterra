@@ -77,17 +77,41 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
 
-	/** Two groups of fields, since a record codec takes at most 16; both write into the same flat object. */
+	/** The island's fields are a group of their own, since a record codec takes at most 16; all are written into the same flat object. */
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			IslandFields.CODEC.forGetter(IslandFields::of),
-			WorldFields.CODEC.forGetter(WorldFields::of)
+			SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
+					.forGetter(FiniteWorldSettings::climateLayout),
+			SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
+					.forGetter(FiniteWorldSettings::mountains),
+			SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
+					.forGetter(FiniteWorldSettings::inlandWater),
+			SettingsCodecs.fieldWithDefault(BiomeVariety.CODEC, "biome_variety", DEFAULT.biomeVariety)
+					.forGetter(FiniteWorldSettings::biomeVariety),
+			SettingsCodecs.fieldWithDefault(Codec.BOOL, "wrapping", DEFAULT.wrapping)
+					.forGetter(FiniteWorldSettings::wrapping),
+			SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
+					.forGetter(FiniteWorldSettings::coastalSpawn),
+			SettingsCodecs.fieldWithDefault(RockFrequency.CODEC, ROCK_FORMATIONS, RockFrequency.OFF)
+					.forGetter(FiniteWorldSettings::rockFormations),
+			SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
+					.forGetter(FiniteWorldSettings::guaranteeStructures),
+			SettingsCodecs.fieldWithDefault(Codec.STRING.listOf(), "unguaranteed_structures", DEFAULT.unguaranteedStructures)
+					.forGetter(FiniteWorldSettings::unguaranteedStructures),
+			SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
+					.forGetter(FiniteWorldSettings::singleBiome),
+			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), BIOMES, DEFAULT.biomeRules)
+					.forGetter(FiniteWorldSettings::biomeRules),
+			SettingsCodecs.fieldWithDefault(Codec.intRange(FIRST_WORLDGEN_VERSION, Integer.MAX_VALUE), WORLDGEN_VERSION, FIRST_WORLDGEN_VERSION)
+					.forGetter(FiniteWorldSettings::worldgenVersion)
 	).apply(instance, FiniteWorldSettings::of));
 
-	private static FiniteWorldSettings of(IslandFields island, WorldFields world) {
+	private static FiniteWorldSettings of(IslandFields island, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater,
+			BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures,
+			List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
-				island.headlandReach, island.biomeCellChunks, world.climateLayout, world.mountains, world.inlandWater, world.biomeVariety,
-				world.wrapping, world.coastalSpawn, world.rockFormations, world.guaranteeStructures, world.unguaranteedStructures, world.singleBiome,
-				world.biomeRules, world.worldgenVersion);
+				island.headlandReach, island.biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn,
+				rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules, worldgenVersion);
 	}
 
 	/** A whole-number field: its name in the JSON and its range. */
@@ -113,43 +137,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		static IslandFields of(FiniteWorldSettings settings) {
 			return new IslandFields(settings.islandChunks, settings.oceanMarginChunks, settings.islandRoundness, settings.outlineDeformation,
 					settings.headlandReach, settings.biomeCellChunks);
-		}
-	}
-
-	private record WorldFields(ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
-			boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures, List<String> unguaranteedStructures,
-			String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
-		static final MapCodec<WorldFields> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-				SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
-						.forGetter(WorldFields::climateLayout),
-				SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
-						.forGetter(WorldFields::mountains),
-				SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
-						.forGetter(WorldFields::inlandWater),
-				SettingsCodecs.fieldWithDefault(BiomeVariety.CODEC, "biome_variety", DEFAULT.biomeVariety)
-						.forGetter(WorldFields::biomeVariety),
-				SettingsCodecs.fieldWithDefault(Codec.BOOL, "wrapping", DEFAULT.wrapping)
-						.forGetter(WorldFields::wrapping),
-				SettingsCodecs.fieldWithDefault(Codec.BOOL, "coastal_spawn", DEFAULT.coastalSpawn)
-						.forGetter(WorldFields::coastalSpawn),
-				SettingsCodecs.fieldWithDefault(RockFrequency.CODEC, ROCK_FORMATIONS, RockFrequency.OFF)
-						.forGetter(WorldFields::rockFormations),
-				SettingsCodecs.fieldWithDefault(Codec.BOOL, "guarantee_structures", DEFAULT.guaranteeStructures)
-						.forGetter(WorldFields::guaranteeStructures),
-				SettingsCodecs.fieldWithDefault(Codec.STRING.listOf(), "unguaranteed_structures", DEFAULT.unguaranteedStructures)
-						.forGetter(WorldFields::unguaranteedStructures),
-				SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
-						.forGetter(WorldFields::singleBiome),
-				SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), BIOMES, DEFAULT.biomeRules)
-						.forGetter(WorldFields::biomeRules),
-				SettingsCodecs.fieldWithDefault(Codec.intRange(FIRST_WORLDGEN_VERSION, Integer.MAX_VALUE), WORLDGEN_VERSION, FIRST_WORLDGEN_VERSION)
-						.forGetter(WorldFields::worldgenVersion)
-		).apply(instance, WorldFields::new));
-
-		static WorldFields of(FiniteWorldSettings settings) {
-			return new WorldFields(settings.climateLayout, settings.mountains, settings.inlandWater, settings.biomeVariety, settings.wrapping,
-					settings.coastalSpawn, settings.rockFormations, settings.guaranteeStructures, settings.unguaranteedStructures,
-					settings.singleBiome, settings.biomeRules, settings.worldgenVersion);
 		}
 	}
 
