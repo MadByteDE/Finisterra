@@ -69,25 +69,31 @@ final class BiomePlacer {
 	 * @param terrainCost the summed shift plus its slope cost, see {@link #slopeCost}
 	 * @param cost        the terrain cost plus the climate field's cost of the level
 	 */
-	private record Fit(int candidate, TargetBox box, int level, double terrainCost, double cost) {
+	private record Fit(Candidate candidate, TargetBox box, int level, double terrainCost, double cost) {
 	}
 
 	private record Option<K>(K key, Fit fit) {
 	}
 
-	private record SurfaceKey(int cell, int candidate, TargetBox box, boolean windswept) {
+	/**
+	 * A possible feature point of an island cell.
+	 *
+	 * @param offsetX from the cell's western edge
+	 * @param offsetZ from the cell's northern edge
+	 * @param climate normalized vanilla values by parameter ordinal
+	 * @param stretch valley narrowing, which applies after the shift as at runtime
+	 * @param height  surface height before any shift
+	 */
+	private record Candidate(double offsetX, double offsetZ, float[] climate, float stretch, float height) {
+	}
+
+	private record SurfaceKey(Candidate candidate, TargetBox box, boolean windswept) {
 	}
 
 	private final List<Integer> cells;
 	private final double cellSize;
-	private final double[][] candidateOffsetX;
-	private final double[][] candidateOffsetZ;
-	/** Normalized vanilla values per island cell, candidate and parameter ordinal. */
-	private final float[][][] climate;
-	/** Valley narrowing per island cell and candidate, which applies after the shift as at runtime. */
-	private final float[][] stretch;
-	/** Surface height per island cell and candidate, before any shift. */
-	private final float[][] heights;
+	/** Per island cell. */
+	private final Candidate[][] candidates;
 	private final SurfaceHeight surface;
 	private final double coreFadeBlocks;
 	private final ClimateField climateField;
@@ -119,25 +125,19 @@ final class BiomePlacer {
 		this.surfaceBiomes = surfaceBiomes;
 		this.surface = terrain.surface();
 		this.coreFadeBlocks = BiomeLayout.coreFadeBlocks(cellSize);
-		this.candidateOffsetX = new double[cells.size()][CANDIDATES];
-		this.candidateOffsetZ = new double[cells.size()][CANDIDATES];
-		this.climate = new float[cells.size()][CANDIDATES][];
-		this.stretch = new float[cells.size()][CANDIDATES];
-		this.heights = new float[cells.size()][CANDIDATES];
+		this.candidates = new Candidate[cells.size()][CANDIDATES];
 		for (int i = 0; i < cells.size(); i++) {
 			double minX = grid.x(cells.get(i), 0.0);
 			double minZ = grid.z(cells.get(i), 0.0);
 			for (int candidate = 0; candidate < CANDIDATES; candidate++) {
-				candidateOffsetX[i][candidate] = CellGrid.featureOffset(random, cellSize);
-				candidateOffsetZ[i][candidate] = CellGrid.featureOffset(random, cellSize);
-				double x = minX + candidateOffsetX[i][candidate];
-				double z = minZ + candidateOffsetZ[i][candidate];
-				climate[i][candidate] = terrain.climate().sampleAll(x, z);
-				stretch[i][candidate] = valleys.stretch(x, z);
-				heights[i][candidate] = surfaceHeight(climate[i][candidate], stretch[i][candidate]);
+				double offsetX = CellGrid.featureOffset(random, cellSize);
+				double offsetZ = CellGrid.featureOffset(random, cellSize);
+				float[] climate = terrain.climate().sampleAll(minX + offsetX, minZ + offsetZ);
+				float stretch = valleys.stretch(minX + offsetX, minZ + offsetZ);
+				candidates[i][candidate] = new Candidate(offsetX, offsetZ, climate, stretch, surfaceHeight(climate, stretch));
 			}
 		}
-		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(heights), random);
+		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(candidates), random);
 		IslandCells islandGrid = new IslandCells(grid, cells, shape);
 		this.neighbours = islandGrid.neighbours();
 		this.shoreSamples = islandGrid.shoreSamples(terrain.climate(), valleys, CANDIDATES, random);
@@ -149,11 +149,11 @@ final class BiomePlacer {
 				ValleyNarrowing.narrow(values[ClimateParameter.WEIRDNESS.ordinal()], valleyStretch));
 	}
 
-	private static double[] meanHeights(float[][] heights) {
-		double[] means = new double[heights.length];
-		for (int cell = 0; cell < heights.length; cell++) {
-			for (float height : heights[cell]) {
-				means[cell] += height / heights[cell].length;
+	private static double[] meanHeights(Candidate[][] candidates) {
+		double[] means = new double[candidates.length];
+		for (int cell = 0; cell < candidates.length; cell++) {
+			for (Candidate candidate : candidates[cell]) {
+				means[cell] += candidate.height() / CANDIDATES;
 			}
 		}
 		return means;
@@ -383,13 +383,12 @@ final class BiomePlacer {
 	}
 
 	private void place(CellTarget[] assigned, BiomeTarget target, int cell, Fit fit) {
-		float[] values = climate[cell][fit.candidate()];
+		float[] values = fit.candidate().climate();
 		float[] shift = new float[values.length];
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
 			shift[parameter.ordinal()] = fit.box().climate().get(parameter).shiftInto(values[parameter.ordinal()]);
 		}
-		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), candidateOffsetX[cell][fit.candidate()],
-				candidateOffsetZ[cell][fit.candidate()], shift);
+		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), fit.candidate().offsetX(), fit.candidate().offsetZ(), shift);
 		placedTargets.add(target);
 		for (int biome : surfaceOf(cell, target, fit)) {
 			tally.add(biome);
@@ -454,16 +453,16 @@ final class BiomePlacer {
 					continue;
 				}
 				ClimateBox climateBox = target.boxes().get(box).climate();
-				for (int candidate = 0; candidate < CANDIDATES; candidate++) {
-					if (shiftsIntoShatteredErosion(climateBox, climate[cell][candidate])) {
+				for (Candidate candidate : candidates[cell]) {
+					if (shiftsIntoShatteredErosion(climateBox, candidate.climate())) {
 						continue;
 					}
-					double shift = shift(climateBox, climate[cell][candidate]);
+					double shift = shift(climateBox, candidate.climate());
 					// The slope only adds to the shift, so a candidate that cannot improve any level needs no surface height.
 					if (!improvesAny(levels, byLevel, shift)) {
 						continue;
 					}
-					double terrainCost = shift == 0.0 ? 0.0 : shift + slopeCost(climateBox, cell, candidate);
+					double terrainCost = shift == 0.0 ? 0.0 : shift + slopeCost(climateBox, candidate);
 					for (int level = 0; level < TemperatureLevels.COUNT; level++) {
 						if (levels[level] != null && (byLevel[level] == null || terrainCost < byLevel[level].terrainCost())) {
 							byLevel[level] = new Fit(candidate, levels[level], level, terrainCost, terrainCost + climateField.cost(cell, level));
@@ -505,12 +504,12 @@ final class BiomePlacer {
 	}
 
 	/** The slope the shift into the box gives the surface across the core's fade, beyond {@link #FREE_SLOPE}. */
-	private double slopeCost(ClimateBox box, int cell, int candidate) {
-		float[] shifted = climate[cell][candidate].clone();
+	private double slopeCost(ClimateBox box, Candidate candidate) {
+		float[] shifted = candidate.climate().clone();
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
 			shifted[parameter.ordinal()] += box.get(parameter).shiftInto(shifted[parameter.ordinal()]);
 		}
-		double change = Math.abs(surfaceHeight(shifted, stretch[cell][candidate]) - heights[cell][candidate]);
+		double change = Math.abs(surfaceHeight(shifted, candidate.stretch()) - candidate.height());
 		return Math.max(0.0, change / coreFadeBlocks - FREE_SLOPE);
 	}
 
@@ -520,44 +519,38 @@ final class BiomePlacer {
 	 */
 	private int[] surfaceOf(int cell, BiomeTarget target, Fit fit) {
 		boolean windswept = target.windswept();
-		return surfaces.computeIfAbsent(new SurfaceKey(cell, fit.candidate(), fit.box(), windswept), key -> computeSurface(cell, fit, windswept));
+		return surfaces.computeIfAbsent(new SurfaceKey(fit.candidate(), fit.box(), windswept), key -> computeSurface(cell, fit, windswept));
 	}
 
 	private int[] computeSurface(int cell, Fit fit, boolean windswept) {
-		ClimateBox box = fit.box().climate();
-		int region = fit.box().region();
-		float[] feature = climate[cell][fit.candidate()];
-		float[] values = new float[ClimateParameter.COUNT];
 		List<float[]> shore = shoreSamples.get(cell);
 		int[] biomes = new int[CANDIDATES + shore.size()];
-		for (int sample = 0; sample < CANDIDATES; sample++) {
-			double distance = Math.hypot(candidateOffsetX[cell][sample] - candidateOffsetX[cell][fit.candidate()],
-					candidateOffsetZ[cell][sample] - candidateOffsetZ[cell][fit.candidate()]);
-			double strength = BiomeLayout.coreStrength(distance, cellSize);
-			for (ClimateParameter parameter : ClimateParameter.values()) {
-				int index = parameter.ordinal();
-				ClimateRange range = box.get(parameter);
-				values[index] = parameter.shapesTerrain()
-						? (float) (climate[cell][sample][index] + strength * range.shiftInto(feature[index]))
-						: range.clamp(climate[cell][sample][index]);
-			}
-			int w = ClimateParameter.WEIRDNESS.ordinal();
-			values[w] = ValleyNarrowing.narrow(values[w], stretch[cell][sample]);
-			biomes[sample] = tally.index(surfaceBiome(region, values, windswept));
+		int sample = 0;
+		for (Candidate at : candidates[cell]) {
+			double distance = Math.hypot(at.offsetX() - fit.candidate().offsetX(), at.offsetZ() - fit.candidate().offsetZ());
+			biomes[sample++] = surfaceBiome(fit, at.climate(), BiomeLayout.coreStrength(distance, cellSize), at.stretch(), windswept);
 		}
-		for (int sample = 0; sample < shore.size(); sample++) {
-			float[] shoreValues = shore.get(sample);
-			for (ClimateParameter parameter : ClimateParameter.values()) {
-				int index = parameter.ordinal();
-				values[index] = parameter.shapesTerrain() ? shoreValues[index] : box.get(parameter).clamp(shoreValues[index]);
-			}
-			biomes[CANDIDATES + sample] = tally.index(surfaceBiome(region, values, windswept));
+		for (float[] climate : shore) {
+			biomes[sample++] = surfaceBiome(fit, climate, 0.0, 1.0F, windswept);
 		}
 		return biomes;
 	}
 
-	private String surfaceBiome(int region, float[] values, boolean windsweptTarget) {
-		return windsweptTarget ? surfaceBiomes.biomeAt(region, values) : surfaceBiomes.biomeOutsideWindswept(region, values);
+	/** @param strength how strongly the terrain shift at the feature point applies here */
+	private int surfaceBiome(Fit fit, float[] climate, double strength, float valleyStretch, boolean windswept) {
+		float[] feature = fit.candidate().climate();
+		float[] values = new float[ClimateParameter.COUNT];
+		for (ClimateParameter parameter : ClimateParameter.values()) {
+			int index = parameter.ordinal();
+			ClimateRange range = fit.box().climate().get(parameter);
+			values[index] = parameter.shapesTerrain()
+					? (float) (climate[index] + strength * range.shiftInto(feature[index]))
+					: range.clamp(climate[index]);
+		}
+		int w = ClimateParameter.WEIRDNESS.ordinal();
+		values[w] = ValleyNarrowing.narrow(values[w], valleyStretch);
+		int region = fit.box().region();
+		return tally.index(windswept ? surfaceBiomes.biomeAt(region, values) : surfaceBiomes.biomeOutsideWindswept(region, values));
 	}
 
 	/** Surface samples per biome of the cells assigned so far. Targets are registered first, so their indices come first. */

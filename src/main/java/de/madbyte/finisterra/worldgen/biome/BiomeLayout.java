@@ -102,11 +102,8 @@ public final class BiomeLayout {
 	private final IslandShape shape;
 	private final double halfSize;
 	private final double marginBlocks;
-	private final BiomeTarget[] targets;
-	private final boolean[] windsweptCells;
-	private final ClimateBox[] boxes;
-	private final int[] regions;
-	private final float[][] terrainShifts;
+	/** Per grid cell, null off the island. */
+	private final BiomePlacer.CellTarget[] targets;
 	private final int[][] islandCandidates;
 	private final CoreShapes coreShapes;
 	private final OceanClimate ocean;
@@ -253,10 +250,10 @@ public final class BiomeLayout {
 	private record Position(double x, double z, double u, double v, boolean inside) {
 	}
 
-	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] assigned, List<Integer> islandCells, TerrainShaping shaping,
-			Statistics statistics, long seed) {
+	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] targets, TerrainShaping shaping, Statistics statistics, long seed) {
 		this.grid = grid;
 		this.shape = shape;
+		this.targets = targets;
 		this.halfSize = grid.worldSize() / 2.0;
 		this.marginBlocks = shape.geometry().marginBlocks();
 		this.window = shaping.window();
@@ -265,26 +262,9 @@ public final class BiomeLayout {
 		this.depressions = shaping.depressions();
 		this.valleys = shaping.valleys();
 		this.statistics = statistics;
-		int cellCount = grid.cellCount();
-		this.targets = new BiomeTarget[cellCount];
-		this.boxes = new ClimateBox[cellCount];
-		this.regions = new int[cellCount];
-		this.terrainShifts = new float[cellCount][];
-		this.windsweptCells = new boolean[cellCount];
-		for (int i = 0; i < islandCells.size(); i++) {
-			BiomePlacer.CellTarget target = assigned[i];
-			if (target != null) {
-				int cell = islandCells.get(i);
-				targets[cell] = target.target();
-				boxes[cell] = target.box().climate();
-				regions[cell] = target.box().region();
-				terrainShifts[cell] = target.terrainShift();
-				windsweptCells[cell] = target.target().windswept();
-			}
-		}
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null);
-		this.ocean = OceanClimate.of(grid, boxes);
-		this.coreShapes = CoreShapes.random(cellCount, seed);
+		this.ocean = OceanClimate.of(grid, targets);
+		this.coreShapes = CoreShapes.random(grid.cellCount(), seed);
 		this.warps = Warps.random(seed, grid.cellSize(), grid.worldSize());
 	}
 
@@ -311,18 +291,13 @@ public final class BiomeLayout {
 		BiomePlacer.Assignment assignment = placer.assign(biomes.guaranteed(), biomes.onIsland(), biomes.standardScale(), random);
 
 		Statistics statistics = Statistics.of(biomes, requiredCount, islandCells.size(), assignment);
-		CellGrid placedGrid = withPlacedFeatures(grid, islandCells, assignment.cells());
-		BiomeLayout layout = new BiomeLayout(placedGrid, shape, assignment.cells(), islandCells, shaping, statistics, seed);
+		BiomePlacer.CellTarget[] placed = new BiomePlacer.CellTarget[grid.cellCount()];
+		for (int i = 0; i < islandCells.size(); i++) {
+			placed[islandCells.get(i)] = assignment.cells()[i];
+		}
+		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
 		return layout;
-	}
-
-	/** The grid with the feature points the placer moved within their cells. */
-	private static CellGrid withPlacedFeatures(CellGrid grid, List<Integer> islandCells, BiomePlacer.CellTarget[] assigned) {
-		int[] placed = IntStream.range(0, islandCells.size()).filter(i -> assigned[i] != null).toArray();
-		return grid.withFeatures(IntStream.of(placed).map(islandCells::get).toArray(),
-				IntStream.of(placed).mapToDouble(i -> assigned[i].featureOffsetX()).toArray(),
-				IntStream.of(placed).mapToDouble(i -> assigned[i].featureOffsetZ()).toArray());
 	}
 
 	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
@@ -406,7 +381,7 @@ public final class BiomeLayout {
 		if (!at.inside()) {
 			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition, 0.0);
 		}
-		double windswept = windsweptCells[nearest.first()]
+		double windswept = isWindswept(nearest.first())
 				? smoothstep((nearest.secondDistance() - nearest.firstDistance()) / (WINDSWEPT_BORDER_SHARE * grid.cellSize()))
 				: 0.0;
 		return new CellLookup(nearest.first(), climateCell, terrainStrength(nearest), oceanShare, oceanU, oceanV, seamFactor(at),
@@ -490,11 +465,11 @@ public final class BiomeLayout {
 				value += cell.continentalnessRaise();
 			}
 			if (cell.terrainStrength() != 0.0) {
-				value += (float) (cell.terrainStrength() * terrainShifts[cell.terrainCell()][parameter.ordinal()]);
+				value += (float) (cell.terrainStrength() * targets[cell.terrainCell()].terrainShift()[parameter.ordinal()]);
 			}
 			return parameter == ClimateParameter.WEIRDNESS ? ValleyNarrowing.narrow(value, cell.valleyStretch()) : value;
 		}
-		double value = cell.climateCell() < 0 ? vanillaValue : boxes[cell.climateCell()].get(parameter).clamp(vanillaValue);
+		double value = cell.climateCell() < 0 ? vanillaValue : targets[cell.climateCell()].box().climate().get(parameter).clamp(vanillaValue);
 		if (cell.oceanShare() > 0.0) {
 			value = lerp(cell.oceanShare(), value, ocean.rangeAt(parameter, cell.oceanU(), cell.oceanV()).clamp(vanillaValue));
 		}
@@ -511,12 +486,16 @@ public final class BiomeLayout {
 			return 0.0F;
 		}
 		double stepped = strength >= BIOME_SHIFT_STEP ? 1.0 : 0.0;
-		return (float) ((stepped - strength) * terrainShifts[cell.terrainCell()][parameter.ordinal()]);
+		return (float) ((stepped - strength) * targets[cell.terrainCell()].terrainShift()[parameter.ordinal()]);
 	}
 
 	/** Whether the island cell whose climate applies has a windswept target. */
 	public boolean isWindsweptCell(CellLookup cell) {
-		return hasIslandCell(cell) && windsweptCells[cell.climateCell()];
+		return hasIslandCell(cell) && isWindswept(cell.climateCell());
+	}
+
+	private boolean isWindswept(int cell) {
+		return targets[cell] != null && targets[cell].target().windswept();
 	}
 
 	/** Whether an island cell decides on the biomes; not on the open sea and at the seam. */
@@ -526,12 +505,12 @@ public final class BiomeLayout {
 
 	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */
 	public int region(CellLookup cell) {
-		return hasIslandCell(cell) ? regions[cell.climateCell()] : TargetBox.VANILLA_REGION;
+		return hasIslandCell(cell) ? targets[cell.climateCell()].box().region() : TargetBox.VANILLA_REGION;
 	}
 
 	/** The target biome of the island cell whose climate applies, empty on the open sea and at the seam. */
 	public Optional<String> target(CellLookup cell) {
-		return hasIslandCell(cell) ? Optional.of(targets[cell.climateCell()].biome()) : Optional.empty();
+		return hasIslandCell(cell) ? Optional.of(targets[cell.climateCell()].target().biome()) : Optional.empty();
 	}
 
 	public CaveSpots caveSpots() {
@@ -563,13 +542,14 @@ public final class BiomeLayout {
 	public List<Placement> placements() {
 		List<Placement> placements = new ArrayList<>();
 		for (int cell = 0; cell < targets.length; cell++) {
-			if (targets[cell] != null) {
+			BiomePlacer.CellTarget placed = targets[cell];
+			if (placed != null) {
 				double shift = 0.0;
-				for (float value : terrainShifts[cell]) {
+				for (float value : placed.terrainShift()) {
 					shift += Math.abs(value);
 				}
-				placements.add(new Placement(targets[cell].biome(), regions[cell], grid.featureU(cell) - halfSize, grid.featureV(cell) - halfSize,
-						shift));
+				placements.add(new Placement(placed.target().biome(), placed.box().region(), grid.featureU(cell) - halfSize,
+						grid.featureV(cell) - halfSize, shift));
 			}
 		}
 		return placements;
@@ -577,9 +557,9 @@ public final class BiomeLayout {
 
 	public Map<String, Integer> cellCounts() {
 		Map<String, Integer> counts = new LinkedHashMap<>();
-		for (BiomeTarget target : targets) {
-			if (target != null) {
-				counts.merge(target.biome(), 1, Integer::sum);
+		for (BiomePlacer.CellTarget placed : targets) {
+			if (placed != null) {
+				counts.merge(placed.target().biome(), 1, Integer::sum);
 			}
 		}
 		return counts;

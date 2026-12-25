@@ -40,13 +40,15 @@ final class CellGrid {
 		return cellSize * ((1.0 - FEATURE_SPREAD) / 2.0 + random.nextDouble() * FEATURE_SPREAD);
 	}
 
-	/** The same cells with some feature points moved, as offsets within their cells. */
-	CellGrid withFeatures(int[] cells, double[] offsetX, double[] offsetZ) {
+	/** The same cells with the feature points the placer chose in the cells with a target. */
+	CellGrid withFeaturesOf(BiomePlacer.CellTarget[] targets) {
 		double[] newX = featureOffsetX.clone();
 		double[] newZ = featureOffsetZ.clone();
-		for (int i = 0; i < cells.length; i++) {
-			newX[cells[i]] = offsetX[i];
-			newZ[cells[i]] = offsetZ[i];
+		for (int cell = 0; cell < targets.length; cell++) {
+			if (targets[cell] != null) {
+				newX[cell] = targets[cell].featureOffsetX();
+				newZ[cell] = targets[cell].featureOffsetZ();
+			}
 		}
 		return new CellGrid(cellsPerAxis, cellSize, newX, newZ);
 	}
@@ -109,31 +111,19 @@ final class CellGrid {
 	Nearest nearest(double u, double v, IntPredicate isIsland) {
 		int column = (int) Math.floor(u / cellSize);
 		int row = (int) Math.floor(v / cellSize);
-		Nearest.Builder nearest = new Nearest.Builder();
+		int first = -1;
+		double firstOffsetX = 0.0;
+		double firstOffsetZ = 0.0;
+		double firstSquared = Double.MAX_VALUE;
+		double secondSquared = Double.MAX_VALUE;
+		double islandSquared = Double.POSITIVE_INFINITY;
 		for (int dz = -1; dz <= 1; dz++) {
 			for (int dx = -1; dx <= 1; dx++) {
 				int cell = cellAt(column + dx, row + dz);
 				double offsetX = u - ((column + dx) * cellSize + featureOffsetX[cell]);
 				double offsetZ = v - ((row + dz) * cellSize + featureOffsetZ[cell]);
-				nearest.add(cell, offsetX, offsetZ, isIsland.test(cell));
-			}
-		}
-		return nearest.build();
-	}
-
-	/** {@code islandDistance} is infinite if no island cell is in the 3×3 neighbourhood. */
-	record Nearest(int first, double firstOffsetX, double firstOffsetZ, double firstDistance, double secondDistance, double islandDistance) {
-		private static final class Builder {
-			private int first = -1;
-			private double firstOffsetX;
-			private double firstOffsetZ;
-			private double firstSquared = Double.MAX_VALUE;
-			private double secondSquared = Double.MAX_VALUE;
-			private double islandSquared = Double.POSITIVE_INFINITY;
-
-			void add(int cell, double offsetX, double offsetZ, boolean island) {
 				double squared = offsetX * offsetX + offsetZ * offsetZ;
-				if (island) {
+				if (isIsland.test(cell)) {
 					islandSquared = Math.min(islandSquared, squared);
 				}
 				if (squared < firstSquared) {
@@ -146,11 +136,12 @@ final class CellGrid {
 					secondSquared = squared;
 				}
 			}
-
-			Nearest build() {
-				return new Nearest(first, firstOffsetX, firstOffsetZ, Math.sqrt(firstSquared), Math.sqrt(secondSquared), Math.sqrt(islandSquared));
-			}
 		}
+		return new Nearest(first, firstOffsetX, firstOffsetZ, Math.sqrt(firstSquared), Math.sqrt(secondSquared), Math.sqrt(islandSquared));
+	}
+
+	/** {@code islandDistance} is infinite if no island cell is in the 3×3 neighbourhood. */
+	record Nearest(int first, double firstOffsetX, double firstOffsetZ, double firstDistance, double secondDistance, double islandDistance) {
 	}
 
 	/** Cells at a grid (Chebyshev) distance between {@code minRing} and {@code maxRing} from a cell, across the seam. */

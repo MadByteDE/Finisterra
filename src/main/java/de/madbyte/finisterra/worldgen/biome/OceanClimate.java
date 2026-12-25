@@ -24,8 +24,9 @@ final class OceanClimate {
 		this.humidity = humidity;
 	}
 
-	/** @param islandBoxes climate box per cell, null for cells off the island */
-	static OceanClimate of(CellGrid grid, ClimateBox[] islandBoxes) {
+	/** @param targets per grid cell, null off the island */
+	static OceanClimate of(CellGrid grid, BiomePlacer.CellTarget[] targets) {
+		ClimateBox[] islandBoxes = Arrays.stream(targets).map(placed -> placed == null ? null : placed.box().climate()).toArray(ClimateBox[]::new);
 		ClimateBox[] nearest = nearestIslandBoxes(grid, islandBoxes);
 		return new OceanClimate(grid, smoothed(grid, islandBoxes, nearest, ClimateParameter.TEMPERATURE),
 				smoothed(grid, islandBoxes, nearest, ClimateParameter.HUMIDITY));
