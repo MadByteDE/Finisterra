@@ -181,14 +181,13 @@ public final class StructureGuarantee {
 	 */
 	private static final class FarthestFirst {
 		private final List<Spot> spots;
+		/** Squared, -1 for spots taken already. */
 		private final long[] nearest;
-		private final boolean[] taken;
 		private int left;
 
 		FarthestFirst(List<Spot> spots, List<Spot> starts) {
 			this.spots = spots;
 			this.nearest = new long[spots.size()];
-			this.taken = new boolean[spots.size()];
 			this.left = spots.size();
 			Arrays.fill(nearest, Long.MAX_VALUE);
 			starts.forEach(this::keepAwayFrom);
@@ -199,13 +198,13 @@ public final class StructureGuarantee {
 		}
 
 		Spot next() {
-			int best = -1;
-			for (int i = 0; i < spots.size(); i++) {
-				if (!taken[i] && (best < 0 || nearest[i] > nearest[best])) {
+			int best = 0;
+			for (int i = 1; i < spots.size(); i++) {
+				if (nearest[i] > nearest[best]) {
 					best = i;
 				}
 			}
-			taken[best] = true;
+			nearest[best] = -1;
 			left--;
 			return spots.get(best);
 		}

@@ -115,10 +115,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Supplier<Regions> regions;
 	// Separate from the regions: with a single biome it reads biome tags, which are bound later.
 	private final Supplier<InWorld> inWorld;
-	/** The world's lists for the biomes an island leaves out, by those biomes; one entry per world in practice. */
-	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersWithout = new ConcurrentHashMap<>();
-	/** As {@link #worldParametersWithout}, also without the windswept biomes, for outside their cells. */
-	private final Map<Set<String>, List<Climate.ParameterList<Holder<Biome>>>> worldParametersOutsideWindswept = new ConcurrentHashMap<>();
+	/** By the biomes an island leaves out; one entry per world in practice. */
+	private final Map<Set<String>, IslandParameters> islandParameters = new ConcurrentHashMap<>();
 	/** Whether windswept biomes hand their climate to others outside their cells, see {@link WindsweptBiomes}. */
 	private final boolean windsweptInCellsOnly;
 	private final Optional<List<String>> storedWindswept;
@@ -370,21 +368,22 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return handover.isEmpty() ? lists : BiomeParameters.withBiomesHandedTo(lists, FiniteBiomeSource::idOf, handover);
 	}
 
-	/** The world's lists for a layout: the biomes it leaves out hand their climate to others, like disabled ones. */
-	private List<Climate.ParameterList<Holder<Biome>>> worldParameters(@Nullable BiomeLayout layout) {
-		if (layout == null || layout.statistics().leftOut().isEmpty()) {
-			return inWorld.get().worldParameters();
-		}
-		return worldParametersWithout.computeIfAbsent(layout.statistics().leftOut(), this::worldParametersWithout);
+	/**
+	 * The world's lists for an island: the biomes it leaves out hand their climate to others, like disabled ones.
+	 *
+	 * @param outsideWindswept also without the windswept biomes, for outside their cells
+	 */
+	private record IslandParameters(List<Climate.ParameterList<Holder<Biome>>> all, List<Climate.ParameterList<Holder<Biome>>> outsideWindswept) {
 	}
 
-	/** {@link #worldParameters} outside the cells of windswept targets. */
-	private List<Climate.ParameterList<Holder<Biome>>> worldParametersOutsideWindswept(BiomeLayout layout) {
-		return worldParametersOutsideWindswept.computeIfAbsent(layout.statistics().leftOut(), leftOut -> {
-			Set<String> without = new HashSet<>(leftOut);
-			without.addAll(windsweptBiomes.get());
-			return worldParametersWithout(without);
-		});
+	private IslandParameters islandParameters(Set<String> leftOut) {
+		List<Climate.ParameterList<Holder<Biome>>> all = leftOut.isEmpty() ? inWorld.get().worldParameters() : worldParametersWithout(leftOut);
+		if (!windsweptInCellsOnly) {
+			return new IslandParameters(all, all);
+		}
+		Set<String> withoutWindswept = new HashSet<>(leftOut);
+		withoutWindswept.addAll(windsweptBiomes.get());
+		return new IslandParameters(all, worldParametersWithout(withoutWindswept));
 	}
 
 	private List<Climate.ParameterList<Holder<Biome>>> worldParametersWithout(Set<String> biomes) {
@@ -563,12 +562,13 @@ public final class FiniteBiomeSource extends BiomeSource {
 	 */
 	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
-			return find(worldParameters(null), TargetBox.VANILLA_REGION, point);
+			return find(inWorld.get().worldParameters(), TargetBox.VANILLA_REGION, point);
 		}
 		LookupClimate lookup = lookupClimate(layout, quartX, quartY, quartZ, point);
-		Holder<Biome> biome = find(worldParameters(layout), lookup.region(), lookup.climate(), lookup.depth());
+		IslandParameters parameters = islandParameters.computeIfAbsent(layout.statistics().leftOut(), this::islandParameters);
+		Holder<Biome> biome = find(parameters.all(), lookup.region(), lookup.climate(), lookup.depth());
 		if (windsweptInCellsOnly && !lookup.windsweptCell() && isWindswept(biome)) {
-			return find(worldParametersOutsideWindswept(layout), lookup.region(), lookup.climate(), lookup.depth());
+			return find(parameters.outsideWindswept(), lookup.region(), lookup.climate(), lookup.depth());
 		}
 		return biome;
 	}

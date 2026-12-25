@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.minecraft.world.level.biome.Climate;
@@ -239,28 +240,27 @@ final class BiomeParameters {
 	 */
 	static <T> List<Climate.ParameterList<T>> withoutDisabledBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			FiniteWorldSettings settings, Set<String> noSubstitutes) {
-		List<Predicate<Pair<Climate.ParameterPoint, T>>> handedOver = regions.stream().map(parameters -> {
+		// Per region, the entries by whether they are handed over.
+		List<Map<Boolean, List<Pair<Climate.ParameterPoint, T>>>> split = regions.stream().map(parameters -> {
 			Set<String> mountainBiomes = mountainBiomes(parameters, idOf);
-			return (Predicate<Pair<Climate.ParameterPoint, T>>) entry -> {
+			return parameters.values().stream().collect(Collectors.partitioningBy(entry -> {
 				String biome = idOf.apply(entry.getSecond());
 				return !settings.ruleFor(biome).enabled()
 						|| mountainBiomes.contains(biome) && isAtSurface(entry.getFirst()) && !isInMountains(boxOf(entry.getFirst()));
-			};
+			}));
 		}).toList();
-		List<List<Pair<ClimateBox, T>>> substitutes = new ArrayList<>();
-		for (int region = 0; region < regions.size(); region++) {
-			Predicate<Pair<Climate.ParameterPoint, T>> handed = handedOver.get(region);
-			substitutes.add(regions.get(region).values().stream()
-					.filter(entry -> !handed.test(entry) && isAtSurface(entry.getFirst()) && !noSubstitutes.contains(idOf.apply(entry.getSecond())))
-					.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
-					.toList());
-		}
+		List<List<Pair<ClimateBox, T>>> substitutes = split.stream().map(entries -> entries.get(false).stream()
+				.filter(entry -> isAtSurface(entry.getFirst()) && !noSubstitutes.contains(idOf.apply(entry.getSecond())))
+				.map(entry -> Pair.of(boxOf(entry.getFirst()), entry.getSecond()))
+				.toList()).toList();
 		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
 		boolean seaForSea = settings.worldgenVersion() >= SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION;
 		List<Climate.ParameterList<T>> result = new ArrayList<>();
 		for (int region = 0; region < regions.size(); region++) {
+			List<Pair<Climate.ParameterPoint, T>> handedOver = split.get(region).get(true);
 			List<Pair<ClimateBox, T>> own = substitutes.get(region);
-			result.add(withoutHandedOver(regions.get(region), handedOver.get(region), own.isEmpty() ? anySubstitutes : own, seaForSea));
+			result.add(handedOver.isEmpty() ? regions.get(region)
+					: withHandedOver(split.get(region).get(false), handedOver, own.isEmpty() ? anySubstitutes : own, seaForSea));
 		}
 		return result;
 	}
@@ -277,19 +277,13 @@ final class BiomeParameters {
 		return sea.isEmpty() ? substitutes : sea;
 	}
 
-	private static <T> Climate.ParameterList<T> withoutHandedOver(Climate.ParameterList<T> parameters,
-			Predicate<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes, boolean seaForSea) {
-		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>();
-		List<Pair<Climate.ParameterPoint, T>> disabled = new ArrayList<>();
-		for (Pair<Climate.ParameterPoint, T> entry : parameters.values()) {
-			(handedOver.test(entry) ? disabled : result).add(entry);
-		}
-		if (disabled.isEmpty()) {
-			return parameters;
-		}
+	/** The kept entries, then those handed over, each with the closest substitute; without substitutes only the former. */
+	private static <T> Climate.ParameterList<T> withHandedOver(List<Pair<Climate.ParameterPoint, T>> kept,
+			List<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes, boolean seaForSea) {
+		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>(kept);
 		if (!substitutes.isEmpty()) {
 			List<Pair<ClimateBox, T>> sea = seaForSea ? seaSubstitutes(substitutes) : substitutes;
-			disabled.forEach(entry -> {
+			handedOver.forEach(entry -> {
 				ClimateBox box = boxOf(entry.getFirst());
 				result.add(Pair.of(entry.getFirst(), closest(isSea(box) ? sea : substitutes, box)));
 			});
