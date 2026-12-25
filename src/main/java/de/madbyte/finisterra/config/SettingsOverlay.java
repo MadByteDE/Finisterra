@@ -19,7 +19,7 @@ final class SettingsOverlay {
 		JsonObject corrected = changes.deepCopy();
 		ConfigCorrections.apply(corrected).forEach(message -> Finisterra.LOGGER.warn("{}: {}", source, message));
 		corrected.remove(FiniteWorldSettings.WORLDGEN_VERSION);
-		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, base).getOrThrow().getAsJsonObject();
+		JsonObject json = base.toJson();
 		if (base.biomeCellChunks() == FiniteWorldSettings.automaticBiomeCellChunks(base.islandChunks())) {
 			// An automatic cell size follows the island size the changes may set.
 			json.remove(FiniteWorldSettings.BIOME_CELL_SIZE);

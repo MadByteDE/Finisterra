@@ -106,12 +106,13 @@ public final class SurfaceColors {
 		for (int pixel = 0; pixel < colors.length; pixel++) {
 			Holder<Biome> biome = surface.biomes().get(pixel);
 			// The ocean biomes begin some way off the shore; the band before them lies under water with the biomes of the land.
-			if (outline[pixel] != IslandPicture.LAND) {
-				colors[pixel] = biome.is(BiomeTags.IS_OCEAN) ? tinted(outline[pixel], biome.value().getWaterColor()) : outline[pixel];
+			boolean land = outline[pixel] == IslandPicture.LAND;
+			if (biome.is(BiomeTags.IS_OCEAN)) {
+				colors[pixel] = tinted(land ? IslandPicture.SHALLOWS : outline[pixel], biome.value().getWaterColor());
 				continue;
 			}
-			if (biome.is(BiomeTags.IS_OCEAN)) {
-				colors[pixel] = tinted(IslandPicture.SHALLOWS, biome.value().getWaterColor());
+			if (!land) {
+				colors[pixel] = outline[pixel];
 				continue;
 			}
 			int color = kindColors.computeIfAbsent(biome, SurfaceColors::kindColor);

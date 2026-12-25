@@ -8,7 +8,6 @@ import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.wrap.WorldWrap;
-import de.madbyte.finisterra.wrap.WrapState;
 
 import java.util.Optional;
 
@@ -39,7 +38,7 @@ abstract class NetherPortalBlockMixin {
 		if (layout.isEmpty()) {
 			return original.call(border, x, y, z);
 		}
-		boolean wrapping = WorldWrap.state(currentLevel.getServer()).map(WrapState::enabled).orElse(false);
+		boolean wrapping = WorldWrap.isWrapping(currentLevel.getServer().overworld());
 		WorldBounds.Position exit = NetherPortalExit.inOverworld(layout.get().shape(), wrapping, x, z);
 		return original.call(border, exit.x(), y, exit.z());
 	}

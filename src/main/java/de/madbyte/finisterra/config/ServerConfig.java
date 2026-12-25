@@ -255,7 +255,7 @@ public final class ServerConfig {
 	}
 
 	private static JsonObject toJson(FiniteWorldSettings settings, boolean automaticCellSize) {
-		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, settings).getOrThrow().getAsJsonObject();
+		JsonObject json = settings.toJson();
 		if (automaticCellSize) {
 			json.remove(FiniteWorldSettings.BIOME_CELL_SIZE);
 		}

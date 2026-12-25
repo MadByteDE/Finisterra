@@ -141,8 +141,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.inWorld = Suppliers.memoize(this::collectInWorld);
 		this.windsweptInCellsOnly = settings.worldgenVersion() >= WindsweptBiomes.SINCE_WORLDGEN_VERSION;
 		this.storedWindswept = storedWindswept.map(List::copyOf);
-		Optional<List<String>> savedWindswept = storedWindswept.or(() -> storedRegions.map(stored -> List.copyOf(WindsweptBiomes.VANILLA)));
-		this.windsweptBiomes = Suppliers.memoize(() -> savedWindswept.map(List::copyOf)
+		Optional<List<String>> savedWindswept = this.storedWindswept.or(() -> storedRegions.map(stored -> List.copyOf(WindsweptBiomes.VANILLA)));
+		this.windsweptBiomes = Suppliers.memoize(() -> savedWindswept
 				.orElseGet(() -> BiomeParameters.windsweptBiomes(regions.get().byRegion(), FiniteBiomeSource::idOf)));
 		this.windsweptKeys = Suppliers.memoize(() -> windsweptBiomes.get().stream()
 				.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
@@ -201,15 +201,15 @@ public final class FiniteBiomeSource extends BiomeSource {
 	/**
 	 * The world's biomes by region, without their tags.
 	 *
-	 * @param available the regions of the loaded biome mods, whether the world uses them or not
-	 * @param used      the regions the world uses, in the order of their index after vanilla's 0
-	 * @param byRegion  the parameter lists by region index: vanilla's first, then those of the used regions
-	 * @param settings  the settings the biomes follow, see {@link #withLandBiome}
-	 * @param added     biomes that came after the world was created (new vanilla biomes, mods installed later), without a stored
-	 *                  rule: they occur only where vanilla's climate places them, without cells or cave spots, so the world keeps
-	 *                  its layout; none in a world about to be created
-	 * @param island    the lists with the cave biomes shifted against the land bias
-	 * @param enabled   the island's lists without the disabled biomes
+	 * @param available   the regions of the loaded biome mods, whether the world uses them or not
+	 * @param used        the regions the world uses, in the order of their index after vanilla's 0
+	 * @param byRegion    the parameter lists by region index: vanilla's first, then those of the used regions
+	 * @param settings    the settings the biomes follow, see {@link #withLandBiome}
+	 * @param added       biomes that came after the world was created (new vanilla biomes, mods installed later), without a stored
+	 *                    rule: they occur only where vanilla's climate places them, without cells or cave spots, so the world keeps
+	 *                    its layout; none in a world about to be created
+	 * @param lazyIsland  the lists with the cave biomes shifted against the land bias
+	 * @param lazyEnabled the island's lists without the disabled biomes
 	 */
 	private record Regions(List<BiomeRegion> available, List<BiomeRegion> used, List<Climate.ParameterList<Holder<Biome>>> byRegion,
 			FiniteWorldSettings settings, Set<String> added, Supplier<List<Climate.ParameterList<Holder<Biome>>>> lazyIsland,
@@ -269,8 +269,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 
 	/** The biomes of the regions of mods that the world uses, placeholders left out. */
 	public List<String> modRegionBiomeIds() {
-		return BiomeParameters.entries(regions.get().used().stream().map(BiomeRegion::parameters).toList())
-				.map(entry -> idOf(entry.getSecond())).filter(biome -> !placeholders.contains(biome)).distinct().toList();
+		return biomeIds(regions.get().used().stream().map(BiomeRegion::parameters).toList());
 	}
 
 	/** Regions the world was created with whose mod is missing now; new chunks then do not match the existing ones. */

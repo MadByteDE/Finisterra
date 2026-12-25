@@ -95,8 +95,7 @@ public final class Profiles {
 	public static FiniteWorldSettings withChanges(FiniteWorldSettings start, FiniteWorldSettings current, FiniteWorldSettings before,
 			boolean automaticCellSize) {
 		JsonObject changes = ServerConfig.changes(current, before, automaticCellSize);
-		JsonObject beforeRules = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, before).getOrThrow().getAsJsonObject()
-				.getAsJsonObject(FiniteWorldSettings.BIOMES);
+		JsonObject beforeRules = before.toJson().getAsJsonObject(FiniteWorldSettings.BIOMES);
 		if (changes.get(FiniteWorldSettings.BIOMES) instanceof JsonObject rules) {
 			rules.entrySet().forEach(rule -> {
 				if (rule.getValue() instanceof JsonObject fields && beforeRules.get(rule.getKey()) instanceof JsonObject old) {

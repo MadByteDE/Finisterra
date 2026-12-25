@@ -186,7 +186,8 @@ public final class IslandPreview {
 		//?} else {
 		/*public int render(GuiGraphics graphics, int x, int y, int renderWidth, float tickDelta) {
 		*///?}
-			Font font = Minecraft.getInstance().font;
+			Minecraft minecraft = Minecraft.getInstance();
+			Font font = minecraft.font;
 			List<FormattedCharSequence> lines = font.split(text, renderWidth);
 			int textHeight = lines.size() * font.lineHeight;
 			DescriptionPane pane = DescriptionPane.of(row -> graphics.containsPointInScissor(x, row), y).orElse(new DescriptionPane(y, y));
@@ -195,22 +196,19 @@ public final class IslandPreview {
 			int top = Math.max(pane.top(), y);
 			int scrolled = top - y;
 			// Drawn in screen pixels, so that every pixel of the picture covers as many of them as the others.
-			int scale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+			int scale = (int) Math.round(minecraft.getWindow().getGuiScale());
 			int size = sharpSize(room * scale);
 			int left = x * scale + (renderWidth * scale - size) / 2;
 			int shown = Math.ceilDiv(size, scale);
 			//? if >=26.1 {
 			Writer writer = (text, textX, textY, color) -> graphics.text(font, text, textX, textY, color, true);
-			//?} else {
-			/*Writer writer = (text, textX, textY, color) -> graphics.drawString(font, text, textX, textY, color, true);
-			*///?}
-			//? if >=26.1 {
 			graphics.pose().pushMatrix();
 			graphics.pose().scale(1.0F / scale, 1.0F / scale);
 			draw(graphics::fill, left, top * scale, size);
 			graphics.pose().popMatrix();
 			//?} else {
-			/*graphics.pose().pushPose();
+			/*Writer writer = (text, textX, textY, color) -> graphics.drawString(font, text, textX, textY, color, true);
+			graphics.pose().pushPose();
 			graphics.pose().scale(1.0F / scale, 1.0F / scale, 1.0F);
 			draw(graphics::fill, left, top * scale, size);
 			graphics.pose().popPose();
@@ -228,13 +226,13 @@ public final class IslandPreview {
 			}
 			graphics.disableScissor();
 			// Mouse in GUI units, as the tooltip takes it.
-			var window = Minecraft.getInstance().getWindow();
+			var window = minecraft.getWindow();
 			//? if >=26.1 {
-			double mouseX = Minecraft.getInstance().mouseHandler.getScaledXPos(window);
-			double mouseY = Minecraft.getInstance().mouseHandler.getScaledYPos(window);
+			double mouseX = minecraft.mouseHandler.getScaledXPos(window);
+			double mouseY = minecraft.mouseHandler.getScaledYPos(window);
 			//?} else {
-			/*double mouseX = Minecraft.getInstance().mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
-			double mouseY = Minecraft.getInstance().mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
+			/*double mouseX = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
+			double mouseY = minecraft.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
 			*///?}
 			int column = (int) Math.floor((mouseX * scale - left) * PIXELS / size);
 			int row = (int) Math.floor((mouseY * scale - top * scale) * PIXELS / size);
@@ -243,7 +241,7 @@ public final class IslandPreview {
 				//? if >=26.1 {
 				graphics.setTooltipForNextFrame(font, hovered, (int) mouseX, (int) mouseY);
 				//?} else {
-				/*Minecraft.getInstance().screen.setTooltipForNextRenderPass(hovered);
+				/*minecraft.screen.setTooltipForNextRenderPass(hovered);
 				*///?}
 			}
 			// YACL's own text is empty and follows this height after its gap, so it scrolls exactly as far as this text needs.

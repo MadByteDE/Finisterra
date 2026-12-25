@@ -54,9 +54,14 @@ public final class WorldWrap {
 		return Platform.INSTANCE.wrapState(server.overworld());
 	}
 
+	/** Whether the level wraps right now; only the overworld of a finite world can. */
+	public static boolean isWrapping(ServerLevel level) {
+		return Platform.INSTANCE.wrapState(level).map(WrapState::enabled).orElse(false);
+	}
+
 	/** Bounds of a level that currently wraps. */
 	private static Optional<WorldBounds> wrappingBounds(ServerLevel level) {
-		if (!Platform.INSTANCE.wrapState(level).map(WrapState::enabled).orElse(false)) {
+		if (!isWrapping(level)) {
 			return Optional.empty();
 		}
 		return FiniteBiomeSource.settingsOf(level.getChunkSource().getGenerator()).map(settings -> new WorldBounds(settings.worldBlocks()));

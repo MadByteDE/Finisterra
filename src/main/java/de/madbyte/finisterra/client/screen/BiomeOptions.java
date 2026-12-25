@@ -53,7 +53,6 @@ final class BiomeOptions {
 	private static final double[] FREQUENCY_BOUNDS = {0.2, 0.6, 1.5, 4.0};
 	private static final String[] FREQUENCIES = {"very_rare", "rare", "normal", "common", "very_common"};
 	private static final int NORMAL = 2;
-	private static final int MUTED = 0xA0A0A0;
 
 	private final Drafts drafts;
 	private final BiomeCatalog catalog;
@@ -130,9 +129,7 @@ final class BiomeOptions {
 		if (!singleBiomeValues.contains(drafts.saved.singleBiome)) {
 			singleBiomeValues.add(drafts.saved.singleBiome);
 		}
-		singleBiome = Option.<String>createBuilder()
-				.name(Component.translatable(KEY + "single_biome"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "single_biome.description")))
+		singleBiome = ScreenOptions.<String>builder("single_biome", preview)
 				.binding(drafts.bind(draft -> draft.singleBiome, (draft, value) -> draft.singleBiome = value))
 				.controller(option -> CyclingListControllerBuilder.create(option).values(singleBiomeValues)
 						.formatValue(value -> value.isEmpty() ? Component.translatable(KEY + "single_biome.off") : biomeName(value)))
@@ -331,7 +328,7 @@ final class BiomeOptions {
 	/** The biome's id, weather and colours, before a note for biomes without cells. */
 	private OptionDescription biomeDescription(String biome) {
 		List<Component> lines = new ArrayList<>();
-		lines.add(Component.literal(biome).withColor(MUTED));
+		lines.add(Component.literal(biome).withColor(ScreenOptions.MUTED));
 		looks.apply(biome).ifPresent(look -> lines.addAll(look.lines()));
 		if (catalog.withoutCells().contains(biome)) {
 			lines.add(Component.empty());
@@ -353,5 +350,4 @@ final class BiomeOptions {
 	private static String modName(String namespace) {
 		return Platform.INSTANCE.namespaceName(namespace);
 	}
-
 }

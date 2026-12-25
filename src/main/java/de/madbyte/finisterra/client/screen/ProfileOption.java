@@ -137,7 +137,7 @@ final class ProfileOption {
 	}
 
 	private Optional<Profiles.Entry> find(String id) {
-		return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
+		return Profiles.find(entries, id);
 	}
 
 	private Component name(String id) {

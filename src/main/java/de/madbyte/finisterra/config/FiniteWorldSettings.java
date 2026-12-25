@@ -1,6 +1,8 @@
 package de.madbyte.finisterra.config;
 
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -177,6 +179,11 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 
 	public int worldBlocks() {
 		return worldChunks() * 16;
+	}
+
+	/** Every field as in {@code settings.json}, defaults included. */
+	JsonObject toJson() {
+		return CODEC.encodeStart(JsonOps.INSTANCE, this).getOrThrow().getAsJsonObject();
 	}
 
 	/** The stored rule, or the default for biomes without one. */

@@ -26,6 +26,8 @@ import net.minecraft.network.chat.MutableComponent;
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
 final class ScreenOptions {
 	static final String KEY = "finisterra.screen.";
+	/** Grey of secondary text. */
+	static final int MUTED = 0xA0A0A0;
 
 	private ScreenOptions() {
 	}
@@ -51,12 +53,14 @@ final class ScreenOptions {
 	}
 
 	static <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller, IslandPreview preview) {
+		return ScreenOptions.<T>builder(setting, preview).binding(binding).controller(controller).build();
+	}
+
+	/** An option with the setting's name and description, for those that need more than {@link #option} takes. */
+	static <T> Option.Builder<T> builder(String setting, IslandPreview preview) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
-				.description(description(preview, Component.translatable(KEY + setting + ".description")))
-				.binding(binding)
-				.controller(controller)
-				.build();
+				.description(description(preview, Component.translatable(KEY + setting + ".description")));
 	}
 
 	/** A button with the text beside it, usually none. */

@@ -3,7 +3,6 @@ package de.madbyte.finisterra.command;
 import de.madbyte.finisterra.ServerTexts;
 import de.madbyte.finisterra.VersionCompat;
 import de.madbyte.finisterra.config.BiomeTableModel;
-import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.platform.Platform;
@@ -123,9 +122,7 @@ final class InfoReport {
 		BiomeLayout.Statistics statistics = layout.statistics();
 		List<Component> warnings = new ArrayList<>();
 		// Without a free cell (too many required biomes) or without fitting terrain; only the latter are known by name.
-		List<String> withoutTerrain = statistics.unfittingGuarantees().stream()
-				.filter(biome -> biomeSource.settings().ruleFor(biome).tier() == BiomeTier.REQUIRED)
-				.toList();
+		List<String> withoutTerrain = statistics.unfittingRequired(biomeSource.settings());
 		int missing = statistics.unplaced() + withoutTerrain.size();
 		if (missing > 0) {
 			warnings.add(listWarning("required_missing", missing, ServerTexts.biomeNames(withoutTerrain)));

@@ -25,8 +25,7 @@ final class ConfigCorrections {
 	static List<String> apply(JsonObject json) {
 		List<String> messages = new ArrayList<>();
 		FiniteWorldSettings.INT_FIELDS.forEach(field -> clamp(json, field.name(), field.name(), field.min(), field.max(), messages));
-		Set<String> known = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow()
-				.getAsJsonObject().keySet();
+		Set<String> known = FiniteWorldSettings.DEFAULT.toJson().keySet();
 		for (String name : List.copyOf(json.keySet())) {
 			if (!known.contains(name)) {
 				messages.add(name + ": unknown setting, ignored");

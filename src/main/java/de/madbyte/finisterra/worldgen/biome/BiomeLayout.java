@@ -6,6 +6,7 @@ import static de.madbyte.finisterra.worldgen.Interpolation.smoothstep;
 import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.BiomeVariety;
 import de.madbyte.finisterra.config.ClimateLayout;
+import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.worldgen.TileableNoise;
@@ -143,6 +144,11 @@ public final class BiomeLayout {
 			return new Statistics(biomes.guaranteed().size(), (int) Math.max(0, requiredCount - islandCells), assignment.temperatureConflicts(),
 					assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(), assignment.surfaceShares(), biomes.leftOut());
 		}
+
+		/** The required ones among the {@link #unfittingGuarantees}, which players are told about. */
+		public List<String> unfittingRequired(FiniteWorldSettings settings) {
+			return unfittingGuarantees.stream().filter(biome -> settings.ruleFor(biome).tier() == BiomeTier.REQUIRED).toList();
+		}
 	}
 
 	/**
@@ -277,7 +283,7 @@ public final class BiomeLayout {
 				windsweptCells[cell] = target.target().windswept();
 			}
 		}
-		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, 0.0);
+		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null);
 		this.ocean = OceanClimate.of(grid, boxes);
 		this.coreShapes = CoreShapes.random(cellCount, seed);
 		this.warps = Warps.random(seed, grid.cellSize(), grid.worldSize());
@@ -336,11 +342,10 @@ public final class BiomeLayout {
 	/** Cells wholly beyond the coast band, whose feature points come from an area clear of the coast. */
 	private static List<Integer> islandCells(CellGrid grid, IslandShape shape) {
 		double cellSize = grid.cellSize();
-		double half = grid.worldSize() / 2.0;
 		double featureMargin = cellSize * (1.0 - CellGrid.FEATURE_SPREAD) / 2.0;
 		return IntStream.range(0, grid.cellCount()).filter(cell -> {
-			double minX = grid.column(cell) * cellSize - half;
-			double minZ = grid.row(cell) * cellSize - half;
+			double minX = grid.x(cell, 0.0);
+			double minZ = grid.z(cell, 0.0);
 			// The coast is not convex, so corners alone do not tell.
 			return everywhere(minX, minZ, cellSize, shape::isBeyondCoastBand)
 					&& everywhere(minX + featureMargin, minZ + featureMargin, cellSize * CellGrid.FEATURE_SPREAD, shape::isClearOfCoast);
@@ -512,23 +517,22 @@ public final class BiomeLayout {
 
 	/** Whether the island cell whose climate applies has a windswept target. */
 	public boolean isWindsweptCell(CellLookup cell) {
-		return target(cell).isPresent() && targets[cell.climateCell()].windswept();
+		return hasIslandCell(cell) && windsweptCells[cell.climateCell()];
+	}
+
+	/** Whether an island cell decides on the biomes; not on the open sea and at the seam. */
+	private static boolean hasIslandCell(CellLookup cell) {
+		return cell.oceanShare() < 1.0 && cell.seamFactor() <= 0.0 && cell.climateCell() >= 0;
 	}
 
 	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */
 	public int region(CellLookup cell) {
-		if (cell.oceanShare() >= 1.0 || cell.seamFactor() > 0.0 || cell.climateCell() < 0) {
-			return TargetBox.VANILLA_REGION;
-		}
-		return regions[cell.climateCell()];
+		return hasIslandCell(cell) ? regions[cell.climateCell()] : TargetBox.VANILLA_REGION;
 	}
 
 	/** The target biome of the island cell whose climate applies, empty on the open sea and at the seam. */
 	public Optional<String> target(CellLookup cell) {
-		if (cell.oceanShare() >= 1.0 || cell.seamFactor() > 0.0 || cell.climateCell() < 0) {
-			return Optional.empty();
-		}
-		return Optional.ofNullable(targets[cell.climateCell()]).map(BiomeTarget::biome);
+		return hasIslandCell(cell) ? Optional.of(targets[cell.climateCell()].biome()) : Optional.empty();
 	}
 
 	public CaveSpots caveSpots() {

@@ -41,7 +41,6 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 	private static final int LOGO_WIDTH = 192;
 	private static final int LOGO_HEIGHT = 61;
 	private static final int MAX_TEXT_WIDTH = 320;
-	private static final int MUTED = 0xA0A0A0;
 
 	@Override
 	public ImmutableList<OptionGroup> groups() {
@@ -74,13 +73,13 @@ record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 			rows.defaultCellSetting().alignHorizontallyCenter();
 			rows.addChild(ImageWidget.texture(LOGO_WIDTH, LOGO_HEIGHT, LOGO, LOGO_WIDTH, LOGO_HEIGHT));
 			Platform.INSTANCE.modVersion(Finisterra.MOD_ID).ifPresent(version ->
-					rows.addChild(new StringWidget(Component.translatable(KEY + "about.version", version).withColor(MUTED), font)));
+					rows.addChild(new StringWidget(Component.translatable(KEY + "about.version", version).withColor(ScreenOptions.MUTED), font)));
 			rows.addChild(new StringWidget(Component.translatable(KEY + "about.author"), font));
 			rows.addChild(new MultiLineTextWidget(Component.translatable(KEY + "about.ai_disclosure"), font).setMaxWidth(textWidth).setCentered(true),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
-			rows.addChild(new StringWidget(Component.translatable(KEY + "about.credits").withColor(MUTED), font),
+			rows.addChild(new StringWidget(Component.translatable(KEY + "about.credits").withColor(ScreenOptions.MUTED), font),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
-			rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(MUTED), font),
+			rows.addChild(new StringWidget(Component.translatable(KEY + "about.license").withColor(ScreenOptions.MUTED), font),
 					rows.newCellSettings().alignHorizontallyCenter().paddingTop(8));
 		}
 

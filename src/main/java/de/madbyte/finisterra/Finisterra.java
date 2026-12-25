@@ -1,6 +1,5 @@
 package de.madbyte.finisterra;
 
-import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
@@ -8,7 +7,6 @@ import de.madbyte.finisterra.worldgen.FiniteNoiseSettings;
 import de.madbyte.finisterra.worldgen.PreviewExport;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.wrap.WorldWrap;
-import de.madbyte.finisterra.wrap.WrapState;
 
 import java.util.List;
 import java.util.Set;
@@ -50,7 +48,7 @@ public final class Finisterra {
 			}
 			warnIfTerrainIsReplaced(generator);
 			WorldWrap.onServerStarted(server, settings);
-			if (WorldWrap.state(server).map(WrapState::enabled).orElse(false)) {
+			if (WorldWrap.isWrapping(server.overworld())) {
 				warnIfMarginNarrowerThanViewDistance(settings, server.getPlayerList().getViewDistance());
 			}
 			PreviewExport.runIfRequested(server, source);
@@ -67,9 +65,7 @@ public final class Finisterra {
 			ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.biome_regions.missing", String.join(", ", source.missingBiomeRegions())));
 		}
 		source.layouts().current().ifPresent(layout -> {
-			List<String> missing = layout.statistics().unfittingGuarantees().stream()
-					.filter(biome -> source.settings().ruleFor(biome).tier() == BiomeTier.REQUIRED)
-					.toList();
+			List<String> missing = layout.statistics().unfittingRequired(source.settings());
 			if (!missing.isEmpty()) {
 				ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.required_biomes.missing", ServerTexts.biomeNames(missing)));
 			}

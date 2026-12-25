@@ -173,28 +173,28 @@ final class CellGrid {
 
 	/**
 	 * Per cell, the island cells whose feature point can be the nearest one to some position in it: all that may lie
-	 * closer than the farthest corner of the cell is from the best candidate, plus {@code margin}.
+	 * closer than the farthest corner of the cell is from the best candidate.
 	 */
-	int[][] islandCandidates(IntPredicate isIsland, double margin) {
+	int[][] islandCandidates(IntPredicate isIsland) {
 		int[][] candidates = new int[cellCount()][];
 		boolean anyIsland = false;
 		for (int cell = 0; cell < cellCount() && !anyIsland; cell++) {
 			anyIsland = isIsland.test(cell);
 		}
 		for (int cell = 0; cell < cellCount(); cell++) {
-			candidates[cell] = anyIsland ? islandCandidatesOf(cell, isIsland, margin) : new int[0];
+			candidates[cell] = anyIsland ? islandCandidatesOf(cell, isIsland) : new int[0];
 		}
 		return candidates;
 	}
 
-	private int[] islandCandidatesOf(int cell, IntPredicate isIsland, double margin) {
+	private int[] islandCandidatesOf(int cell, IntPredicate isIsland) {
 		double centerU = (column(cell) + 0.5) * cellSize;
 		double centerV = (row(cell) + 0.5) * cellSize;
 		double bound = Double.MAX_VALUE;
 		List<Integer> found = new ArrayList<>();
 		for (int ring = 0; ring <= cellsPerAxis / 2; ring++) {
 			// Feature points of a ring lie at least this far from the cell.
-			if (Math.max(0, ring - 1) * cellSize > bound + margin) {
+			if (Math.max(0, ring - 1) * cellSize > bound) {
 				break;
 			}
 			for (int other : cellsInRing(cell, ring, ring, isIsland)) {
@@ -204,7 +204,7 @@ final class CellGrid {
 				found.add(other);
 			}
 		}
-		double limit = bound + margin;
+		double limit = bound;
 		return found.stream().filter(other -> {
 			double du = Math.max(0.0, Math.abs(wrapOffset(featureU(other) - centerU)) - cellSize / 2.0);
 			double dv = Math.max(0.0, Math.abs(wrapOffset(featureV(other) - centerV)) - cellSize / 2.0);

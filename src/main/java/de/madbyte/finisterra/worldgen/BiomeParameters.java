@@ -77,16 +77,9 @@ final class BiomeParameters {
 	 * the sea (oceans, mushroom fields). A cell of their own would lower the land into a lake or bay.
 	 */
 	static <T> Set<String> withoutCells(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> linear) {
-		Map<String, Boolean> coastal = new HashMap<>();
 		long coast = Climate.quantizeCoord(COAST_CONTINENTALNESS);
-		entries(regions).filter(entry -> isAtSurface(entry.getFirst())).forEach(entry ->
-				coastal.merge(idOf.apply(entry.getSecond()), entry.getFirst().continentalness().max() <= coast, Boolean::logicalAnd));
 		Set<String> without = new HashSet<>(linear);
-		coastal.forEach((biome, atCoast) -> {
-			if (atCoast) {
-				without.add(biome);
-			}
-		});
+		without.addAll(biomesWithWholeSurface(regions, idOf, point -> point.continentalness().max() <= coast));
 		return without;
 	}
 
@@ -328,10 +321,16 @@ final class BiomeParameters {
 
 	/** Biomes whose surface lies wholly in erosion band 5, where vanilla puts its windswept biomes; sorted, for storing. */
 	static <T> List<String> windsweptBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf) {
-		Map<String, Boolean> inBand = new TreeMap<>();
+		return biomesWithWholeSurface(regions, idOf, point -> isShattered(boxOf(point)));
+	}
+
+	/** The biomes whose surface entries all meet the condition, sorted. */
+	private static <T> List<String> biomesWithWholeSurface(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
+			Predicate<Climate.ParameterPoint> condition) {
+		Map<String, Boolean> whole = new TreeMap<>();
 		entries(regions).filter(entry -> isAtSurface(entry.getFirst()))
-				.forEach(entry -> inBand.merge(idOf.apply(entry.getSecond()), isShattered(boxOf(entry.getFirst())), Boolean::logicalAnd));
-		return inBand.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList();
+				.forEach(entry -> whole.merge(idOf.apply(entry.getSecond()), condition.test(entry.getFirst()), Boolean::logicalAnd));
+		return whole.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList();
 	}
 
 	/** Mods list mountain biomes in erosion band 5 too, which is gentle on the island. */

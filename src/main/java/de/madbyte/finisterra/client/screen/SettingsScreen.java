@@ -256,9 +256,7 @@ public final class SettingsScreen {
 	private Option<Boolean> saveSwitch(String setting, BooleanSupplier save) {
 		Component[] result = {Component.empty()};
 		long[] resultUntil = {0};
-		Option<Boolean> option = Option.<Boolean>createBuilder()
-				.name(Component.translatable(KEY + setting))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + setting + ".description")))
+		Option<Boolean> option = ScreenOptions.<Boolean>builder(setting, preview)
 				.binding(false, () -> false, value -> { })
 				.addListener((self, event) -> {
 					if (event == OptionEventListener.Event.STATE_CHANGE && self.pendingValue()) {
@@ -277,9 +275,7 @@ public final class SettingsScreen {
 
 	/** The binding follows the text, so typing never counts as an unsaved change. */
 	private Option<String> profileNameOption() {
-		Option<String> option = Option.<String>createBuilder()
-				.name(Component.translatable(KEY + "profile_name"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "profile_name.description")))
+		Option<String> option = ScreenOptions.<String>builder("profile_name", preview)
 				.binding("", () -> profileName[0], value -> profileName[0] = value)
 				.controller(StringControllerBuilder::create)
 				.addListener((self, event) -> profileName[0] = self.pendingValue())
@@ -319,9 +315,7 @@ public final class SettingsScreen {
 					.controller(TickBoxControllerBuilder::create)
 					.build());
 		}
-		Option<Boolean> guarantee = Option.<Boolean>createBuilder()
-				.name(Component.translatable(KEY + "guarantee_structures"))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "guarantee_structures.description")))
+		Option<Boolean> guarantee = ScreenOptions.<Boolean>builder("guarantee_structures", preview)
 				.binding(drafts.bind(draft -> draft.guaranteeStructures, (draft, value) -> draft.guaranteeStructures = value))
 				.controller(SettingsScreen::onOff)
 				.addListener((self, event) -> sets.forEach(option -> option.setAvailable(self.pendingValue())))

@@ -25,11 +25,11 @@ public record InstalledBiomes(Collection<String> ids, Map<String, ModBiomeClimat
 	 * @param source names the profile in the log
 	 */
 	Set<String> resolve(List<String> entries, String source) {
-		Set<String> namespaces = ids.stream().map(InstalledBiomes::namespace).collect(Collectors.toSet());
+		Set<String> namespaces = ids.stream().map(BiomeTableModel::namespace).collect(Collectors.toSet());
 		Set<String> biomes = new HashSet<>();
 		for (String entry : entries) {
 			Collection<String> matches = matches(entry);
-			if (matches.isEmpty() && namespaces.contains(namespace(entry))) {
+			if (matches.isEmpty() && namespaces.contains(BiomeTableModel.namespace(withoutHash(entry)))) {
 				Finisterra.LOGGER.warn("{}: {} matches no biome, ignored", source, entry);
 			}
 			biomes.addAll(matches);
@@ -39,14 +39,12 @@ public record InstalledBiomes(Collection<String> ids, Map<String, ModBiomeClimat
 
 	private Collection<String> matches(String entry) {
 		if (entry.startsWith("#")) {
-			return tagMembers.apply(entry.substring(1));
+			return tagMembers.apply(withoutHash(entry));
 		}
 		return ids.contains(entry) ? List.of(entry) : List.of();
 	}
 
-	private static String namespace(String entry) {
-		String id = entry.startsWith("#") ? entry.substring(1) : entry;
-		int colon = id.indexOf(':');
-		return colon < 0 ? "minecraft" : id.substring(0, colon);
+	private static String withoutHash(String entry) {
+		return entry.startsWith("#") ? entry.substring(1) : entry;
 	}
 }

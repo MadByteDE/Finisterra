@@ -27,7 +27,6 @@ public final class CaveRoof {
 	/** Blocks above the base surface over which entrances close. */
 	private static final float ENTRANCE_CLOSE_START_BLOCKS = 16.0F;
 	private static final float ENTRANCE_CLOSE_FULL_BLOCKS = 24.0F;
-	private static final float ENTRANCE_CLOSE_LIFT = 1.0F;
 	/** Lift of the spaghetti entrances, growing from sea level up. */
 	private static final int HIGH_ENTRANCE_START_Y = 63;
 	private static final int HIGH_ENTRANCE_FULL_Y = 180;
@@ -114,8 +113,7 @@ public final class CaveRoof {
 			DensityFunction highLift = DensityFunctions.yClampedGradient(HIGH_ENTRANCE_START_Y, HIGH_ENTRANCE_FULL_Y, 0.0F, HIGH_ENTRANCE_LIFT);
 			DensityFunction lift = DensityFunctions.mul(DensityFunctions.constant(ENTRANCE_LIFT),
 					blocksBelowSurfaceShare(ENTRANCE_LIFT_END_BLOCKS, ENTRANCE_LIFT_FULL_BLOCKS));
-			DensityFunction close = DensityFunctions.mul(DensityFunctions.constant(ENTRANCE_CLOSE_LIFT),
-					blocksBelowSurfaceShare(-ENTRANCE_CLOSE_START_BLOCKS, -ENTRANCE_CLOSE_FULL_BLOCKS));
+			DensityFunction close = blocksBelowSurfaceShare(-ENTRANCE_CLOSE_START_BLOCKS, -ENTRANCE_CLOSE_FULL_BLOCKS);
 			return DensityFunctions.add(DensityFunctions.min(DensityFunctions.add(big, lift), DensityFunctions.add(spaghetti, highLift)), close);
 		}
 
