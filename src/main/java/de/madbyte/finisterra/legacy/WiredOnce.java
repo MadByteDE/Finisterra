@@ -1,9 +1,10 @@
 package de.madbyte.finisterra.legacy;
 
+import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
+
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
@@ -11,7 +12,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * for every chunk and height query, and walks a shared function again at each of its uses (the island's climate, offset
  * and factor hold copies of vanilla's splines). Compares by identity. Details: docs/agents/island-shape.md.
  */
-public final class WiredOnce implements DensityFunction {
+public final class WiredOnce implements RuntimeFunction {
 	/**
 	 * The last visitor of this thread and what it made of each function; a chunk is wired on one thread. One for all
 	 * instances: a thread-local per instance would keep every wired copy, as its value leads back to its own key.
@@ -61,11 +62,6 @@ public final class WiredOnce implements DensityFunction {
 	@Override
 	public double maxValue() {
 		return input.maxValue();
-	}
-
-	@Override
-	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("WiredOnce is runtime-only and cannot be serialized");
 	}
 
 	private record Wiring(Visitor visitor, Map<WiredOnce, DensityFunction> functions) {

@@ -1,7 +1,5 @@
 package de.madbyte.finisterra.worldgen.density;
 
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -10,9 +8,9 @@ import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 /**
  * Stands where vanilla had a registry reference and, like one, compares by identity. Vanilla looks up compiled samplers
  * by function for every chunk; without it, the hash walks the replaced functions down to their vanilla splines. 26.x
- * only. Runtime-only like {@link ClimateFunction}.
+ * only.
  */
-final class ReplacedReference implements DensityFunction {
+final class ReplacedReference implements RuntimeFunction {
 	private final DensityFunction input;
 
 	ReplacedReference(DensityFunction input) {
@@ -38,10 +36,5 @@ final class ReplacedReference implements DensityFunction {
 	@Override
 	public @Axes int domainAxes() {
 		return input.domainAxes();
-	}
-
-	@Override
-	public MapCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ReplacedReference is runtime-only and cannot be serialized");
 	}
 }

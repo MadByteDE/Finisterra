@@ -1,7 +1,5 @@
 package de.madbyte.finisterra.worldgen.density;
 
-import com.mojang.serialization.MapCodec;
-
 import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 
@@ -16,9 +14,9 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 /**
  * Vanilla keeps aquifers out of its deep dark (no water or lava, ancient cities stay dry) by the terrain's erosion and
  * depth. Spots of bottom biomes (see {@link CaveSpots}) change only the climate biomes are chosen with, so they are
- * excluded here as well. 26.x only; 1.21.1 decides this inside its aquifer. Runtime-only like {@link ClimateFunction}.
+ * excluded here as well. 26.x only; 1.21.1 decides this inside its aquifer.
  */
-record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, VanillaTerrain terrain) implements DensityFunction {
+record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, VanillaTerrain terrain) implements RuntimeFunction {
 	/** Any positive value excludes the aquifer. */
 	private static final float EXCLUDED = 1.0F;
 
@@ -41,11 +39,6 @@ record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, Vanil
 	@Override
 	public @Axes int domainAxes() {
 		return AXIS_X | AXIS_Y | AXIS_Z;
-	}
-
-	@Override
-	public MapCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("CaveAquiferExclusion is runtime-only and cannot be serialized");
 	}
 
 	/** Cheap parts only: vanilla looks up samplers by function for every chunk. */

@@ -5,23 +5,19 @@ import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 
 //? if >=26.1 {
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
-//?} else {
-/*import net.minecraft.util.KeyDispatchDataCodec;
-*///?}
+//?}
 
 /**
  * A climate input of the {@link OffsetProbe} in place of a climate function: continentalness laid out over block x,
- * erosion and weirdness packed into block z, in steps of 1/1024 from -2 to 2. Runtime-only, without a codec.
+ * erosion and weirdness packed into block z, in steps of 1/1024 from -2 to 2.
  */
-public record ProbeInput(ClimateParameter parameter) implements DensityFunction {
+public record ProbeInput(ClimateParameter parameter) implements RuntimeFunction {
 	private static final float SCALE = 1024.0F;
 	private static final int BITS = 12;
 	private static final int MASK = (1 << BITS) - 1;
@@ -69,11 +65,6 @@ public record ProbeInput(ClimateParameter parameter) implements DensityFunction 
 		return AXIS_X | AXIS_Z;
 	}
 
-	@Override
-	public MapCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ProbeInput is runtime-only and cannot be serialized");
-	}
-
 	private record Sampler(ProbeInput input) implements DensitySampler {
 		@Override
 		public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {
@@ -109,11 +100,6 @@ public record ProbeInput(ClimateParameter parameter) implements DensityFunction 
 	@Override
 	public double maxValue() {
 		return LIMIT;
-	}
-
-	@Override
-	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ProbeInput is runtime-only and cannot be serialized");
 	}
 	*///?}
 }

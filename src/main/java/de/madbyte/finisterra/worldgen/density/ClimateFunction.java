@@ -10,8 +10,6 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 
 //? if >=26.1 {
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
@@ -21,20 +19,18 @@ import de.madbyte.finisterra.legacy.SeededVisitor;
 import de.madbyte.finisterra.legacy.WindowFunction;
 
 import java.util.List;
-
-import net.minecraft.util.KeyDispatchDataCodec;
 *///?}
 
 /**
  * A climate parameter of the terrain after the biome layout and the island (see {@link ClimateTransform}). The layout is
- * created when the function is compiled with the world seed. Runtime-only, without a codec.
+ * created when the function is compiled with the world seed.
  *
  * @param input   the vanilla function, read at the layout's terrain window
  * @param role    what the function gives, the climate the world sees unless it serves the land rise
  * @param terrain the vanilla climate, which the layout samples when it is created
  */
 public record ClimateFunction(DensityFunction input, ClimateParameter parameter, ClimateTransform.Role role, LayoutProvider layouts,
-		VanillaTerrain terrain) implements DensityFunction {
+		VanillaTerrain terrain) implements RuntimeFunction {
 	private static final Identifier LAYOUT_RANDOM = Finisterra.id("biome_layout");
 	private static final Identifier COAST_RANDOM = Finisterra.id("coast");
 	/** Climate boxes reach slightly beyond the usual noise range (e.g. mushroom fields at -1.2). */
@@ -77,11 +73,6 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 	public @Axes int domainAxes() {
 		return AXIS_X | AXIS_Z;
 	}
-
-	@Override
-	public MapCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ClimateFunction is runtime-only and cannot be serialized");
-	}
 	//?} else {
 	/*@Override
 	public DensityFunction mapAll(Visitor visitor) {
@@ -112,11 +103,6 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 	@Override
 	public double maxValue() {
 		return Math.max(input.maxValue(), LIMIT);
-	}
-
-	@Override
-	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ClimateFunction is runtime-only and cannot be serialized");
 	}
 	*///?}
 

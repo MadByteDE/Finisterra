@@ -1,6 +1,7 @@
 package de.madbyte.finisterra.legacy;
 
-import net.minecraft.util.KeyDispatchDataCodec;
+import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
+
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -82,7 +83,7 @@ public final class SurfaceProbe {
 	}
 
 	/** Keeps the last value, for the column or for the position; used by one thread only. */
-	private static final class Memo implements DensityFunction {
+	private static final class Memo implements RuntimeFunction {
 		private final DensityFunction input;
 		private final boolean perPosition;
 		private boolean filled;
@@ -129,11 +130,6 @@ public final class SurfaceProbe {
 		@Override
 		public double maxValue() {
 			return input.maxValue();
-		}
-
-		@Override
-		public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-			throw new UnsupportedOperationException("SurfaceProbe.Memo is runtime-only and cannot be serialized");
 		}
 	}
 }

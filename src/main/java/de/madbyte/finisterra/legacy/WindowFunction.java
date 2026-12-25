@@ -1,12 +1,12 @@
 package de.madbyte.finisterra.legacy;
 
 import de.madbyte.finisterra.worldgen.biome.TerrainWindow;
+import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
 
-import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** Samples another function at the island's {@link TerrainWindow}; 1.21.1's counterpart of {@code WindowSampler}. */
-public record WindowFunction(DensityFunction input, int shiftX, int shiftZ) implements DensityFunction {
+public record WindowFunction(DensityFunction input, int shiftX, int shiftZ) implements RuntimeFunction {
 	public static DensityFunction of(DensityFunction input, TerrainWindow window) {
 		return window.equals(TerrainWindow.ORIGIN) ? input : new WindowFunction(input, window.x(), window.z());
 	}
@@ -37,11 +37,6 @@ public record WindowFunction(DensityFunction input, int shiftX, int shiftZ) impl
 	@Override
 	public double maxValue() {
 		return input.maxValue();
-	}
-
-	@Override
-	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("WindowFunction is runtime-only and cannot be serialized");
 	}
 
 	/** Cheap: vanilla keeps functions in hash maps while wiring them, and the full hash walks the whole input. */

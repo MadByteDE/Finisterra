@@ -1,12 +1,12 @@
 package de.madbyte.finisterra.legacy;
 
 import de.madbyte.finisterra.worldgen.density.ColumnTransform;
+import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
 
-import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** Applies a {@link ColumnTransform} to the values of another function; 1.21.1's counterpart of {@code ColumnSampler}. */
-public record ColumnFunction(DensityFunction input, ColumnTransform transform, double minValue, double maxValue) implements DensityFunction {
+public record ColumnFunction(DensityFunction input, ColumnTransform transform, double minValue, double maxValue) implements RuntimeFunction {
 	@Override
 	public double compute(FunctionContext context) {
 		return transform.apply((float) input.compute(context), context.blockX(), context.blockZ());
@@ -32,11 +32,6 @@ public record ColumnFunction(DensityFunction input, ColumnTransform transform, d
 	@Override
 	public DensityFunction mapAll(Visitor visitor) {
 		return visitor.apply(new ColumnFunction(input.mapAll(visitor), transform, minValue, maxValue));
-	}
-
-	@Override
-	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-		throw new UnsupportedOperationException("ColumnFunction is runtime-only and cannot be serialized");
 	}
 
 	/** Cheap: vanilla keeps functions in hash maps while wiring them, and the full hash walks the whole input. */
