@@ -10,9 +10,9 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The climates a profile keeps (its field {@code climates}). Vanilla biomes are sorted by name ({@link BiomeClimateGroup}),
- * mod biomes by their own climate ({@link ModBiomeClimate}); humid and dry sort only mod biomes, vanilla ones are listed by
- * name. Neutral biomes and mod biomes without a climate always stay.
+ * The climates a profile keeps (its field {@code climates}). Vanilla biomes are sorted by name ({@link BiomeClimateGroup}), mod
+ * biomes by their own climate ({@link ModBiomeClimate}); only these can be humid or dry. Neutral biomes and mod biomes without a
+ * climate always stay.
  */
 enum ProfileClimate {
 	SNOW(BiomeClimateGroup.SNOW),

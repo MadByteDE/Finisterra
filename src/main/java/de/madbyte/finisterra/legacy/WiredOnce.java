@@ -14,8 +14,8 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  */
 public final class WiredOnce implements RuntimeFunction {
 	/**
-	 * The last visitor of this thread and what it made of each function; a chunk is wired on one thread. One for all
-	 * instances: a thread-local per instance would keep every wired copy, as its value leads back to its own key.
+	 * The last visitor of this thread and what it made of each function; a chunk is wired on one thread. Never one per instance:
+	 * its value would lead back to its own key and keep every wired copy.
 	 */
 	private static final ThreadLocal<Wiring> LAST_WIRING = new ThreadLocal<>();
 

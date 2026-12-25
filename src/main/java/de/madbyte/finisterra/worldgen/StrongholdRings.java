@@ -13,8 +13,8 @@ import net.minecraft.world.level.ChunkPos;
  */
 public final class StrongholdRings {
 	/**
-	 * Largest distance of the start from the island center, so that the way from a coastal spawn stays within twice
-	 * vanilla's (about 2800 blocks) even on the largest islands; smaller worlds are limited by their edge instead.
+	 * Largest distance of the start from the island center, so that the way from a coastal spawn stays within twice vanilla's
+	 * (about 2800 blocks) even on the largest islands.
 	 */
 	private static final double MAX_DISTANCE_FROM_CENTER_BLOCKS = 1500.0;
 

@@ -82,9 +82,8 @@ final class EntityWrapper {
 	}
 
 	/**
-	 * Leashed entities move along with their holder, down chains of leashes; otherwise they would stay behind and the leash
-	 * would snap. They usually trail behind the holder, so after the same shift they would lie outside the opposite edge and
-	 * wrap straight back. Keeping them just inside the world leaves them next to their holder instead.
+	 * Leashed entities move along with their holder. They usually trail behind it, so after the same shift they would lie outside
+	 * the opposite edge and wrap straight back; they are kept just inside instead.
 	 */
 	private static void wrap(ServerLevel level, Entity entity, WorldBounds bounds) {
 		double edgeDistance = landsAwayFromEdge(entity) ? LANDING_EDGE_DISTANCE : 0.0;
@@ -131,9 +130,8 @@ final class EntityWrapper {
 	}
 
 	/**
-	 * Caves and the sea floor do not continue across the seam, and players may build there: the offset, raised or lowered
-	 * by a few blocks, at which the entity and its passengers fit on the opposite side. Empty if they fit nowhere. Chunks not
-	 * loaded or still generating count as free.
+	 * The offset, raised or lowered by a few blocks, at which the entity and its passengers fit on the opposite side, whose ground
+	 * differs. Empty if they fit nowhere. Chunks not loaded or still generating count as free.
 	 */
 	private static Optional<Vec3> landingOffset(ServerLevel level, Entity entity, Vec3 offset) {
 		if (entity.noPhysics) {
@@ -156,10 +154,7 @@ final class EntityWrapper {
 		});
 	}
 
-	/**
-	 * Whether the chunks a collision check reads (the box and one block around it) are ready: the check would wait for those
-	 * still generating.
-	 */
+	/** Whether the chunks a collision check reads (one block around the box) are ready; the check would wait for those still generating. */
 	private static boolean chunksReady(ServerLevel level, AABB box) {
 		int minX = SectionPos.blockToSectionCoord(Mth.floor(box.minX) - 1);
 		int maxX = SectionPos.blockToSectionCoord(Mth.floor(box.maxX) + 1);
@@ -189,10 +184,7 @@ final class EntityWrapper {
 		shift(level, entity, offset, false);
 	}
 
-	/**
-	 * A fully relative teleport only shifts the position, so rotation and velocity are kept on server and client. Vanilla
-	 * moves the passengers along and keeps them mounted.
-	 */
+	/** Fully relative, so rotation and velocity are kept on server and client; vanilla moves the passengers along. */
 	private static void shift(ServerLevel level, Entity entity, Vec3 offset, boolean acrossSeam) {
 		//? if >=26.1 {
 		entity.teleport(new TeleportTransition(level, offset, Vec3.ZERO, 0.0F, 0.0F, Relative.ALL, TeleportTransition.DO_NOTHING));

@@ -20,8 +20,8 @@ public enum BiomeClimateGroup {
 
 	private static final Map<String, BiomeClimateGroup> GROUPS = new HashMap<>();
 	/**
-	 * Base temperatures between the groups of the vanilla biomes: snow up to 0.0 (it snows below 0.15), cold 0.2 to 0.3
-	 * (taiga, windswept hills), temperate 0.5 to 0.8 (meadow, forest, plains), warm from 0.95 (jungle, desert).
+	 * Base temperatures between the groups of the vanilla biomes: snow up to 0.0 (it snows below 0.15), cold 0.2 to 0.3,
+	 * temperate 0.5 to 0.8, warm from 0.95.
 	 */
 	public static final float SNOW_BELOW = 0.15F;
 	private static final float COLD_BELOW = 0.4F;
@@ -53,10 +53,7 @@ public enum BiomeClimateGroup {
 		return climate != null ? climate.group() : of(biome);
 	}
 
-	/**
-	 * By the biome's own temperature. Where a mod places a biome says less: vanilla's second coldest band also holds plains
-	 * and forests, and mods put temperate biomes there.
-	 */
+	/** By the biome's own temperature; where a mod places it says less, as vanilla's second coldest band also holds plains and forests. */
 	static BiomeClimateGroup ofBaseTemperature(float baseTemperature) {
 		if (baseTemperature < SNOW_BELOW) {
 			return SNOW;

@@ -42,9 +42,8 @@ public final class CoastalSpawn {
 	}
 
 	/**
-	 * Ordered by preference, ray by ray, starting in a direction derived from the world seed, each ray from the sea inwards.
-	 * Every candidate is the corner of its chunk with the smallest coordinates: vanilla searches the origin chunk for a
-	 * safe block from there and usually takes the corner itself, so that is where the spawn really ends up.
+	 * Ordered by preference: ray by ray from a direction derived from the world seed, each from the sea inwards. Every candidate is
+	 * the corner of its chunk with the smallest coordinates, where vanilla's search for a safe block usually ends up.
 	 */
 	public static List<Point> candidates(IslandShape shape, long seed) {
 		// SplittableRandom mixes the seed well; java.util.Random gives nearly the same first value for neighbouring seeds.
@@ -64,10 +63,7 @@ public final class CoastalSpawn {
 		return List.copyOf(candidates);
 	}
 
-	/**
-	 * The first candidate on land in a beach biome without a steep slope nearby, or else the first one on land in a beach biome;
-	 * empty if there is none.
-	 */
+	/** The first candidate on land in a beach biome, preferably without a steep slope nearby; empty if there is none. */
 	public static Optional<Point> pick(List<Point> candidates, Predicate<Point> isBeach, Surface surfaceHeight, int seaLevel) {
 		List<Point> beaches = candidates.stream()
 				.filter(point -> isBeach.test(point) && surfaceHeight.heightAt(point.x(), point.z()) > seaLevel)
@@ -85,10 +81,7 @@ public final class CoastalSpawn {
 				.allMatch(offset -> surfaceHeight.heightAt(x + offset, z) <= limit && surfaceHeight.heightAt(x, z + offset) <= limit);
 	}
 
-	/**
-	 * Distance from the center to the first shoreline along the ray from the world edge inwards. Headlands and bays move the
-	 * shore far off the outline, so a fixed distance to the outline would miss it.
-	 */
+	/** Distance from the center to the first shoreline from the world edge inwards; headlands and bays move it far off the outline. */
 	private static double shoreDistance(IslandShape shape, double cos, double sin) {
 		double distance = shape.geometry().halfSize() / Math.max(Math.abs(cos), Math.abs(sin));
 		while (distance > 0.0 && shape.shoreSeaShare(distance * cos, distance * sin) > 0.0) {

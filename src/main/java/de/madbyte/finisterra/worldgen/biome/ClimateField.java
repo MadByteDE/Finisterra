@@ -52,10 +52,7 @@ final class ClimateField {
 		return cost * Math.abs(TemperatureLevels.position(level) - positions[islandCell]);
 	}
 
-	/**
-	 * The gradient over the island cells from 0 where it is coldest to 1, mixed with the noise; centers are the island's,
-	 * heights the cells' mean surface heights.
-	 */
+	/** The gradient over the island cells from 0 where it is coldest to 1, mixed with the noise. */
 	private static double[] gradientWithNoise(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, double[] noise) {
 		double[] depths = layout == ClimateLayout.COLD_CENTER || layout == ClimateLayout.WARM_CENTER ? depths(grid, islandCells) : null;
 		double[] gradient = new double[grid.cellCount()];
@@ -83,10 +80,7 @@ final class ClimateField {
 		return field;
 	}
 
-	/**
-	 * Distance in cells from each island cell to the nearest cell off the island, so the center layouts follow the coast all
-	 * around; the distance to the island's center made the farthest lobe the whole cold or warm end.
-	 */
+	/** Distance in cells from each island cell to the nearest cell off the island, so the center layouts follow the coast all around. */
 	private static double[] depths(CellGrid grid, List<Integer> islandCells) {
 		int cellsPerAxis = grid.cellsPerAxis();
 		boolean[] onIsland = new boolean[grid.cellCount()];

@@ -24,10 +24,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The profile at the top of the world tab, cycling through the profile ids. Picking one sets every option to the profile
- * applied to the starting values, keeping the changes made by hand that it does not set itself; while the values differ
- * from the profile it reads "(modified)". "Custom settings" is the empty id for starting values that equal no profile: not
- * in the list, so it is shown but never picked (cycling on from it starts at the first).
+ * The profile at the top of the world tab. Picking one sets every option to the profile applied to the starting values, keeping
+ * the changes made by hand that it does not set itself; while the values differ from the profile it reads "(modified)". The empty
+ * id ("Custom settings") stands for starting values that equal no profile; it is shown but not in the list.
  */
 final class ProfileOption {
 	private static final String CUSTOM = "";

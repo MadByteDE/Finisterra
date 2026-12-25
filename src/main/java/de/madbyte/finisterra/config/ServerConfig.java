@@ -155,8 +155,8 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * The codec reads fields added after 1.0.0 as off and old defaults as they were, for existing worlds; the file is only for new ones, which always get the
-	 * current worldgen, also from a file written before an update.
+	 * The codec reads fields added after 1.0.0 as off and old defaults as they were, for existing worlds. The file is only for
+	 * new ones, which always get the current worldgen, also from a file written before an update.
 	 */
 	public static void addMissingDefaults(JsonObject json) {
 		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);

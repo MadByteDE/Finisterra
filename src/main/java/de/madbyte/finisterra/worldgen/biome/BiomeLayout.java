@@ -46,15 +46,14 @@ public final class BiomeLayout {
 	/**
 	 * Everything about a column's position relative to the cells, computed once per column.
 	 *
-	 * @param terrainCell cell whose terrain shift applies
-	 * @param climateCell island cell whose temperature and humidity apply, at a displaced position (curved borders); -1
-	 *                    without island cells
-	 * @param oceanShare  how much temperature and humidity follow the smoothed ocean field instead of the cells
-	 * @param oceanU      position in the ocean field, displaced so that its contours meander
+	 * @param terrainCell          cell whose terrain shift applies
+	 * @param climateCell          island cell whose temperature and humidity apply, at a displaced position (curved borders); -1
+	 *                             without island cells
+	 * @param oceanShare           how much temperature and humidity follow the smoothed ocean field instead of the cells
+	 * @param oceanU               position in the ocean field, displaced so that its contours meander
 	 * @param continentalnessRaise how much a large depression inland is raised, see {@link InlandDepressions}
 	 * @param valleyStretch        how much the weirdness is stretched away from 0, see {@link ValleyNarrowing}
-	 * @param coastPosition        {@link IslandShape#coastPosition(int, int)} of the block column, which terrain and biomes read
-	 *                             many times per column
+	 * @param coastPosition        {@link IslandShape#coastPosition(int, int)} of the block column
 	 * @param windswept            how far inside a cell with a windswept target, 0 outside, see {@link WindsweptBiomes}
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,

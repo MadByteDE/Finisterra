@@ -77,10 +77,8 @@ public final class BorderChunkPreloader {
 	}
 
 	/**
-	 * Grows by a chunk for every chunk closer to the edge, up to the maximum, while the player approaches the edge or stays:
-	 * loading the whole view on the opposite side at once held up the loading around the player for seconds, above all on
-	 * 1.21.1. Right after a wrap the player is close to the edge again, and a full ticket would finish the chunks left
-	 * behind before those ahead.
+	 * Grows by a chunk for every chunk closer to the edge while the player approaches it or stays: the whole view at once stalled
+	 * the loading around the player, and right after a wrap a full ticket would load the chunks left behind first.
 	 */
 	private static int radius(WorldBounds bounds, ServerPlayer player, @Nullable Vec3 previous, WorldBounds.Position target, int maxRadius) {
 		double distance = edgeDistance(bounds, player.getX(), player.getZ(), player, target);

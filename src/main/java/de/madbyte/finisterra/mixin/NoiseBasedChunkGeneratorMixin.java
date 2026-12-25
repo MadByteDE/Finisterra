@@ -126,10 +126,9 @@ abstract class NoiseBasedChunkGeneratorMixin implements TerrainSettingsAccess {
 	private @Nullable Optional<ChunkPos> finisterra$coastalOrigin;
 
 	/**
-	 * Moves the spawn to a beach (see {@link CoastalOrigin}) before vanilla's own spawn search runs; without a beach, or
-	 * switched off in the settings, vanilla's result stays, near the middle of the island. Vanilla asks twice when the world
-	 * is created (spawn and structure state), so the coastal spot is kept per random state. 1.21.1 has
-	 * {@code MinecraftServerMixin}.
+	 * Moves the spawn to a beach (see {@link CoastalOrigin}) before vanilla's own search; without a beach, or switched off, vanilla's
+	 * result stays. Vanilla asks twice when the world is created (spawn and structure state), so the spot is kept per random state.
+	 * 1.21.1 has {@code MinecraftServerMixin}.
 	 */
 	@Inject(method = "getOrigin", at = @At("HEAD"), cancellable = true)
 	private void finisterra$spawnAtTheCoast(RandomState randomState, CallbackInfoReturnable<ChunkPos> cir) {

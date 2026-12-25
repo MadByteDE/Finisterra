@@ -9,10 +9,7 @@ import java.util.Queue;
  * so oceans match the land next to them and fade between warm and cold.
  */
 final class OceanClimate {
-	/**
-	 * Averaging passes over the ocean cells with the island cells held fixed. Enough passes approach the harmonic
-	 * interpolation between the island cells, which, unlike copying the nearest island cell outwards, forms no streaks.
-	 */
+	/** Averaging passes over the ocean cells, enough to come close to a harmonic interpolation between the island cells, which has no streaks. */
 	private static final int SMOOTHING_PASSES = 150;
 	/** Half width of the band around the smoothed center; some vanilla variation remains within it. */
 	private static final float BAND_HALF_WIDTH = 0.15F;

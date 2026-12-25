@@ -51,9 +51,9 @@ final class BiomePlacer {
 	private static final int FILL_CANDIDATES = 10;
 	/** Targets costing more than this above the cheapest one are never used to fill, so weights cannot force unfitting terrain. */
 	private static final double MAX_EXTRA_FILL_COST = 0.3;
-	/** How much additional cost outweighs making up a missing share (1 = a whole cell of a biome that has none yet). */
+	/** How much additional cost outweighs making up a missing share, where 1 is a whole cell of a biome that has none yet. */
 	private static final double FILL_COST_PENALTY = 3.0;
-	/** Score for a target that all assigned neighbours have and that still misses part of its share (1 = a whole cell of a biome that has none yet). */
+	/** Score for a target that all assigned neighbours have and that still misses part of its share, on the same scale. */
 	private static final double NEIGHBOUR_BONUS = 1.0;
 	/** A biome that covers this many times its share too much counts no further against a target adding more of it. */
 	private static final double MAX_EXCESS = 3.0;
@@ -107,7 +107,7 @@ final class BiomePlacer {
 	private int temperatureConflicts;
 
 	/**
-	 * @param terrain the normalized climate at the terrain window, and the surface height that follows from it
+	 * @param terrain    the normalized climate at the terrain window, and the surface height that follows from it
 	 * @param valleys    the narrowing of the weirdness, which follows the shift
 	 * @param groupCells whether a biome's cells lie together, see {@link #GROUPED_CELLS_SINCE_WORLDGEN_VERSION}
 	 */
@@ -190,9 +190,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * The free cells outwards from the assigned ones, ring by ring, so that biomes grow from their cells instead of starting
-	 * anew at random spots; cells out of reach follow in random order, each starting a ring of its own. Without
-	 * {@link #groupCells} all in random order.
+	 * The free cells ring by ring outwards from the assigned ones, so that biomes grow from their cells; cells out of reach follow in
+	 * random order, each starting a ring of its own. Without {@link #groupCells} all in random order.
 	 */
 	private List<Integer> fillOrder(CellTarget[] assigned, Random random) {
 		List<Integer> shuffled = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
@@ -331,8 +330,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * Among the cheapest options, the one whose estimated surface makes up most for the shares still missing, with a bonus
-	 * for the targets of assigned neighbours, so that a biome's cells lie together.
+	 * Among the cheapest options, the one whose estimated surface makes up most for the shares still missing, with
+	 * {@link #neighbourBonus}.
 	 */
 	private Option<BiomeTarget> bestBySurface(List<Option<BiomeTarget>> options, int cell, CellTarget[] assigned, double[] desiredSamples) {
 		List<Option<BiomeTarget>> cheapestFirst = options.stream()
@@ -349,8 +348,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * {@link #NEIGHBOUR_BONUS} times the share of the cell's assigned neighbours that have the target, only while its biome
-	 * still misses part of its share: the bonus groups a biome's cells but does not grow it beyond its weight.
+	 * {@link #NEIGHBOUR_BONUS} times the share of the cell's assigned neighbours that have the target, only while its biome misses
+	 * part of its share: it groups a biome's cells without growing it beyond its weight.
 	 */
 	private double neighbourBonus(BiomeTarget target, int cell, CellTarget[] assigned, double[] desiredSamples) {
 		if (!groupCells || missingShare(tally.index(target.biome()), desiredSamples) <= 0.0) {

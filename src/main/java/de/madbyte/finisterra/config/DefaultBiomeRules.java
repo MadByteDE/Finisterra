@@ -18,9 +18,8 @@ public final class DefaultBiomeRules {
 			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves", "ice_caves");
 
 	/**
-	 * Drawn by weight for the room the island has, together with mod biomes. Swamps need lowland, and raising the erosion
-	 * to it builds spikes around them, so they are not required; as the draw prefers biomes whose terrain the island has,
-	 * their high weight shows them where it has lowland.
+	 * Drawn by weight for the room the island has, together with mod biomes. Swamps are not required, as raising the erosion to
+	 * the lowland they need builds spikes around them; their high weight shows them where the island has lowland.
 	 */
 	private static final List<String> STANDARD = List.of(
 			"frozen_ocean", "snowy_slopes", "flower_forest", "meadow", "birch_forest", "bamboo_jungle", "swamp", "mangrove_swamp",
@@ -49,9 +48,8 @@ public final class DefaultBiomeRules {
 			Map.entry("windswept_savanna", 2), Map.entry("windswept_gravelly_hills", 2), Map.entry("mushroom_fields", 1));
 
 	/**
-	 * Mod biomes that a normal world shows in fewer than 5 % of areas of 2048 × 2048 blocks (vanilla's rarest guaranteed
-	 * biomes: 8–20 %); guaranteeing them would force their special terrain onto every island. The lowest weight gives them a
-	 * cell only by a small chance.
+	 * Mod biomes rare in normal worlds; guaranteeing them would force their special terrain onto every island. Measured, see
+	 * docs/agents/mod-compat.md.
 	 */
 	private static final List<String> RARE_MOD_BIOMES = List.of("biomesoplenty:tropics", "biomesoplenty:origin_valley",
 			"biomesoplenty:wintry_origin_valley",
@@ -60,9 +58,8 @@ public final class DefaultBiomeRules {
 			"regions_unexplored:old_growth_bayou", "regions_unexplored:ashen_woodland", "regions_unexplored:tropics", "regions_unexplored:alpha_grove",
 			"regions_unexplored:fungal_fen");
 	/**
-	 * Mod biomes by their share of the land in normal worlds: below 0.2 %, 0.5 %, 1.2 %, 2.5 % and above. The two rarest
-	 * steps are raised a little, as an island has far less room than a normal world. Their sum stays near that of the
-	 * default weight, so a mod keeps its share of the island.
+	 * Mod biomes by their share of the land in normal worlds. Their sum stays near that of the default weight, so a mod keeps its
+	 * share of the island. Measured, see docs/agents/mod-compat.md.
 	 */
 	private static final Map<String, Integer> MOD_WEIGHTS = new HashMap<>();
 

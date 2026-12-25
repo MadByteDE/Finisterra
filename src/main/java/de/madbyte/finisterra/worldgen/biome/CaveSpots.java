@@ -11,9 +11,8 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Guaranteed cave biomes that vanilla would not form enough of under the island. Vanilla places cave biomes by the
- * island's climate, mostly in large areas; only where a guaranteed one covers too little of the land, spots under the
- * land get its climate below the surface, for choosing biomes only. Details: docs/agents/biome-layout.md.
+ * Guaranteed cave biomes that vanilla would not form enough of under the island: where one covers too little of the land, spots
+ * get its climate below the surface, for choosing biomes only. Details: docs/agents/biome-layout.md.
  */
 public final class CaveSpots {
 	public static final CaveSpots NONE = new CaveSpots(List.of(), Map.of());

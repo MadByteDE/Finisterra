@@ -34,11 +34,10 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /**
- * Development aid for measurements: in dev runs only (the run configurations set {@code finisterra.devTools}), the server
- * renders the island previews listed in {@code finisterra-preview-jobs.json} in its folder when it starts, as PNG and raw data,
- * and writes the preview's colour of every biome.
- * Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields of settings.json}}]}}; the world's own
- * settings play no part.
+ * Development aid for measurements, only with {@code finisterra.devTools} (set by the run configurations): on start, the server
+ * renders the previews listed in {@code finisterra-preview-jobs.json} in its folder as PNG and raw data, and writes the
+ * preview's colour of every biome. The world's own settings play no part. Jobs:
+ * {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields of settings.json}}]}}.
  */
 public final class PreviewExport {
 	private static final String ENABLED = "finisterra.devTools";
