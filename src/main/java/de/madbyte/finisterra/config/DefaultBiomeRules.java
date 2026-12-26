@@ -56,7 +56,7 @@ public final class DefaultBiomeRules {
 			// A cell of lava lakes looks unnatural; like vanilla's peaks, only where the terrain is high enough by itself.
 			"biomesoplenty:volcano",
 			"regions_unexplored:old_growth_bayou", "regions_unexplored:ashen_woodland", "regions_unexplored:tropics", "regions_unexplored:alpha_grove",
-			"regions_unexplored:fungal_fen");
+			"regions_unexplored:fungal_fen", "regions_unexplored:arid_mountains", "biomeswevegone:red_rock_peaks");
 	/**
 	 * Mod biomes by their share of the land in normal worlds. Their sum stays near that of the default weight, so a mod keeps its
 	 * share of the island. Measured, see docs/agents/mod-compat.md.
@@ -69,7 +69,9 @@ public final class DefaultBiomeRules {
 						"bog", "moor"),
 				7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "floodplain", "bayou"),
 				8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
-						"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs"),
+						"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs",
+						// On 1.21.1 only.
+						"jacaranda_glade", "grassland", "aspen_glade"),
 				15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
 						"seasonal_forest", "pumpkin_patch", "wasteland", "cold_desert", "shrubland", "highland", "snowy_fir_clearing"),
 				20, List.of("redwood_forest", "coniferous_forest", "prairie", "lavender_field", "scrubland", "rainforest", "orchard")));
@@ -85,17 +87,38 @@ public final class DefaultBiomeRules {
 				8, List.of("cotton_sakura_grove"),
 				15, List.of("carnelian_treeway"),
 				20, List.of("blush_sakura_grove")));
-		// Lithostitched mods: measured with Lithostitched's own regions.
+		// Lithostitched mods: measured with Lithostitched's own regions. The names of Regions Unexplored before 0.6 as well (TerraBlender).
 		modWeights("regions_unexplored", Map.of(
+				// Rare caves: one spot up to about island size 100, and only where they are missing.
+				3, List.of("prismachasm", "ancient_delta", "bioshroom_caves"),
 				5, List.of("pine_slopes", "magnolia_woodland", "marsh", "windswept_maple_forest", "bayou", "fen", "spires", "towering_cliffs",
-						"chalk_cliffs", "icy_heights"),
+						"chalk_cliffs", "icy_heights", "steppe"),
 				7, List.of("orchard", "saguaro_desert", "joshua_desert", "sparse_redwoods", "redwoods", "wisteria_grove",
-						"old_growth_golden_boreal_taiga", "old_growth_boreal_taiga", "eucalyptus_forest", "flower_fields"),
+						"old_growth_golden_boreal_taiga", "old_growth_boreal_taiga", "eucalyptus_forest", "flower_fields",
+						"cold_deciduous_forest", "barley_fields", "pumpkin_fields", "mountains"),
 				8, List.of("rainforest", "frozen_pine_taiga", "cold_boreal_taiga", "highland_fields", "sparse_rainforest", "poppy_fields",
-						"baobab_savanna", "bamboo_forest"),
+						"baobab_savanna", "bamboo_forest", "golden_boreal_taiga", "mauve_hills"),
 				15, List.of("willow_forest", "dry_bushland", "pine_taiga", "boreal_taiga", "grassland", "outback", "tundra", "old_growth_forest",
-						"autumnal_maple_forest", "blackwood_taiga", "silver_birch_forest"),
-				20, List.of("shrubland", "clover_plains", "maple_forest", "prairie")));
+						"autumnal_maple_forest", "blackwood_taiga", "silver_birch_forest", "deciduous_forest"),
+				20, List.of("shrubland", "clover_plains", "maple_forest", "prairie", "temperate_grove", "rocky_meadow", "frozen_tundra")));
+		// TerraBlender mods on 1.21.1; shore biomes have no cells and need no weight.
+		modWeights("biomeswevegone", Map.of(
+				5, List.of("cypress_wetlands", "sierra_badlands", "frosted_taiga", "bayou", "howling_peaks", "overgrowth_woodlands", "black_forest",
+						"pale_bog", "white_mangrove_marshes", "canadian_shield"),
+				7, List.of("atacama_outback", "firecracker_chaparral", "redwood_thicket", "rugged_badlands", "cika_woods", "red_rock_valley",
+						"jacaranda_jungle", "sakura_grove", "mojave_desert", "tropical_rainforest", "fragment_jungle", "cypress_swamplands",
+						"rose_fields"),
+				8, List.of("shattered_glacier", "ebony_woods", "coniferous_forest", "windswept_desert", "enchanted_tangle", "araucaria_savanna"),
+				15, List.of("amaranth_grassland", "forgotten_forest", "frosted_coniferous_forest", "aspen_boreal", "baobab_savanna",
+						"weeping_witch_forest", "skyris_vale", "pumpkin_valley", "crimson_tundra", "crag_gardens", "zelkova_forest", "dacite_ridges"),
+				20, List.of("allium_shrubland", "orchard", "coconino_meadow", "temperate_grove", "maple_taiga", "prairie", "ironwood_gour")));
+		modWeights("ars_nouveau", Map.of(8, List.of("archwood_forest")));
+		modWeights("ars_elemental", Map.of(
+				3, List.of("vexing_caves"),
+				5, List.of("flashing_forest"),
+				7, List.of("flourishing_forest", "blazing_forest"),
+				8, List.of("cascading_forest")));
+		modWeights("integrateddynamics", Map.of(15, List.of("meneglin")));
 	}
 
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();

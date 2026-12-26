@@ -2,6 +2,10 @@
 
 ## 1.3.2
 
+### Changed
+
+- **Rare biomes of mods** show up less often in new worlds, on the surface and in caves: Oh The Biomes We've Gone, Ars Nouveau, Ars Elemental, Integrated Dynamics and the 1.21.1 versions of Regions Unexplored and Biomes O' Plenty now have default weights by how common their biomes are.
+
 ### Fixed
 
 - **Crash when creating a world** if windswept biomes are required, or the only land biomes switched on, and the island lacks the rugged terrain they need.
