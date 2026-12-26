@@ -145,7 +145,7 @@
 	"finisterra.screen.group.mod.description": "Biome, die %s der Oberwelt hinzufügt. Abgeschaltete Biome kommen auf der Insel nicht vor.",
 	"finisterra.screen.kind.surface.description": "Landbiome. Sie bekommen Zellen der Biomaufteilung; Stufe und Gewicht entscheiden, welche vorkommen und wie viel der Insel sie bedecken.",
 	"finisterra.screen.kind.cave.description": "Höhlenbiome unter der Oberfläche, wo das Klima unter Tage passt. Pflicht- und Standardbiome werden ergänzt, wo Vanilla zu wenig davon bildet.",
-	"finisterra.screen.kind.ocean.description": "Ozeanbiome im Meer um die Insel und in Binnengewässern. Sie entstehen von selbst und bekommen keine Zellen.",
+	"finisterra.screen.kind.ocean.description": "Ozeanbiome im Meer um die Insel und in Binnengewässern. Sie entstehen von selbst und bekommen keine Zellen. Sind alle aus, nutzt die Welt alle, denn das Meer braucht einen Ozean.",
 	"finisterra.screen.kind.linear.description": "Flüsse und Strände entlang von Wasser und Küsten. Sie entstehen von selbst und bekommen keine Zellen.",
 	"finisterra.screen.group.toggle": "Alle an/aus",
 	"finisterra.screen.group.apply": "Umschalten",

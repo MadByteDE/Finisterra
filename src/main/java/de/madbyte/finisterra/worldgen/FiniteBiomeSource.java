@@ -30,6 +30,7 @@ import de.madbyte.finisterra.worldgen.structure.MansionFoundation;
 import de.madbyte.finisterra.worldgen.structure.StructureGuaranteePlanner;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -145,8 +146,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.windsweptKeys = Suppliers.memoize(() -> windsweptBiomes.get().stream()
 				.map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
 				.toList());
-		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? BiomeParameters.withoutDisabledBiomes(regions.get().island(),
-				FiniteBiomeSource::idOf, regions.get().settings().withBiomesDisabled(Set.copyOf(windsweptBiomes.get())), noSubstitutes())
+		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? enabledWithout(windsweptBiomes.get())
 				: regions.get().enabled());
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
@@ -387,8 +387,18 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 
 	private List<Climate.ParameterList<Holder<Biome>>> worldParametersWithout(Set<String> biomes) {
-		return withHandover(BiomeParameters.withoutDisabledBiomes(regions.get().island(), FiniteBiomeSource::idOf,
-				regions.get().settings().withBiomesDisabled(biomes), noSubstitutes()), inWorld.get().handover());
+		return withHandover(enabledWithout(biomes), inWorld.get().handover());
+	}
+
+	/** The enabled biomes without some; all of them if no land would be left, as the sea would take over the island. */
+	private List<Climate.ParameterList<Holder<Biome>>> enabledWithout(Collection<String> biomes) {
+		Regions current = regions.get();
+		FiniteWorldSettings without = current.settings().withBiomesDisabled(biomes);
+		if (settings.worldgenVersion() >= BiomeParameters.SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION
+				&& !BiomeParameters.hasEnabledLandBiome(current.byRegion(), FiniteBiomeSource::idOf, without, noSubstitutes())) {
+			return current.enabled();
+		}
+		return BiomeParameters.withoutDisabledBiomes(current.island(), FiniteBiomeSource::idOf, without, noSubstitutes());
 	}
 
 	/** Read when the layout is created, when the biome tags are bound. */

@@ -44,6 +44,11 @@ final class BiomeParameters {
 	private static final float SEA_MAX_CONTINENTALNESS = -0.19F;
 	/** From this version on, a disabled ocean hands its climate only to another ocean, not to mushroom fields or land. */
 	static final int SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION = 3;
+	/**
+	 * From this version on, land and sea never take over from each other: disabling every ocean disables none, only land takes
+	 * over from land and beaches, and a region without enabled land uses that of the others.
+	 */
+	static final int SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION = 4;
 	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
@@ -240,12 +245,13 @@ final class BiomeParameters {
 	 */
 	static <T> List<Climate.ParameterList<T>> withoutDisabledBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			FiniteWorldSettings settings, Set<String> noSubstitutes) {
+		Set<String> neededOceans = neededOceans(regions, idOf, settings);
 		// Per region, the entries by whether they are handed over.
 		List<Map<Boolean, List<Pair<Climate.ParameterPoint, T>>>> split = regions.stream().map(parameters -> {
 			Set<String> mountainBiomes = mountainBiomes(parameters, idOf);
 			return parameters.values().stream().collect(Collectors.partitioningBy(entry -> {
 				String biome = idOf.apply(entry.getSecond());
-				return !settings.ruleFor(biome).enabled()
+				return !settings.ruleFor(biome).enabled() && !neededOceans.contains(biome)
 						|| mountainBiomes.contains(biome) && isAtSurface(entry.getFirst()) && !isInMountains(boxOf(entry.getFirst()));
 			}));
 		}).toList();
@@ -255,37 +261,59 @@ final class BiomeParameters {
 				.toList()).toList();
 		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
 		boolean seaForSea = settings.worldgenVersion() >= SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION;
+		boolean apart = settings.worldgenVersion() >= SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION;
 		List<Climate.ParameterList<T>> result = new ArrayList<>();
 		for (int region = 0; region < regions.size(); region++) {
 			List<Pair<Climate.ParameterPoint, T>> handedOver = split.get(region).get(true);
-			List<Pair<ClimateBox, T>> own = substitutes.get(region);
-			result.add(handedOver.isEmpty() ? regions.get(region)
-					: withHandedOver(split.get(region).get(false), handedOver, own.isEmpty() ? anySubstitutes : own, seaForSea));
+			if (handedOver.isEmpty()) {
+				result.add(regions.get(region));
+				continue;
+			}
+			List<Pair<ClimateBox, T>> own = substitutes.get(region).isEmpty() ? anySubstitutes : substitutes.get(region);
+			List<Pair<ClimateBox, T>> others = apart ? anySubstitutes : List.of();
+			List<Pair<ClimateBox, T>> sea = seaForSea ? ofKind(BiomeParameters::isOcean, own, others) : own;
+			List<Pair<ClimateBox, T>> land = apart ? ofKind(box -> !isSea(box), own, others) : own;
+			result.add(withHandedOver(split.get(region).get(false), handedOver, sea, land));
 		}
 		return result;
+	}
+
+	/** Every ocean if none is enabled, otherwise none; without this, mushroom fields or land would fill the sea. */
+	private static <T> Set<String> neededOceans(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings) {
+		if (settings.worldgenVersion() < SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION) {
+			return Set.of();
+		}
+		List<String> oceans = biomesWithWholeSurface(regions, idOf, point -> isOcean(boxOf(point)));
+		return oceans.stream().anyMatch(ocean -> settings.ruleFor(ocean).enabled()) ? Set.of() : Set.copyOf(oceans);
+	}
+
+	/** In the sea, but not as far out as the mushroom fields. */
+	private static boolean isOcean(ClimateBox box) {
+		return isSea(box) && box.continentalness().min() >= SEA_MIN_CONTINENTALNESS;
 	}
 
 	private static boolean isSea(ClimateBox box) {
 		return box.continentalness().max() <= SEA_MAX_CONTINENTALNESS;
 	}
 
-	/** The substitutes for a disabled ocean: other oceans, without the mushroom fields below them; all if there are none. */
-	private static <T> List<Pair<ClimateBox, T>> seaSubstitutes(List<Pair<ClimateBox, T>> substitutes) {
-		List<Pair<ClimateBox, T>> sea = substitutes.stream()
-				.filter(candidate -> isSea(candidate.getFirst()) && candidate.getFirst().continentalness().min() >= SEA_MIN_CONTINENTALNESS)
-				.toList();
-		return sea.isEmpty() ? substitutes : sea;
+	/** The substitutes of one kind: the preferred ones, else the others; all preferred ones if neither has any. */
+	private static <T> List<Pair<ClimateBox, T>> ofKind(Predicate<ClimateBox> kind, List<Pair<ClimateBox, T>> preferred,
+			List<Pair<ClimateBox, T>> others) {
+		return Stream.of(preferred, others)
+				.map(candidates -> candidates.stream().filter(candidate -> kind.test(candidate.getFirst())).toList())
+				.filter(candidates -> !candidates.isEmpty())
+				.findFirst()
+				.orElse(preferred);
 	}
 
 	/** The kept entries, then those handed over, each with the closest substitute; without substitutes only the former. */
 	private static <T> Climate.ParameterList<T> withHandedOver(List<Pair<Climate.ParameterPoint, T>> kept,
-			List<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> substitutes, boolean seaForSea) {
+			List<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> sea, List<Pair<ClimateBox, T>> land) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>(kept);
-		if (!substitutes.isEmpty()) {
-			List<Pair<ClimateBox, T>> sea = seaForSea ? seaSubstitutes(substitutes) : substitutes;
+		if (!sea.isEmpty()) {
 			handedOver.forEach(entry -> {
 				ClimateBox box = boxOf(entry.getFirst());
-				result.add(Pair.of(entry.getFirst(), closest(isSea(box) ? sea : substitutes, box)));
+				result.add(Pair.of(entry.getFirst(), closest(isSea(box) ? sea : land, box)));
 			});
 		}
 		return new Climate.ParameterList<>(result);

@@ -194,7 +194,7 @@ class WorldStabilityTest {
 		return hash;
 	}
 
-	private static Climate.ParameterList<ResourceKey<Biome>> overworld() {
+	static Climate.ParameterList<ResourceKey<Biome>> overworld() {
 		return MultiNoiseBiomeSourceParameterList.knownPresets().entrySet().stream()
 				.filter(entry -> entry.getKey().toString().contains("overworld"))
 				.findFirst()

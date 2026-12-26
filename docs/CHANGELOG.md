@@ -6,6 +6,8 @@
 
 - **Crash when creating a world** if windswept biomes are required, or the only land biomes switched on, and the island lacks the rugged terrain they need.
 - **Regions Unexplored:** in new worlds, its biomes no longer appear in places they do not fit.
+- **Oceans:** with every ocean switched off, new worlds keep all of them instead of filling the sea with mushroom fields.
+- **Beaches and land:** in new worlds, land no longer turns into ocean when beaches, all of vanilla's land biomes or all but the windswept biomes are switched off.
 
 ### Compatibility
 
