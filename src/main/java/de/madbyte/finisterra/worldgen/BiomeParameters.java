@@ -49,6 +49,8 @@ final class BiomeParameters {
 	 * over from land and beaches, and a region without enabled land uses that of the others.
 	 */
 	static final int SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION = 4;
+	/** From this {@code worldgen_version} on, a cave biome of low weight gets fewer spots; before, weights had no effect on caves. */
+	private static final int CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 4;
 	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
@@ -190,7 +192,8 @@ final class BiomeParameters {
 			}
 			boolean bottom = byRegion.values().stream().flatMap(List::stream)
 					.allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
-			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), bottom));
+			int weight = settings.worldgenVersion() >= CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION ? rule.weight() : DefaultBiomeRules.DEFAULT_WEIGHT;
+			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), weight, bottom));
 		});
 		targets.sort(Comparator.comparing(CaveTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;

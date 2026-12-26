@@ -157,12 +157,12 @@ public final class CaveSpots {
 			BiomeLookup lookup, boolean bottomSpot, boolean temperatureCost, long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
 		double spotSamples = Math.PI * SPOT_RADIUS * SPOT_RADIUS / (spacing * spacing);
-		double wantedSamples = Math.max(spotSamples, MIN_LAND_SHARE * samples.size());
 		List<Spot> spots = new ArrayList<>();
 		Map<String, Double> naturalShares = new LinkedHashMap<>();
 		for (CaveTarget cave : guaranteed) {
 			int found = natural.getOrDefault(cave.biome(), 0);
 			naturalShares.put(cave.biome(), (double) found / samples.size());
+			double wantedSamples = Math.max(spotSamples, cave.abundance() * MIN_LAND_SHARE * samples.size());
 			int missing = (int) Math.min(MAX_SPOTS_PER_BIOME, Math.ceil((wantedSamples - found) / spotSamples));
 			if (bottomSpot && cave.bottom()) {
 				missing = cave.tier() == BiomeTier.RANDOM ? 1 : Math.max(missing, 1);
