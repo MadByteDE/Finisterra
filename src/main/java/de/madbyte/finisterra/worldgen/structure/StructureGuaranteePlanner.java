@@ -28,6 +28,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -128,6 +129,7 @@ public final class StructureGuaranteePlanner {
 		HolderLookup.RegistryLookup<StructureSet> registry = context.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
 		Set<ResourceKey<StructureSet>> guaranteed = new HashSet<>(keysOf(registry, GUARANTEED));
 		guaranteed.removeIf(key -> !settings.guarantees(key.identifier().toString()));
+		possibleSets.stream().filter(StructureGuaranteePlanner::isSpreadStronghold).flatMap(set -> set.unwrapKey().stream()).forEach(guaranteed::add);
 		Set<ResourceKey<StructureSet>> underLand = keysOf(registry, GUARANTEED_UNDER_LAND);
 		Set<ResourceKey<StructureSet>> limited = keysOf(registry, LIMITED_BY_WORLD_SIZE);
 		List<Holder<StructureSet>> result = new ArrayList<>(possibleSets);
@@ -168,6 +170,15 @@ public final class StructureGuaranteePlanner {
 		guaranteed.stream().filter(key -> !possibleKeys.contains(key)).forEach(key -> outcomes.add(Outcome.impossible(key.identifier().toString())));
 		outcomes.forEach(Outcome::log);
 		return new Plan(List.copyOf(result), replacements, outcomes);
+	}
+
+	/**
+	 * Strongholds of mods with a placement of their own, which may start only far beyond the world edge. They are needed to reach the
+	 * End, so they start whatever the settings say, like vanilla's (see {@code StrongholdRings}).
+	 */
+	private static boolean isSpreadStronghold(Holder<StructureSet> set) {
+		return set.value().placement() instanceof RandomSpreadStructurePlacement
+				&& set.value().structures().stream().anyMatch(entry -> entry.structure().is(StructureTags.EYE_OF_ENDER_LOCATED));
 	}
 
 	/** The starts of one set: vanilla's, plus added ones until it is satisfied, minus the ones over its limit. */
@@ -249,7 +260,9 @@ public final class StructureGuaranteePlanner {
 			for (int cellZ = Math.floorDiv(minChunk, spacing); cellZ <= Math.floorDiv(maxChunk, spacing); cellZ++) {
 				ChunkPos chunk = placement.getPotentialStructureChunk(seed, cellX * spacing, cellZ * spacing);
 				Spot spot = new Spot(VersionCompat.chunkX(chunk), VersionCompat.chunkZ(chunk));
-				if (isOnTheIsland(spot) && placement.applyAdditionalChunkRestrictions(spot.chunkX(), spot.chunkZ(), seed)) {
+				// Placements of mods may turn down some of their own chunks.
+				boolean attempted = ((StructurePlacementAccessor) placement).finisterra$isPlacementChunk(state, spot.chunkX(), spot.chunkZ());
+				if (attempted && isOnTheIsland(spot) && placement.applyAdditionalChunkRestrictions(spot.chunkX(), spot.chunkZ(), seed)) {
 					starts.add(spot);
 				}
 			}

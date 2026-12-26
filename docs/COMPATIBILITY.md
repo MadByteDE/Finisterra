@@ -19,7 +19,7 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **FerriteCore** | Works. |
 | **ModernFix** | Works from Finisterra 1.0.1. Before, `/locate` could miss guaranteed structures; set `mixin.perf.cache_strongholds=false` in `config/modernfix-mixins.properties`. |
 | **Map, minimap and locator mods** (e.g. Nature's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
-| **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). |
+| **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). Strongholds are the exception: from Finisterra 1.3.2, those of mods such as YUNG's Better Strongholds always start on the island. |
 | **Structure mods that replace a vanilla structure** with a set of their own (e.g. Dungeons and Taverns' Woodland Mansion and Ocean Monument Replacement) | Work, but the replacement is only guaranteed if a data pack adds its set (see below). Such mods leave an empty placeholder in the vanilla set; up to Finisterra 1.2.0, the guarantee placed that placeholder, so `/locate` found the structure where nothing was built. |
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
 | **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |

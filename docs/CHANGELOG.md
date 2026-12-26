@@ -6,6 +6,7 @@
 
 - **Crash when creating a world** if windswept biomes are required, or the only land biomes switched on, and the island lacks the rugged terrain they need.
 - **Regions Unexplored:** in new worlds, its biomes no longer appear in places they do not fit.
+- **Strongholds of mods** such as YUNG's Better Strongholds now start on the island; before, most worlds had none, so the End was out of reach.
 - **Oceans:** with every ocean switched off, new worlds keep all of them instead of filling the sea with mushroom fields.
 - **Beaches and land:** in new worlds, land no longer turns into ocean when beaches, all of vanilla's land biomes or all but the windswept biomes are switched off.
 - **Woodland mansions** also avoid steep slopes with mods that create hidden test worlds, such as Supplementaries.
@@ -13,6 +14,7 @@
 ### Compatibility
 
 - Existing worlds keep their biomes; new worlds get `worldgen_version` 4.
+- Existing worlds with YUNG's Better Strongholds get a stronghold too, if the chunks at its place have not been generated yet.
 
 ## 1.3.1
 
