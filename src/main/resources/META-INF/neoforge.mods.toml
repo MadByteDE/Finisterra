@@ -13,6 +13,8 @@ AI disclosure: This project uses AI to write code and documentation.'''
 displayURL = "https://github.com/MadByteDE/Finisterra"
 logoFile = "assets/finisterra/icon.png"
 logoBlur = false
+iconFile = "assets/finisterra/icon.png"
+iconBlur = false
 
 [[mixins]]
 config = "finisterra.mixins.json"
