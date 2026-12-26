@@ -16,13 +16,13 @@ plugins {
 // One source tree in src/ for every Minecraft version and loader; each pair is a project under versions/<mc>-<loader>.
 stonecutter {
 	create(rootProject) {
-		// The project is named after the release; a pre-release passes its full version.
+		// The project and its jars are named after the release; a pre-release or an update of it passes its full version.
 		fun match(release: String, minecraft: String, vararg loaders: String) = loaders.forEach {
 			version("$release-$it", minecraft).buildscript("gradle/build.$it.gradle.kts")
 		}
 		match("1.21.1", "1.21.1", "fabric", "neoforge")
 		match("26.3", "26.3", "fabric", "neoforge")
-		match("26.4", "26.4", "fabric", "neoforge")
+		match("26.4", "26.4.1", "fabric", "neoforge")
 		vcsVersion = "26.4-fabric"
 	}
 }

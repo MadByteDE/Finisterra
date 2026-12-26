@@ -4,6 +4,8 @@ plugins {
 }
 
 val minecraft = sc.current.version
+// The project is <release>-<loader>; one jar covers all updates of a release (26.4 and 26.4.1).
+val release = sc.current.project.substringBeforeLast('-')
 val java = if (sc.current.parsed >= "26.1") 25 else 21
 // Code that only 1.21.1 needs lives in the package de.madbyte.finisterra.legacy.
 val legacy = sc.current.parsed < "26.1"
@@ -12,7 +14,7 @@ val modernOnly = listOf("CaveAquiferExclusion", "ColumnSampler", "ReplacedRefere
 
 version = "${sc.properties["mod.version"]}"
 // <modid>-<loader>-<minecraft version>-<mod version>-<commit>.jar; between releases <mod version> is "<last release>-snapshot"
-base.archivesName = "finisterra-fabric-$minecraft"
+base.archivesName = "finisterra-fabric-$release"
 
 apply(from = rootProject.file("gradle/shared.gradle.kts"))
 

@@ -2,7 +2,7 @@
 
 ## Modules and versions
 
-- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `gradle/build.fabric.gradle.kts`, `gradle/build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`).
+- One source tree `src/` (`main`, `test`) for every Minecraft version and loader, built with [Stonecutter](https://codeberg.org/stonecutter/stonecutter): each pair is a Gradle project `<mc>-<loader>` (`26.4-fabric`, `26.4-neoforge`, `26.3-fabric`, `26.3-neoforge`, `1.21.1-fabric`, `1.21.1-neoforge`; folders `versions/`, build files `gradle/build.fabric.gradle.kts`, `gradle/build.neoforge.gradle.kts`, shared settings `gradle/shared.gradle.kts`). Projects and jars are named after the release, not its updates: `26.4-*` builds against 26.4.1 (`settings.gradle.kts`, table `26.4.1` in `gradle/stonecutter.properties.toml`), and its jar covers 26.4 and 26.4.1 (`mod.mc_compat`).
 - `src/` holds the active version 26.4 (`stonecutter.gradle.kts`; a pre-release passes its full version in `settings.gradle.kts`). Differences between versions, in this order of preference:
   - code only 1.21.1 needs lives in the package `de.madbyte.finisterra.legacy` (left out of the 26.x builds);
   - small API differences used by general code go into `VersionCompat` as helpers, those of density functions and the noise router into `worldgen/density/DensityCompat`;
