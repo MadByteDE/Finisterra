@@ -92,7 +92,8 @@ abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAc
 	@Inject(method = "generatePositions", at = @At("HEAD"))
 	private void finisterra$planGuaranteedStructures(CallbackInfo ci) {
 		possibleStructureSets = RockFormations.adjustedSets(possibleStructureSets, biomeSource);
-		if (!(biomeSource instanceof FiniteBiomeSource source)) {
+		// Mods create fake levels with the overworld's biome source and without structures, which must not change what the source knows.
+		if (!(biomeSource instanceof FiniteBiomeSource source) || possibleStructureSets.isEmpty()) {
 			return;
 		}
 		source.setMansionStructures(MansionFoundation.mansionSetStructures(possibleStructureSets));
