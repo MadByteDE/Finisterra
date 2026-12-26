@@ -253,10 +253,10 @@ final class BiomePlacer {
 	 */
 	private boolean placeGuaranteed(CellTarget[] assigned, BiomeTarget target) {
 		List<Integer> free = IntStream.range(0, cells.size()).filter(cell -> assigned[cell] == null).boxed().toList();
-		List<Option<Integer>> options = options(free, cell -> fitBesideNeighbours(target, cell, assigned), cell -> fitAtAnyLevel(target, cell));
-		if (options.isEmpty()) {
+		if (free.isEmpty()) {
 			return false;
 		}
+		List<Option<Integer>> options = options(free, cell -> fitBesideNeighbours(target, cell, assigned), cell -> fitAtAnyLevel(target, cell));
 		options = options.stream().filter(option -> option.fit().terrainCost() <= maxTerrainCost(target)).toList();
 		if (options.isEmpty()) {
 			unfittingGuarantees.add(target);
@@ -302,20 +302,27 @@ final class BiomePlacer {
 
 	/**
 	 * The fit of each key at the levels the neighbours allow. Only if none allows any, the levels are ignored, so that
-	 * guaranteed targets and every cell still get a target.
+	 * guaranteed targets and every cell still get a target. Empty only where no terrain suits, as for windswept biomes, see
+	 * {@link #shiftsIntoShatteredErosion}.
 	 */
 	private <K> List<Option<K>> options(List<K> keys, Function<K, Fit> besideNeighbours, Function<K, Fit> atAnyLevel) {
-		List<Option<K>> options = keys.stream().map(key -> new Option<>(key, besideNeighbours.apply(key))).filter(option -> option.fit() != null)
-				.toList();
+		List<Option<K>> options = fittingOptions(keys, besideNeighbours);
 		if (options.isEmpty() && !keys.isEmpty()) {
 			temperatureConflicts++;
-			return keys.stream().map(key -> new Option<>(key, atAnyLevel.apply(key))).toList();
+			return fittingOptions(keys, atAnyLevel);
 		}
 		return options;
 	}
 
+	private static <K> List<Option<K>> fittingOptions(List<K> keys, Function<K, Fit> fitOf) {
+		return keys.stream().map(key -> new Option<>(key, fitOf.apply(key))).filter(option -> option.fit() != null).toList();
+	}
+
 	private void fill(CellTarget[] assigned, List<BiomeTarget> targets, int cell, double[] desiredSamples) {
 		List<Option<BiomeTarget>> options = options(targets, target -> fitBesideNeighbours(target, cell, assigned), target -> fitAtAnyLevel(target, cell));
+		if (options.isEmpty()) {
+			return; // the nearest cell with a target takes over
+		}
 		List<Option<BiomeTarget>> fitting = options.stream()
 				.filter(option -> option.fit().terrainCost() <= maxTerrainCost(option.key()))
 				.toList();

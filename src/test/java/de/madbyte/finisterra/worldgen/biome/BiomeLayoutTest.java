@@ -44,6 +44,21 @@ class BiomeLayoutTest {
 		assertEquals(first.placements(), second.placements());
 	}
 
+	/** Windswept biomes take only cells whose terrain lies in erosion band 5, which this terrain without erosion never reaches. */
+	@Test
+	void windsweptBiomesWithoutTheirTerrainGetNoCell() {
+		ClimateBox box = new ClimateBox(ClimateRange.FULL, ClimateRange.FULL, new ClimateRange(-0.1F, 1.0F), ClimateRange.SHATTERED_EROSION,
+				ClimateRange.FULL);
+		List<TargetBox> boxes = List.of(new TargetBox(TargetBox.VANILLA_REGION, box));
+		List<BiomeTarget> targets = List.of(new BiomeTarget("test:required", boxes, 10, BiomeTier.REQUIRED),
+				new BiomeTarget("test:standard", boxes, 10, BiomeTier.STANDARD));
+		TerrainModel lowland = new TerrainModel((parameter, x, z) -> parameter == ClimateParameter.EROSION ? 0.0F : TERRAIN.climate().sample(parameter, x, z),
+				SurfaceHeight.FLAT);
+		BiomeLayout layout = BiomeLayout.create(ISLAND, CONFIG, targets, List.of(), lowland, BiomeLayoutTest::nearestTarget, 1);
+
+		assertTrue(layout.cellCounts().isEmpty());
+	}
+
 	/** The open ocean at the seam has the neutral climate of deep ocean. */
 	@Test
 	void theSeamIsNeutral() {

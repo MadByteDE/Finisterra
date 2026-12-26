@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **Crash when creating a world** if windswept biomes are required, or the only land biomes switched on, and the island lacks the rugged terrain they need.
 - **Regions Unexplored:** in new worlds, its biomes no longer appear in places they do not fit.
 
 ### Compatibility
