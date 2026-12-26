@@ -21,9 +21,11 @@ import org.jspecify.annotations.Nullable;
 /** The island preview's colours: one per kind of surface biome, shaded by the slope towards the light in the north-west. */
 public final class SurfaceColors {
 	private static final Kind CHERRY = new Kind(common("primary_wood_type/cherry"), Biomes.CHERRY_GROVE, 0xFFE6A3C2);
-	// Biomes of Terrestria and Regions Unexplored whose look their tags miss: leaves of a fixed colour (not tinted by the
-	// biome), basalt, red sand.
+	// Biomes of Terrestria, Regions Unexplored and Oh The Biomes We've Gone whose look their tags miss: leaves of a
+	// fixed colour (not tinted by the biome), basalt, red sand.
 	private static final Kind SAKURA = new Kind(null, biome("terrestria:sakura_forest"), 0xFFE6A3C2);
+	/** Pink, white and yellow trees. */
+	private static final Kind SAKURA_GROVE = new Kind(null, biome("biomeswevegone:sakura_grove"), 0xFFD6AB9F);
 	private static final Kind JAPANESE_MAPLE = new Kind(null, biome("terrestria:japanese_maple_forest"), 0xFF8C2430);
 	private static final Kind OUTBACK = new Kind(null, biome("terrestria:outback"), 0xFFB8652E);
 	private static final Kind AUTUMN_MAPLE = new Kind(null, biome("regions_unexplored:autumnal_maple_forest"), 0xFFB0502A);
@@ -32,7 +34,12 @@ public final class SurfaceColors {
 	private static final Kind PUMPKIN_FIELDS = new Kind(null, biome("regions_unexplored:pumpkin_fields"), 0xFFB0502A);
 	/** After the forests: mods tag forests with mushrooms too (blackwood taiga of Regions Unexplored). */
 	private static final Kind MUSHROOM = new Kind(common("is_mushroom"), 0xFF9A72AE);
-	private static final List<Kind> FIXED_LEAVES = List.of(CHERRY, SAKURA, JAPANESE_MAPLE, AUTUMN_MAPLE, MAGNOLIA, PUMPKIN_FIELDS);
+	private static final int SNOW = 0xFFEDF1F4;
+	private static final int RIVER_ICE = 0xFF93B6F4;
+	/** Vanilla's bound: snow falls below it at sea level. */
+	private static final float SNOW_TEMPERATURE = 0.15F;
+	private static final List<Kind> FIXED_LEAVES = List.of(CHERRY, SAKURA, SAKURA_GROVE, JAPANESE_MAPLE, AUTUMN_MAPLE, MAGNOLIA,
+			PUMPKIN_FIELDS);
 	/** The first kind whose tag a biome has gives its colour; mod biomes join through the same tags. */
 	private static final List<Kind> KINDS = List.of(
 			new Kind(BiomeTags.IS_RIVER, IslandPicture.SHALLOWS),
@@ -40,15 +47,20 @@ public final class SurfaceColors {
 			new Kind(BiomeTags.IS_BEACH, 0xFFE3D8A8),
 			new Kind(common("is_stony_shores"), 0xFF8E8E8A),
 			new Kind(common("is_icy"), 0xFFCDE6F2),
-			new Kind(common("is_snowy"), 0xFFEDF1F4),
+			new Kind(common("is_snowy"), SNOW),
+			// Biomes of Oh The Biomes We've Gone: coloured leaves, grassy red rock, dried mud.
+			new Kind(null, biome("biomeswevegone:enchanted_tangle"), 0xFF8F74A0),
+			new Kind(null, biome("biomeswevegone:red_rock_peaks"), 0xFF856F46),
+			new Kind(null, biome("biomeswevegone:ironwood_gour"), 0xFF887457),
 			new Kind(BiomeTags.IS_BADLANDS, 0xFFC0683A),
 			new Kind(common("is_desert"), 0xFFDDC274),
-			new Kind(BiomeTags.IS_JUNGLE, 0xFF2E8A21),
-			new Kind(common("is_swamp"), 0xFF52683A),
+			Kind.plants(BiomeTags.IS_JUNGLE, 0xFF2E8A21),
+			Kind.plants(common("is_swamp"), 0xFF52683A),
 			OUTBACK,
-			new Kind(BiomeTags.IS_SAVANNA, 0xFFA8A454),
+			Kind.plants(BiomeTags.IS_SAVANNA, 0xFFA8A454),
 			CHERRY,
 			SAKURA,
+			SAKURA_GROVE,
 			JAPANESE_MAPLE,
 			AUTUMN_MAPLE,
 			MAGNOLIA,
@@ -57,26 +69,38 @@ public final class SurfaceColors {
 			new Kind(common("primary_wood_type/pale_oak"), vanilla("pale_garden"), 0xFFB4B9AC),
 			new Kind(null, vanilla("dappled_forest"), 0xFFD9742F),
 			new Kind(BiomeTags.IS_MOUNTAIN, 0xFF9A9C94),
-			new Kind(common("is_windswept"), 0xFF7E8F6E),
-			new Kind(BiomeTags.IS_TAIGA, 0xFF3D6B4E),
+			Kind.plants(common("is_windswept"), 0xFF7E8F6E),
+			Kind.plants(BiomeTags.IS_TAIGA, 0xFF3D6B4E),
 			new Kind(common("is_dark_forest"), Biomes.DARK_FOREST, 0xFF2C5A26),
 			new Kind(common("is_birch_forest"), 0xFF7FA84E),
-			new Kind(common("is_flower_forest"), 0xFF5A9640),
-			new Kind(BiomeTags.IS_FOREST, 0xFF3F7F34),
+			Kind.plants(common("is_flower_forest"), 0xFF5A9640),
+			Kind.plants(BiomeTags.IS_FOREST, 0xFF3F7F34),
 			MUSHROOM,
-			new Kind(common("is_plains"), 0xFF8FBF5A));
+			Kind.plants(common("is_plains"), 0xFF8FBF5A));
 	private static final int OTHER_LAND = 0xFF7DAE52;
 	/** Vanilla's water colour of plain oceans; other oceans tint the sea by how their water differs from it. */
 	private static final int PLAIN_WATER = 0x3F76E4;
 	private static final float WATER_TINT = 0.5F;
+	private static final float LEAF_SHARE = 0.75F;
 	/** Few steps of brightness, so that a row keeps long runs of one colour to draw as one rectangle. */
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
 	private static final double[] RISE_STEPS = {-0.4, -0.15, 0.15};
 
-	/** @param id a biome of the kind, for one its tags miss or Minecraft versions whose loaders lack the tag (1.21.1), or null */
-	private record Kind(@Nullable TagKey<Biome> tag, @Nullable ResourceKey<Biome> id, int color) {
+	/**
+	 * @param id     a biome of the kind, for one its tags miss or Minecraft versions whose loaders lack the tag (1.21.1), or null
+	 * @param plants whether grass and leaves cover the ground, so that biomes of mods show the hue of theirs
+	 */
+	private record Kind(@Nullable TagKey<Biome> tag, @Nullable ResourceKey<Biome> id, int color, boolean plants) {
+		Kind(@Nullable TagKey<Biome> tag, @Nullable ResourceKey<Biome> id, int color) {
+			this(tag, id, color, false);
+		}
+
 		Kind(TagKey<Biome> tag, int color) {
 			this(tag, null, color);
+		}
+
+		static Kind plants(TagKey<Biome> tag, int color) {
+			return new Kind(tag, null, color, true);
 		}
 
 		boolean matches(Holder<Biome> biome) {
@@ -116,7 +140,7 @@ public final class SurfaceColors {
 				continue;
 			}
 			int color = kindColors.computeIfAbsent(biome, SurfaceColors::kindColor);
-			colors[pixel] = color == IslandPicture.SHALLOWS ? color : shaded(color, rise(surface.heights(), pixel, pixels) / (blocks * Math.sqrt(2.0)));
+			colors[pixel] = biome.is(BiomeTags.IS_RIVER) ? color : shaded(color, rise(surface.heights(), pixel, pixels) / (blocks * Math.sqrt(2.0)));
 		}
 		return colors;
 	}
@@ -151,7 +175,35 @@ public final class SurfaceColors {
 
 	private static int kindColor(Holder<Biome> biome) {
 		Kind kind = kind(biome);
-		return kind == null ? OTHER_LAND : kind.color();
+		int color = kind == null ? OTHER_LAND : kind.color();
+		// Some snowy biomes lack the tag.
+		if (biome.value().hasPrecipitation() && biome.value().getBaseTemperature() < SNOW_TEMPERATURE && !biome.is(common("is_icy"))) {
+			return biome.is(BiomeTags.IS_RIVER) ? RIVER_ICE : SNOW;
+		}
+		boolean ofMod = biome.unwrapKey().filter(key -> !key.identifier().getNamespace().equals("minecraft")).isPresent();
+		return ofMod && (kind == null || kind.plants()) ? plantColor(biome.value(), color) : color;
+	}
+
+	/** The hue of a biome's grass and, mostly, leaves, no brighter than the colour of its kind. */
+	private static int plantColor(Biome biome, int kindColor) {
+		int grass = biome.getGrassColor(0.0, 0.0) & 0xFFFFFF;
+		int foliage = biome.getFoliageColor() & 0xFFFFFF;
+		// Dedicated servers (PreviewExport) do not load vanilla's colour maps.
+		if (grass == 0 || foliage == 0) {
+			return kindColor;
+		}
+		float brightness = brightness(grass) * (1.0F - LEAF_SHARE) + brightness(foliage) * LEAF_SHARE;
+		float scale = Math.min(1.0F, brightness(kindColor) / brightness);
+		int color = 0xFF000000;
+		for (int shift = 16; shift >= 0; shift -= 8) {
+			float channel = ((grass >> shift) & 0xFF) * (1.0F - LEAF_SHARE) + ((foliage >> shift) & 0xFF) * LEAF_SHARE;
+			color |= Math.round(channel * scale) << shift;
+		}
+		return color;
+	}
+
+	private static float brightness(int color) {
+		return 0.299F * ((color >> 16) & 0xFF) + 0.587F * ((color >> 8) & 0xFF) + 0.114F * (color & 0xFF);
 	}
 
 	private static @Nullable Kind kind(Holder<Biome> biome) {

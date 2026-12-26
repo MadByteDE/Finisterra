@@ -5,6 +5,7 @@
 ### Changed
 
 - **Rare biomes of mods** show up less often in new worlds, on the surface and in caves: Oh The Biomes We've Gone, Ars Nouveau, Ars Elemental, Integrated Dynamics and the 1.21.1 versions of Regions Unexplored and Biomes O' Plenty now have default weights by how common their biomes are.
+- **Island preview:** biomes of mods show the hue of their own grass and leaves instead of plain green, snowy biomes and beaches are white, and frozen rivers look icy.
 
 ### Fixed
 
