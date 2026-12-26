@@ -45,6 +45,9 @@ final class LithostitchedAdapter {
 	private static final ResourceKey<Registry<Object>> INJECTORS = ResourceKey.createRegistryKey(Identifier.parse("lithostitched:biome_injector"));
 	private static final String REGION = "lithostitched:overworld_";
 	private static final String LAYOUT = "lithostitched:layout/";
+	/** From this {@code worldgen_version} on, open-ended conditions end at vanilla's limit; before, its biome search overflowed with them. */
+	private static final int LIMITED_SINCE_WORLDGEN_VERSION = 4;
+	private static final float VANILLA_LIMIT = 2.0F;
 	private static final Climate.Parameter FULL_RANGE = Climate.Parameter.span(-1.0F, 1.0F);
 	/** Injectors already warned about; the regions are built for every biome source. */
 	private static final Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
@@ -52,11 +55,13 @@ final class LithostitchedAdapter {
 	private LithostitchedAdapter() {
 	}
 
-	static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, @Nullable RegistryAccess registries) {
+	static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, @Nullable RegistryAccess registries,
+			int worldgenVersion) {
 		if (registries == null) {
 			Finisterra.LOGGER.warn("Leaving out the biomes of Lithostitched mods: they were asked for before the world's registries were known");
 			return List.of();
 		}
+		float climateLimit = worldgenVersion >= LIMITED_SINCE_WORLDGEN_VERSION ? VANILLA_LIMIT : Float.MAX_VALUE;
 		List<Pair<Climate.ParameterPoint, Holder<Biome>>> placed = new ArrayList<>();
 		Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> replaced = new HashMap<>();
 		List<BiomeRegion> layouts = new ArrayList<>();
@@ -80,7 +85,7 @@ final class LithostitchedAdapter {
 						}
 					}
 					case "ForcePlacement" -> {
-						Optional<Climate.ParameterPoint> point = climatePoint(component(injector, "parameters"));
+						Optional<Climate.ParameterPoint> point = climatePoint(component(injector, "parameters"), climateLimit);
 						if (point.isPresent()) {
 							ours(biomes, component(injector, "biome")).ifPresent(biome -> placed.add(Pair.of(point.get(), biome)));
 						} else {
@@ -124,7 +129,7 @@ final class LithostitchedAdapter {
 	}
 
 	/** Lithostitched's parameter conditions as a climate point, if they are all on climate parameters; full range otherwise. */
-	private static Optional<Climate.ParameterPoint> climatePoint(Object parameters) throws ReflectiveOperationException {
+	private static Optional<Climate.ParameterPoint> climatePoint(Object parameters, float limit) throws ReflectiveOperationException {
 		Map<String, Climate.Parameter> spans = new HashMap<>();
 		for (Map.Entry<?, ?> condition : ((Map<?, ?>) field(parameters.getClass(), "parameters", parameters)).entrySet()) {
 			Optional<?> climate = ((Either<?, ?>) condition.getKey()).left();
@@ -132,8 +137,8 @@ final class LithostitchedAdapter {
 				return Optional.empty();
 			}
 			InclusiveRange<?> range = (InclusiveRange<?>) condition.getValue();
-			float min = ((Number) range.minInclusive()).floatValue();
-			float max = ((Number) range.maxInclusive()).floatValue();
+			float min = Math.clamp(((Number) range.minInclusive()).floatValue(), -limit, limit);
+			float max = Math.clamp(((Number) range.maxInclusive()).floatValue(), -limit, limit);
 			spans.put(((Enum<?>) climate.get()).name(), Climate.Parameter.span(min, max));
 		}
 		return Optional.of(new Climate.ParameterPoint(spans.getOrDefault("TEMPERATURE", FULL_RANGE), spans.getOrDefault("HUMIDITY", FULL_RANGE),

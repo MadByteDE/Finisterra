@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2
+
+### Fixed
+
+- **Regions Unexplored:** in new worlds, its biomes no longer appear in places they do not fit.
+
+### Compatibility
+
+- Existing worlds keep their biomes; new worlds get `worldgen_version` 4.
+
 ## 1.3.1
 
 ### Changed

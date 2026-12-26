@@ -223,7 +223,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 
 	private Regions collectRegions() {
-		List<BiomeRegion> available = BiomeMods.regions(biomes, parameters.value().parameters());
+		List<BiomeRegion> available = BiomeMods.regions(biomes, parameters.value().parameters(), settings.worldgenVersion());
 		// The stored regions in their order, as far as their mods are loaded; all loaded ones for a new world.
 		List<BiomeRegion> used = storedRegions.map(ids -> ids.stream()
 				.flatMap(id -> available.stream().filter(region -> region.id().equals(id)).findFirst().stream())

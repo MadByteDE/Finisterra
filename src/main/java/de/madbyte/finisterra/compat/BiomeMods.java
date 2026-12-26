@@ -60,7 +60,7 @@ public final class BiomeMods {
 	}
 
 	/** The regions of the loaded biome mods, without vanilla's list, which the regions of Biolith and Lithostitched build on. */
-	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla) {
+	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, int worldgenVersion) {
 		List<BiomeRegion> regions = new ArrayList<>();
 		if (TERRABLENDER) {
 			regions.addAll(TerraBlenderAdapter.regions(biomes));
@@ -69,7 +69,7 @@ public final class BiomeMods {
 			regions.addAll(BiolithAdapter.regions(biomes, vanilla));
 		}
 		if (LITHOSTITCHED) {
-			regions.addAll(LithostitchedAdapter.regions(biomes, vanilla, registries));
+			regions.addAll(LithostitchedAdapter.regions(biomes, vanilla, registries, worldgenVersion));
 		}
 		return regions;
 	}
