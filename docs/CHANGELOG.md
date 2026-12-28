@@ -6,6 +6,7 @@
 
 - **Rare biomes of mods** show up less often in new worlds, on the surface and in caves: Oh The Biomes We've Gone, Ars Nouveau, Ars Elemental, Integrated Dynamics and the 1.21.1 versions of Regions Unexplored and Biomes O' Plenty now have default weights by how common their biomes are.
 - **Island preview:** biomes of mods show the hue of their own grass and leaves instead of plain green, snowy biomes and beaches are white, and frozen rivers look icy.
+- **Rocks and arches in the badlands** have coloured layers like the hills around them instead of plain terracotta.
 
 ### Fixed
 
@@ -21,6 +22,7 @@
 
 - Existing worlds keep their biomes; new worlds get `worldgen_version` 4.
 - Existing worlds with YUNG's Better Strongholds get a stronghold too, if the chunks at its place have not been generated yet.
+- Existing worlds get the new rocks of the badlands only in chunks that have not been generated yet.
 
 ## 1.3.1
 

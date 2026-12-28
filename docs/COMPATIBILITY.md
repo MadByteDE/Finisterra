@@ -6,10 +6,10 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 
 | Mod | Status |
 |---|---|
-| **Biome mods** using TerraBlender (e.g. Biomes O' Plenty, Nyctophobia, Oh The Biomes We've Gone) | Supported. The biome weights replace TerraBlender's region weights. |
+| **Biome mods** using TerraBlender (e.g. Biomes O' Plenty, Nyctophobia, Oh The Biomes We've Gone, Ars Elemental, Regions Unexplored before 0.6) | Supported. The biome weights replace TerraBlender's region weights. |
 | **Biome mods** using Biolith (e.g. Terrestria, Promenade) | Supported. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Biolith's shares. Biolith's sub-biomes do not appear. |
 | **Terralith** and other projects of Stardust Labs | Not supported. The license of Stardust Labs does not allow their works to be used in AI-assisted projects such as this one ([license](https://github.com/Stardust-Labs-MC/Terralith)), so Finisterra is neither tested nor tuned with them. |
-| **Biome mods** using Lithostitched (e.g. Regions Unexplored) | Supported from Finisterra 1.1.0. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Lithostitched's regions. Biomes it places by noise of their own (Regions Unexplored's prismachasm and redstone caves) do not appear. |
+| **Biome mods** using Lithostitched (e.g. Regions Unexplored from 0.6) | Supported from Finisterra 1.1.0. Biomes that replace a vanilla biome take its place and terrain; the biome weights replace Lithostitched's regions. Biomes it places by noise of their own (Regions Unexplored's prismachasm and redstone caves) do not appear. |
 | **Biome Replacer** | Incompatible: no effect on the island. Use the biome tab instead. |
 | **Tectonic** and other mods that replace the overworld terrain | Not supported; `/finisterra info` warns about them. |
 | **Distant Horizons, Voxy, Bobby** and similar | Work, but show open ocean beyond the margin, so crossing an edge looks like a jump. Distant Horizons: set `generationMaxChunkRadius` in `config/DistantHorizons.toml` to half the world size plus the margin in chunks (default 84, see `/finisterra info`), 0 for other worlds; its mode `FEATURES` leaves out distant structures and rocks. Voxy: pre-generate, then `/voxy import world`. |
@@ -18,8 +18,8 @@ Finisterra keeps the vanilla terrain generator and only reshapes its climate int
 | **C2ME** | Works. |
 | **FerriteCore** | Works. |
 | **ModernFix** | Works from Finisterra 1.0.1. Before, `/locate` could miss guaranteed structures; set `mixin.perf.cache_strongholds=false` in `config/modernfix-mixins.properties`. |
-| **Map, minimap and locator mods** (e.g. Nature's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
-| **Structure mods** (e.g. YUNG's, Towns & Towers) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). Strongholds are the exception: from Finisterra 1.3.2, those of mods such as YUNG's Better Strongholds always start on the island. |
+| **Map, minimap and locator mods** (e.g. JourneyMap, Nature's Compass, Explorer's Compass) | Work, but do not know about wrapping: maps end at the edge, and distances may be the long way round. |
+| **Structure mods** (e.g. YUNG's, Towns & Towers, Repurposed Structures, ChoiceTheorem's Overhauled Village, Moog's Voyager Structures) | Work, but are only guaranteed if a data pack adds their structure sets to `#finisterra:guaranteed` (see below). Strongholds are the exception: from Finisterra 1.3.2, those of mods such as YUNG's Better Strongholds always start on the island. |
 | **Structure mods that replace a vanilla structure** with a set of their own (e.g. Dungeons and Taverns' Woodland Mansion and Ocean Monument Replacement) | Work, but the replacement is only guaranteed if a data pack adds its set (see below). Such mods leave an empty placeholder in the vanilla set; up to Finisterra 1.2.0, the guarantee placed that placeholder, so `/locate` found the structure where nothing was built. |
 | **Sparse Structures** | Works, but not recommended: it spreads structures out, while Finisterra tries to bring as many places as possible onto one island. |
 | **Village Spawn Point, Biome Spawn Point** | Work and replace the spawn on a beach (Biome Spawn Point only once biomes are set in its config). |
