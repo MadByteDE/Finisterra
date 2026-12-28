@@ -10,10 +10,10 @@ import de.madbyte.finisterra.config.RockFrequency;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /** Mutable copy of the settings that the options of the screen edit. */
 final class SettingsDraft {
@@ -34,7 +34,8 @@ final class SettingsDraft {
 	boolean guaranteeStructures;
 	/** Empty for off. */
 	String singleBiome;
-	final Set<String> unguaranteedStructures = new LinkedHashSet<>();
+	/** Sorted, as settings with the same sets in another order would not be equal. */
+	final SortedSet<String> unguaranteedStructures = new TreeSet<>();
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
 
 	/**
@@ -58,7 +59,6 @@ final class SettingsDraft {
 		rockFormations = settings.rockFormations();
 		guaranteeStructures = settings.guaranteeStructures();
 		singleBiome = settings.singleBiome();
-		settings.unguaranteedStructures().forEach(unguaranteedStructures::add);
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
 		biomes.forEach(biome -> biomeRules.put(biome, settings.ruleFor(biome)));
 	}

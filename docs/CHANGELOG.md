@@ -15,6 +15,7 @@
 - **Oceans:** with every ocean switched off, new worlds keep all of them instead of filling the sea with mushroom fields.
 - **Beaches and land:** in new worlds, land no longer turns into ocean when beaches, all of vanilla's land biomes or all but the windswept biomes are switched off.
 - **Woodland mansions** also avoid steep slopes with mods that create hidden test worlds, such as Supplementaries.
+- **Profiles:** after Castaway, the next profile you pick no longer shows as modified and no longer keeps Castaway's structure settings.
 
 ### Compatibility
 
