@@ -7,10 +7,16 @@
 		"translate": "finisterra.profile.castaway.description",
 		"fallback": "A tiny island with few biomes and its dangers, but no free loot. For Hard or Hardcore."
 	},
+	"climates": [
+		"cold",
+		"temperate",
+		"warm"
+	],
 	"disable_biomes": [
 		"minecraft:mushroom_fields"
 	],
 	"settings": {
+		"sea_climate": "warm",
 		"island_size_chunks": 32,
 		"outline_deformation": 10,
 		"headland_reach": 30,
@@ -28,7 +34,6 @@
 		],
 		"coastal_spawn": true,
 		"biomes": {
-			"minecraft:snowy_plains": {"tier": "standard"},
 			"minecraft:desert": {"tier": "standard"},
 			"minecraft:savanna": {"tier": "standard"},
 			"minecraft:badlands": {"tier": "standard"}

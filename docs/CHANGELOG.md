@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+
+### Added
+
+- **Sea climate:** a new setting makes the sea cold, temperate, warm or mixed, with patches of different ocean biomes, instead of only following the coasts.
+
+### Changed
+
+- **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
+
+### Compatibility
+
+- Existing worlds keep their sea and their biomes.
+
 ## 1.3.2
 
 ### Changed

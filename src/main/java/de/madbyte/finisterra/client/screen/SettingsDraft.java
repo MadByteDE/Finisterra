@@ -7,6 +7,7 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.config.RockFrequency;
+import de.madbyte.finisterra.config.SeaClimate;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -25,6 +26,7 @@ final class SettingsDraft {
 	/** {@link FiniteWorldSettings#AUTOMATIC} while the cell size follows the island size. */
 	int biomeCellChunks;
 	ClimateLayout climateLayout;
+	SeaClimate seaClimate;
 	Mountains mountains;
 	InlandWater inlandWater;
 	BiomeVariety biomeVariety;
@@ -51,6 +53,7 @@ final class SettingsDraft {
 				? FiniteWorldSettings.AUTOMATIC
 				: settings.biomeCellChunks();
 		climateLayout = settings.climateLayout();
+		seaClimate = settings.seaClimate();
 		mountains = settings.mountains();
 		inlandWater = settings.inlandWater();
 		biomeVariety = settings.biomeVariety();
@@ -69,7 +72,7 @@ final class SettingsDraft {
 
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
-				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures,
-				List.copyOf(unguaranteedStructures), singleBiome, biomeRules, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+				biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations,
+				guaranteeStructures, List.copyOf(unguaranteedStructures), singleBiome, biomeRules, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	}
 }

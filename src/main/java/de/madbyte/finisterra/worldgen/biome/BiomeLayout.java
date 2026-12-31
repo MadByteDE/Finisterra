@@ -9,6 +9,7 @@ import de.madbyte.finisterra.config.ClimateLayout;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
+import de.madbyte.finisterra.config.SeaClimate;
 import de.madbyte.finisterra.worldgen.TileableNoise;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
@@ -35,8 +36,8 @@ public final class BiomeLayout {
 	 * @param bottomCaveSpot  whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots})
 	 * @param worldgenVersion the world's {@code worldgen_version}; older worlds keep the layout they were created with
 	 */
-	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater, BiomeVariety biomeVariety,
-			boolean bottomCaveSpot, int worldgenVersion) {
+	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains, InlandWater inlandWater,
+			BiomeVariety biomeVariety, boolean bottomCaveSpot, int worldgenVersion) {
 	}
 
 	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
@@ -94,6 +95,14 @@ public final class BiomeLayout {
 	private static final double MAX_SEAM_FADE_START_SHARE = 0.6;
 	/** Temperature and humidity at the seam, those of {@code deep_ocean}. */
 	private static final float SEAM_CLIMATE = 0.0F;
+	/** With a sea climate of its own: patches of about this size in blocks, on small worlds a third of the world. */
+	private static final double SEA_PATCH_WAVELENGTH = 450.0;
+	private static final double SEA_PATCH_WORLD_SHARE = 1.0 / 3.0;
+	/** Brings the noise, which clusters around its mean, up to both ends of the sea's temperature range. */
+	private static final double SEA_PATCH_CONTRAST = 1.6;
+	/** How much the sea follows the temperature of the coast next to it. */
+	private static final double SEA_COAST_SHARE = 0.4;
+	private static final long SEA_PATCH_SALT = 0x4CF5AD432745937FL;
 	private static final long CORE_SHAPE_SALT = 0x5DEECE66DL;
 	private static final long WARP_SALT = 0x2545F4914F6CDD1DL;
 	private static final long GUARANTEE_SALT = 0x6A11DL;
@@ -107,6 +116,8 @@ public final class BiomeLayout {
 	private final int[][] islandCandidates;
 	private final CoreShapes coreShapes;
 	private final OceanClimate ocean;
+	private final SeaClimate seaClimate;
+	private final TileableNoise seaPatches;
 	private final TerrainNormalization normalization;
 	private final InlandDepressions depressions;
 	private final ValleyNarrowing valleys;
@@ -250,7 +261,8 @@ public final class BiomeLayout {
 	private record Position(double x, double z, double u, double v, boolean inside) {
 	}
 
-	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] targets, TerrainShaping shaping, Statistics statistics, long seed) {
+	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] targets, TerrainShaping shaping, Statistics statistics,
+			SeaClimate seaClimate, long seed) {
 		this.grid = grid;
 		this.shape = shape;
 		this.targets = targets;
@@ -264,6 +276,9 @@ public final class BiomeLayout {
 		this.statistics = statistics;
 		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null);
 		this.ocean = OceanClimate.of(grid, targets);
+		this.seaClimate = seaClimate;
+		double patchWavelength = Math.min(SEA_PATCH_WAVELENGTH, SEA_PATCH_WORLD_SHARE * grid.worldSize());
+		this.seaPatches = new TileableNoise(seed ^ SEA_PATCH_SALT, patchWavelength, grid.worldSize());
 		this.coreShapes = CoreShapes.random(grid.cellCount(), seed);
 		this.warps = Warps.random(seed, grid.cellSize(), grid.worldSize());
 	}
@@ -295,7 +310,7 @@ public final class BiomeLayout {
 		for (int i = 0; i < islandCells.size(); i++) {
 			placed[islandCells.get(i)] = assignment.cells()[i];
 		}
-		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, seed);
+		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, config.seaClimate(), seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
 		return layout;
 	}
@@ -374,8 +389,9 @@ public final class BiomeLayout {
 		// Land keeps the climate of its island cells, so coastal biomes form areas instead of following the ocean field.
 		double oceanShare = shape.shoreSeaShare(at.x(), at.z());
 		double oceanWarp = OCEAN_WARP_SHARE * grid.cellSize();
-		double oceanU = oceanShare > 0.0 ? at.u() + oceanWarp * signed(warps.oceanX(), at.u(), at.v()) : 0.0;
-		double oceanV = oceanShare > 0.0 ? at.v() + oceanWarp * signed(warps.oceanZ(), at.u(), at.v()) : 0.0;
+		boolean sea = oceanShare > 0.0 || !at.inside();
+		double oceanU = sea ? at.u() + oceanWarp * signed(warps.oceanX(), at.u(), at.v()) : 0.0;
+		double oceanV = sea ? at.v() + oceanWarp * signed(warps.oceanZ(), at.u(), at.v()) : 0.0;
 		double coastPosition = shape.coastPosition(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
 		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
 		if (!at.inside()) {
@@ -470,10 +486,22 @@ public final class BiomeLayout {
 			return parameter == ClimateParameter.WEIRDNESS ? ValleyNarrowing.narrow(value, cell.valleyStretch()) : value;
 		}
 		double value = cell.climateCell() < 0 ? vanillaValue : targets[cell.climateCell()].box().climate().get(parameter).clamp(vanillaValue);
+		if (parameter == ClimateParameter.TEMPERATURE && seaClimate != SeaClimate.AUTOMATIC) {
+			// No fade towards the seam, as the patches continue across it; beyond the edge there is only sea.
+			return (float) lerp(Math.max(cell.oceanShare(), cell.seamFactor()), value, seaTemperature(cell));
+		}
 		if (cell.oceanShare() > 0.0) {
 			value = lerp(cell.oceanShare(), value, ocean.rangeAt(parameter, cell.oceanU(), cell.oceanV()).clamp(vanillaValue));
 		}
 		return (float) lerp(cell.seamFactor(), value, SEAM_CLIMATE);
+	}
+
+	/** Within the range of the sea climate: large patches, leaning towards the temperature of the coast. */
+	private double seaTemperature(CellLookup cell) {
+		double noise = SEA_PATCH_CONTRAST * signed(seaPatches, cell.oceanU(), cell.oceanV());
+		double patch = lerp(Math.clamp(0.5 + 0.5 * noise, 0.0, 1.0), seaClimate.coldest(), seaClimate.warmest());
+		float coast = ocean.rangeAt(ClimateParameter.TEMPERATURE, cell.oceanU(), cell.oceanV()).center();
+		return lerp(SEA_COAST_SHARE, patch, Math.clamp(coast, seaClimate.coldest(), seaClimate.warmest()));
 	}
 
 	/**

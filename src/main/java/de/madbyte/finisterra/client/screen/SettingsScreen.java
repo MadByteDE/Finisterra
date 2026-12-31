@@ -12,6 +12,7 @@ import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.RockFrequency;
+import de.madbyte.finisterra.config.SeaClimate;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.worldgen.PreviewWorld;
 
@@ -199,6 +200,8 @@ public final class SettingsScreen {
 						drafts.bind(draft -> draft.biomeVariety, (draft, value) -> draft.biomeVariety = value)))
 				.option(enumOption("climate_layout", ClimateLayout.class,
 						drafts.bind(draft -> draft.climateLayout, (draft, value) -> draft.climateLayout = value)))
+				.option(enumOption("sea_climate", SeaClimate.class,
+						drafts.bind(draft -> draft.seaClimate, (draft, value) -> draft.seaClimate = value)))
 				.option(enumOption("inland_water", InlandWater.class,
 						drafts.bind(draft -> draft.inlandWater, (draft, value) -> draft.inlandWater = value)))
 				.option(steps("mountains", Mountains.values(), draft -> draft.mountains, (draft, value) -> draft.mountains = value))

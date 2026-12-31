@@ -149,8 +149,9 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? enabledWithout(windsweptBiomes.get())
 				: regions.get().enabled());
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
-		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
-				settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES), settings.worldgenVersion());
+		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.seaClimate(),
+				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES),
+				settings.worldgenVersion());
 		this.layouts = new LayoutProvider(IslandGeometry.of(settings), config, this::cellTargets, this::caveTargets, new BiomeLookup() {
 			@Override
 			public String biomeAt(int region, float[] climate, float depth) {

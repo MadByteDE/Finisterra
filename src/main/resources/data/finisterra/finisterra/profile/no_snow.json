@@ -15,5 +15,8 @@
 	"disable_biomes": [
 		"minecraft:frozen_ocean",
 		"minecraft:deep_frozen_ocean"
-	]
+	],
+	"settings": {
+		"sea_climate": "mixed"
+	}
 }

@@ -20,6 +20,7 @@ import java.util.Map;
  * @param outlineDeformation how far the outline bulges around the island size, in percent of it; the world grows by it
  * @param headlandReach      how far headlands reach out past the outline, in percent
  * @param biomeCellChunks    size of the biome cells; missing when decoded means automatic by the island size
+ * @param seaClimate         how warm the sea is
  * @param inlandWater        how much of the island lakes and rivers take
  * @param biomeVariety       how many biomes the island shows
  * @param wrapping           whether the world wraps from the start; operators can switch it later (the wrap state)
@@ -33,7 +34,7 @@ import java.util.Map;
  *                           means {@link #FIRST_WORLDGEN_VERSION}, new worlds get {@link #CURRENT_WORLDGEN_VERSION}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
-		int biomeCellChunks, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater,
+		int biomeCellChunks, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains, InlandWater inlandWater,
 		BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures,
 		List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 	/** Worlds created before the field existed (1.0.x). */
@@ -76,7 +77,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	static final List<IntField> INT_FIELDS = List.of(ISLAND_SIZE_FIELD, OCEAN_MARGIN_FIELD, ROUNDNESS_FIELD, DEFORMATION_FIELD,
 			HEADLAND_REACH_FIELD, CELL_SIZE_FIELD);
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 15, 100, AUTOMATIC, ClimateLayout.RANDOM,
-			Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
+			SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
 
 	/** The island's fields are a group of their own, since a record codec takes at most 16; all are written into the same flat object. */
@@ -84,6 +85,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 			IslandFields.CODEC.forGetter(IslandFields::of),
 			SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
 					.forGetter(FiniteWorldSettings::climateLayout),
+			SettingsCodecs.fieldWithDefault(SeaClimate.CODEC, "sea_climate", DEFAULT.seaClimate)
+					.forGetter(FiniteWorldSettings::seaClimate),
 			SettingsCodecs.fieldWithDefault(Mountains.CODEC, "mountains", DEFAULT.mountains)
 					.forGetter(FiniteWorldSettings::mountains),
 			SettingsCodecs.fieldWithDefault(InlandWater.CODEC, "inland_water", DEFAULT.inlandWater)
@@ -108,12 +111,12 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 					.forGetter(FiniteWorldSettings::worldgenVersion)
 	).apply(instance, FiniteWorldSettings::of));
 
-	private static FiniteWorldSettings of(IslandFields island, ClimateLayout climateLayout, Mountains mountains, InlandWater inlandWater,
-			BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures,
-			List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
+	private static FiniteWorldSettings of(IslandFields island, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains,
+			InlandWater inlandWater, BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations,
+			boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
-				island.headlandReach, island.biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn,
-				rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules, worldgenVersion);
+				island.headlandReach, island.biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping,
+				coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules, worldgenVersion);
 	}
 
 	/** A whole-number field: its name in the JSON and its range. */
@@ -216,7 +219,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 
 	FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
-				biomeCellChunks, climateLayout, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations, guaranteeStructures,
-				unguaranteedStructures, singleBiome, rules, worldgenVersion);
+				biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations,
+				guaranteeStructures, unguaranteedStructures, singleBiome, rules, worldgenVersion);
 	}
 }

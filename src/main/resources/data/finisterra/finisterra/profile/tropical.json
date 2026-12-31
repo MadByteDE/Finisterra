@@ -27,6 +27,7 @@
 		"minecraft:deep_frozen_ocean"
 	],
 	"settings": {
+		"sea_climate": "warm",
 		"island_roundness": 50,
 		"outline_deformation": 35,
 		"headland_reach": 150,

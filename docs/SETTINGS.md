@@ -58,6 +58,7 @@ To start from a profile, add e.g. `"profile": "finisterra:frost"`. The server th
 | `biome_cell_size_chunks` | automatic | 4–16 | Every cell gets one biome; smaller cells mean more, but smaller, biomes. Leave it out for automatic (4 up to 64 chunks, 6 at 96, 8 at 128, up to 10 at 512). |
 | `biome_variety` | `normal` | `fewest`, `fewer`, `normal`, `more`, `most` | How many biomes the island shows. `fewer` gives each biome more room and leaves more standard biomes out; required biomes always stay. |
 | `climate_layout` | `random` | `random`, `north_south`, `west_east`, `cold_center`, `warm_center`, `cold_heights`, `warm_heights` | Where the island is cold and where warm; `cold_heights` makes high ground cold and lowlands warm, `warm_heights` the reverse. |
+| `sea_climate` | `automatic` | `automatic`, `cold`, `temperate`, `warm`, `mixed` | How warm the sea is, which decides its biomes. `automatic` follows the nearest coast and turns temperate farther out; the others spread patches of different warmth over the whole sea. |
 | `inland_water` | `normal` | `fewest`, `less`, `normal`, `more`, `most` | How much of the island lakes and rivers take; `most` keeps vanilla's lakes and rivers as they are. |
 | `mountains` | `normal` | `fewest`, `fewer`, `normal`, `more`, `most` | How much of the island is mountains and how high they rise. With `more` or `most`, lowland biomes such as swamps (and with them witch huts) may be missing; with `fewest`, hill biomes such as cherry groves, especially on small islands. |
 | `wrapping` | true | | Initial wrapping state; switch it later with `/finisterra wrapping`. |
@@ -80,7 +81,7 @@ All fields are optional:
 | Field | Description |
 |---|---|
 | `name`, `description` | Text shown in the screen: a string or a text component. |
-| `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Rivers, oceans, caves and other biomes without a climate always stay; the sea follows the world's climate. An empty list keeps none, to pick biomes only with `enable_biomes`. |
+| `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Rivers, oceans, caves and other biomes without a climate always stay; for the sea, set `sea_climate`. An empty list keeps none, to pick biomes only with `enable_biomes`. |
 | `enable_biomes`, `disable_biomes` | Biome ids or tags (`#…`), also outside the climates; disabling wins. |
 | `settings` | Any setting from the table above; biome rules merge field by field. |
 

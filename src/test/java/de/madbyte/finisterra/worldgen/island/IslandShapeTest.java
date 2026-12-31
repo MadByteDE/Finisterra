@@ -9,6 +9,7 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.config.RockFrequency;
+import de.madbyte.finisterra.config.SeaClimate;
 
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ class IslandShapeTest {
 	@Test
 	void everyRayReachesTheSea() {
 		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
-				Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
+				SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 				FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
 		int halfSize = shape.geometry().halfSize();
@@ -74,7 +75,7 @@ class IslandShapeTest {
 	void mushroomIsletsRiseInTheMarginOnlyWithTheirBiome() {
 		FiniteWorldSettings settings = FiniteWorldSettings.DEFAULT;
 		FiniteWorldSettings without = new FiniteWorldSettings(settings.islandChunks(), settings.oceanMarginChunks(), settings.islandRoundness(),
-				settings.outlineDeformation(), settings.headlandReach(), settings.biomeCellChunks(), settings.climateLayout(),
+				settings.outlineDeformation(), settings.headlandReach(), settings.biomeCellChunks(), settings.climateLayout(), settings.seaClimate(),
 				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), true, true, RockFrequency.NORMAL, true, List.of(), "",
 				Map.of("minecraft:mushroom_fields", settings.ruleFor("minecraft:mushroom_fields").withEnabled(false)), settings.worldgenVersion());
 

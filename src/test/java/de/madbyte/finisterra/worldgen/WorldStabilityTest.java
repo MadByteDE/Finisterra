@@ -11,6 +11,7 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.config.Mountains;
 import de.madbyte.finisterra.config.RockFrequency;
+import de.madbyte.finisterra.config.SeaClimate;
 import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.CaveSpots;
@@ -84,8 +85,8 @@ class WorldStabilityTest {
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
-			FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+			ClimateLayout.WARM_CENTER, SeaClimate.AUTOMATIC, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true,
+			List.of(), "", Map.of(), FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	/**
 	 * Worlds of 1.0.x as they decode now: missing fields keep the old behavior, and the rules they stored keep the weights of
 	 * then. Their values on 26.3 and 1.21.1 are those of 1.0.1 and never change; on 26.4 vanilla measures climate distances
@@ -93,11 +94,11 @@ class WorldStabilityTest {
 	 */
 	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
 	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.RANDOM, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
-			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
+			ClimateLayout.RANDOM, SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true,
+			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
-			ClimateLayout.WARM_CENTER, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true, List.of(), "", RULES_1_0,
-			FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
+			ClimateLayout.WARM_CENTER, SeaClimate.AUTOMATIC, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true,
+			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	/** Released worldgen versions after 1.0, by release: today's default and small settings with that version. */
 	private static final Map<String, Released> RELEASED = Map.of("1.1", new Released(1, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION),
 			"1.2", new Released(2, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION), "1.3", new Released(3, 15));
@@ -133,7 +134,7 @@ class WorldStabilityTest {
 
 	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version, int outlineDeformation) {
 		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), outlineDeformation, s.headlandReach(),
-				s.biomeCellChunks(), s.climateLayout(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
+				s.biomeCellChunks(), s.climateLayout(), s.seaClimate(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
 				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.biomeRules(), version);
 	}
 
@@ -144,8 +145,8 @@ class WorldStabilityTest {
 		List<Climate.ParameterList<ResourceKey<Biome>>> enabled = BiomeParameters.withoutDisabledBiomes(island, ID_OF, settings,
 				BiomeParameters.LINEAR_BIOMES);
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(seed ^ 0x5DEECE66DL);
-		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.mountains(),
-				settings.inlandWater(), settings.biomeVariety(), true, settings.worldgenVersion());
+		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.seaClimate(),
+				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), true, settings.worldgenVersion());
 		BiomeLayout layout = BiomeLayout.create(shape, config, BiomeParameters.cellTargets(island, ID_OF, settings, withoutCells, Set.of()),
 				BiomeParameters.caveTargets(island, ID_OF, settings, Set.of()), TERRAIN,
 				(region, climate, depth) -> ID_OF.apply(enabled.get(region).findValue(target(climate, depth))), seed);
