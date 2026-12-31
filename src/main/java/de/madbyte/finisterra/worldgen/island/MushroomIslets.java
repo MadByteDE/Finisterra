@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Mushroom islands in the ocean margin, each a dome along vanilla's step onto its mushroom islands. Details: docs/agents/island-
- * shape.md.
+ * Mushroom islands in the ocean margin, each a dome along vanilla's step onto its mushroom islands. Details:
+ * docs/agents/island-shape.md.
  *
  * @param islets the islets that found room
  * @param radius mean radius, varied by {@link #IRREGULARITY}

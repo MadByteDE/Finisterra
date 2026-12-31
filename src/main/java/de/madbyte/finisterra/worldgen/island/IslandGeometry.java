@@ -5,8 +5,8 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import java.util.Random;
 
 /**
- * The parts of the island that follow from the settings alone; the coast also needs the world seed. Details: docs/agents/island-
- * shape.md.
+ * The parts of the island that follow from the settings alone; the coast also needs the world seed. Details:
+ * docs/agents/island-shape.md.
  *
  * @param halfSize           half the width of the world in blocks
  * @param marginBlocks       width of the ocean margin

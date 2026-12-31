@@ -34,8 +34,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /**
- * Development aid, only with {@code finisterra.devTools}: on start, the server renders the previews listed in {@code finisterra-
- * preview-jobs.json} as PNG and raw data. Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields
+ * Development aid, only with {@code finisterra.devTools}: on start, the server renders the previews listed in {@code
+ * finisterra-preview-jobs.json} as PNG and raw data. Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields
  * of settings.json}}]}}.
  */
 public final class PreviewExport {
