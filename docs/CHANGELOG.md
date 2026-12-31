@@ -12,6 +12,7 @@
 ### Changed
 
 - **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
+- **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
 
 ### Compatibility
 

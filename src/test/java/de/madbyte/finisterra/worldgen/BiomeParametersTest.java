@@ -29,9 +29,19 @@ class BiomeParametersTest {
 	}
 
 	@Test
+	void disabledOceansGoToOnesOfTheSameDepth() {
+		assertEquals(deepEntries(VANILLA), deepEntries(withDisabled(Set.of("minecraft:cold_ocean"))));
+	}
+
+	@Test
 	void disabledBeachesBecomeLand() {
 		Set<String> beaches = Set.of("minecraft:beach", "minecraft:snowy_beach", "minecraft:stony_shore");
 		assertEquals(oceanEntries(VANILLA), oceanEntries(withDisabled(beaches)));
+	}
+
+	private static long deepEntries(List<Climate.ParameterList<ResourceKey<Biome>>> regions) {
+		return BiomeParameters.entries(regions).filter(entry -> ID_OF.apply(entry.getSecond()).startsWith("minecraft:deep_")
+				&& ID_OF.apply(entry.getSecond()).endsWith("ocean")).count();
 	}
 
 	private static long oceanEntries(List<Climate.ParameterList<ResourceKey<Biome>>> regions) {

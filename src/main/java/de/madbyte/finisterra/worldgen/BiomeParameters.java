@@ -50,6 +50,8 @@ final class BiomeParameters {
 	 * over from land and beaches, and a region without enabled land uses that of the others.
 	 */
 	static final int SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION = 4;
+	/** From this version on, a disabled ocean hands its climate to one of the same depth first, before the temperature counts. */
+	private static final int SAME_DEPTH_SINCE_WORLDGEN_VERSION = 5;
 	/** From this {@code worldgen_version} on, a cave biome of low weight gets fewer spots; before, weights had no effect on caves. */
 	private static final int CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 4;
 	/** From this one on, a cave biome of a weight above the default gets more spots. */
@@ -279,6 +281,7 @@ final class BiomeParameters {
 		List<Pair<ClimateBox, T>> anySubstitutes = substitutes.stream().flatMap(List::stream).toList();
 		boolean seaForSea = settings.worldgenVersion() >= SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION;
 		boolean apart = settings.worldgenVersion() >= SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION;
+		boolean sameDepth = settings.worldgenVersion() >= SAME_DEPTH_SINCE_WORLDGEN_VERSION;
 		List<Climate.ParameterList<T>> result = new ArrayList<>();
 		for (int region = 0; region < regions.size(); region++) {
 			List<Pair<Climate.ParameterPoint, T>> handedOver = split.get(region).get(true);
@@ -290,7 +293,7 @@ final class BiomeParameters {
 			List<Pair<ClimateBox, T>> others = apart ? anySubstitutes : List.of();
 			List<Pair<ClimateBox, T>> sea = seaForSea ? ofKind(BiomeParameters::isOcean, own, others) : own;
 			List<Pair<ClimateBox, T>> land = apart ? ofKind(box -> !isSea(box), own, others) : own;
-			result.add(withHandedOver(split.get(region).get(false), handedOver, sea, land));
+			result.add(withHandedOver(split.get(region).get(false), handedOver, box -> !isSea(box) ? land : sameDepth ? ofSameDepth(sea, box) : sea));
 		}
 		return result;
 	}
@@ -323,16 +326,24 @@ final class BiomeParameters {
 				.orElse(preferred);
 	}
 
-	/** The kept entries, then those handed over, each with the closest substitute; without substitutes only the former. */
+	/** Shallow oceans for a shallow one and deep oceans for a deep one, whatever their temperature; all if there are none. */
+	private static <T> List<Pair<ClimateBox, T>> ofSameDepth(List<Pair<ClimateBox, T>> sea, ClimateBox box) {
+		List<Pair<ClimateBox, T>> sameDepth = sea.stream()
+				.filter(candidate -> candidate.getFirst().continentalness().overlaps(box.continentalness())).toList();
+		return sameDepth.isEmpty() ? sea : sameDepth;
+	}
+
+	/** The kept entries, then those handed over, each with its closest substitute; without substitutes only the former. */
 	private static <T> Climate.ParameterList<T> withHandedOver(List<Pair<Climate.ParameterPoint, T>> kept,
-			List<Pair<Climate.ParameterPoint, T>> handedOver, List<Pair<ClimateBox, T>> sea, List<Pair<ClimateBox, T>> land) {
+			List<Pair<Climate.ParameterPoint, T>> handedOver, Function<ClimateBox, List<Pair<ClimateBox, T>>> substitutesFor) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>(kept);
-		if (!sea.isEmpty()) {
-			handedOver.forEach(entry -> {
-				ClimateBox box = boxOf(entry.getFirst());
-				result.add(Pair.of(entry.getFirst(), closest(isSea(box) ? sea : land, box)));
-			});
-		}
+		handedOver.forEach(entry -> {
+			ClimateBox box = boxOf(entry.getFirst());
+			List<Pair<ClimateBox, T>> substitutes = substitutesFor.apply(box);
+			if (!substitutes.isEmpty()) {
+				result.add(Pair.of(entry.getFirst(), closest(substitutes, box)));
+			}
+		});
 		return new Climate.ParameterList<>(result);
 	}
 
