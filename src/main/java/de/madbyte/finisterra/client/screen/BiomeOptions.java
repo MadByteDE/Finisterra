@@ -175,10 +175,8 @@ final class BiomeOptions {
 	private List<Option<?>> biomeOptions(String biome) {
 		List<Option<?>> options = new ArrayList<>();
 		options.add(tabOption(enabledOptions, biome, enabledBuilder(biome), BiomeRule::enabled, BiomeRule::withEnabled));
-		if (catalog.hasTier(biome)) {
+		if (catalog.hasTierAndWeight(biome)) {
 			options.add(tabOption(tierOptions, biome, tierBuilder(biome), BiomeRule::tier, BiomeRule::withTier));
-		}
-		if (catalog.hasCells(biome)) {
 			options.add(tabOption(weightOptions, biome, weightBuilder(biome), rule -> weightStep(rule.weight()),
 					(rule, step) -> rule.withWeight(weightAt(step, rule.weight()))));
 		}
@@ -242,9 +240,10 @@ final class BiomeOptions {
 
 	/** The slider moves over {@link #WEIGHT_STEPS}, see {@link #weightAt}. */
 	private Option.Builder<Integer> weightBuilder(String biome) {
+		String description = catalog.hasCells(biome) ? "weight.description" : "cave_weight.description";
 		return Option.<Integer>createBuilder()
 				.name(Component.translatable(KEY + "biome.weight", biomeName(biome)))
-				.description(ScreenOptions.description(preview, Component.translatable(KEY + "weight.description")))
+				.description(ScreenOptions.description(preview, Component.translatable(KEY + description)))
 				.controller(self -> IntegerSliderControllerBuilder.create(self).range(0, WEIGHT_STEPS.length - 1).step(1)
 						.formatValue(value -> weightLabel(biome, WEIGHT_STEPS[value])))
 				.addListener((self, event) -> updateSummaries());
@@ -302,10 +301,11 @@ final class BiomeOptions {
 	/**
 	 * The weight with how often the biome appears, from the cells it asks for; for random biomes below one cell that is
 	 * their chance of one. Guaranteed biomes are at least "normal", as they get a cell anyway (standard ones if the island
-	 * has room). A disabled biome is compared with all biomes, so that its word stays when it is switched off.
+	 * has room). A disabled biome is compared with all biomes, so that its word stays when it is switched off. Caves have no cells
+	 * and get the number alone.
 	 */
 	private Component weightLabel(String biome, int weight) {
-		if (!ready) {
+		if (!ready || !catalog.hasCells(biome)) {
 			return Component.literal(Integer.toString(weight));
 		}
 		BiomeRule rule = pendingRule(biome);

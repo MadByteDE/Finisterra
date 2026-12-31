@@ -25,13 +25,13 @@ public record BiomeCatalog(List<String> biomes, Map<String, BiomeKind> kinds, Se
 		return kinds.getOrDefault(biome, BiomeKind.SURFACE);
 	}
 
-	/** Surface biomes that cells can be assigned to; only they have a weight. */
+	/** Surface biomes that cells can be assigned to; their weights share the island. */
 	public boolean hasCells(String biome) {
 		return !withoutCells.contains(biome) && kind(biome) != BiomeKind.CAVE;
 	}
 
-	/** Biomes with cells, and caves, which get spots where vanilla forms too little of them. */
-	public boolean hasTier(String biome) {
+	/** Whether tier and weight apply: biomes with cells, and caves, which get spots where vanilla forms too little of them. */
+	public boolean hasTierAndWeight(String biome) {
 		return !withoutCells.contains(biome);
 	}
 }

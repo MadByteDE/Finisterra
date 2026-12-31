@@ -7,6 +7,7 @@
 - **Sea climate:** a new setting makes the sea cold, temperate, warm or mixed, with patches of different ocean biomes, instead of only following the coasts.
 - **Oceans of biome mods**, such as Regions Unexplored's rocky reef and hyacinth deeps, now cover parts of the sea in new worlds.
 - **Caves of Regions Unexplored** (with Lithostitched): prismachasm, redstone caves and inferno now appear below the island in new worlds.
+- **Weight of cave biomes:** a slider in the biome tab sets how much of a cave biome is added below the island.
 
 ### Changed
 

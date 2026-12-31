@@ -69,6 +69,38 @@ class BiomeLayoutTest {
 		assertEquals(0.0F, layout.climate(ClimateParameter.TEMPERATURE, 0.7F, layout.locate(edge, 100.0)), 1.0E-6F);
 	}
 
+	/** The sea has no line where the world wraps, neither in its climate nor between the oceans of vanilla and of mods. */
+	@Test
+	void theSeaContinuesAcrossTheSeam() {
+		BiomeLayout.Config config = new BiomeLayout.Config(128, ClimateLayout.RANDOM, SeaClimate.MIXED, Mountains.NORMAL, InlandWater.NORMAL,
+				BiomeVariety.MORE, false, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+		BiomeLayout layout = BiomeLayout.create(ISLAND, config, gridTargets(), List.of(), TERRAIN, BiomeLayoutTest::nearestTarget, 1);
+		double edge = ISLAND.geometry().halfSize();
+		for (double z = -edge; z < edge; z += 40.0) {
+			assertEquals(layout.climate(ClimateParameter.TEMPERATURE, 0.0F, layout.locate(-edge, z)),
+					layout.climate(ClimateParameter.TEMPERATURE, 0.0F, layout.locate(edge, z)), 1.0E-6F);
+			assertEquals(layout.oceanRegion(List.of(0, 1), -edge, z), layout.oceanRegion(List.of(0, 1), edge, z));
+		}
+	}
+
+	@Test
+	void moreCaveWeightOnlyAddsSpots() {
+		List<Double> usual = caveSpots(10);
+		List<Double> more = caveSpots(40);
+
+		assertTrue(more.size() > usual.size());
+		assertEquals(usual, more.subList(0, usual.size()));
+	}
+
+	/** The x of the spots of a cave biome that the terrain never forms by itself. */
+	private static List<Double> caveSpots(int weight) {
+		ClimateBox box = new ClimateBox(ClimateRange.FULL, ClimateRange.FULL, ClimateRange.FULL, ClimateRange.FULL, ClimateRange.FULL);
+		CaveTarget cave = new CaveTarget("test:cave", List.of(new TargetBox(1, box)), BiomeTier.STANDARD, weight, false, true);
+		BiomeLookup lookup = (region, climate, depth) -> region == 1 ? cave.biome() : nearestTarget(region, climate, depth);
+		return BiomeLayout.create(ISLAND, CONFIG, gridTargets(), List.of(cave), TERRAIN, lookup, 1).caveSpots().spots().stream()
+				.map(CaveSpots.Spot::x).toList();
+	}
+
 	/** Targets in a 3 × 3 grid of temperature and erosion, the middle erosion row required. */
 	private static List<BiomeTarget> gridTargets() {
 		List<BiomeTarget> targets = new ArrayList<>();

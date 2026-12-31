@@ -89,8 +89,8 @@ public final class DefaultBiomeRules {
 				20, List.of("blush_sakura_grove")));
 		// Lithostitched mods: measured with Lithostitched's own regions. The names of Regions Unexplored before 0.6 as well (TerraBlender).
 		modWeights("regions_unexplored", Map.of(
-				// Rare caves: one spot up to about island size 100, and only where they are missing.
-				3, List.of("prismachasm", "ancient_delta", "bioshroom_caves"),
+				// Rare caves: mostly one spot, and only where they are missing.
+				3, List.of("prismachasm", "ancient_delta", "bioshroom_caves", "redstone_caves", "inferno"),
 				5, List.of("pine_slopes", "magnolia_woodland", "marsh", "windswept_maple_forest", "bayou", "fen", "spires", "towering_cliffs",
 						"chalk_cliffs", "icy_heights", "steppe"),
 				7, List.of("orchard", "saguaro_desert", "joshua_desert", "sparse_redwoods", "redwoods", "wisteria_grove",

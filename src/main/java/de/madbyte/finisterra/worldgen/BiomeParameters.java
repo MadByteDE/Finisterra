@@ -52,6 +52,8 @@ final class BiomeParameters {
 	static final int SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION = 4;
 	/** From this {@code worldgen_version} on, a cave biome of low weight gets fewer spots; before, weights had no effect on caves. */
 	private static final int CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 4;
+	/** From this one on, a cave biome of a weight above the default gets more spots. */
+	private static final int HIGH_CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 5;
 	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
@@ -193,14 +195,22 @@ final class BiomeParameters {
 			}
 			boolean bottom = byRegion.values().stream().flatMap(List::stream)
 					.allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
-			int weight = settings.worldgenVersion() >= CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION ? rule.weight() : DefaultBiomeRules.DEFAULT_WEIGHT;
 			// Regions of cave biomes alone hold what a mod places by functions of its own, see LithostitchedAdapter.
 			boolean patch = settings.worldgenVersion() >= CaveSpots.PATCHES_SINCE_WORLDGEN_VERSION && byRegion.keySet().stream().map(regions::get)
 					.noneMatch(region -> region.values().stream().anyMatch(entry -> isAtSurface(entry.getFirst())));
-			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), weight, bottom, patch));
+			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), caveWeight(rule, settings.worldgenVersion()), bottom, patch));
 		});
 		targets.sort(Comparator.comparing(CaveTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;
+	}
+
+	private static int caveWeight(BiomeRule rule, int worldgenVersion) {
+		if (worldgenVersion >= HIGH_CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION) {
+			return rule.weight();
+		}
+		return worldgenVersion >= CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION
+				? Math.min(rule.weight(), DefaultBiomeRules.DEFAULT_WEIGHT)
+				: DefaultBiomeRules.DEFAULT_WEIGHT;
 	}
 
 	/**

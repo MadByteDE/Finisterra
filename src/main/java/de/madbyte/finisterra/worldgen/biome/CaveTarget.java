@@ -20,8 +20,8 @@ public record CaveTarget(String biome, List<TargetBox> boxes, BiomeTier tier, in
 		boxes = List.copyOf(boxes);
 	}
 
-	/** The weight as a factor on the usual amount; weights above the default add nothing. */
+	/** The weight as a factor on the usual amount. */
 	double abundance() {
-		return Math.min(1.0, (double) weight / DefaultBiomeRules.DEFAULT_WEIGHT);
+		return (double) weight / DefaultBiomeRules.DEFAULT_WEIGHT;
 	}
 }

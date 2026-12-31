@@ -179,6 +179,7 @@
 	"finisterra.screen.biome_colors.cave": "Colour %s",
 	"finisterra.screen.tier.description": "Required biomes always appear, standard ones if there is room (else drawn by weight), random ones only by chance. Required and standard cave biomes are added where vanilla forms too few.",
 	"finisterra.screen.weight.description": "A biome's share of the island compared to the other enabled biomes. The word beside it says how often it appears on an island of this size; for biomes without a guarantee, how likely they are to appear at all.",
+	"finisterra.screen.cave_weight.description": "How much of this cave biome is added below the island; 10 is the usual amount. Has no effect on random ones. What vanilla forms by itself stays, so lush and dripstone caves can only become more; to get rid of a cave biome, switch it off.",
 	"commands.finisterra.info.single_biome": "single biome: %s",
 	"commands.finisterra.info.single_biome.ignored": "Single biome %s is no land biome with cells of its own, so the island keeps all its biomes",
 	"finisterra.screen.single_biome": "Single-biome island",
