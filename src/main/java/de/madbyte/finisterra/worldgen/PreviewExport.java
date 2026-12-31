@@ -34,10 +34,9 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /**
- * Development aid for measurements, only with {@code finisterra.devTools} (set by the run configurations): on start, the server
- * renders the previews listed in {@code finisterra-preview-jobs.json} in its folder as PNG and raw data, and writes the
- * preview's colour of every biome. The world's own settings play no part. Jobs:
- * {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields of settings.json}}]}}.
+ * Development aid, only with {@code finisterra.devTools}: on start, the server renders the previews listed in {@code finisterra-
+ * preview-jobs.json} as PNG and raw data. Jobs: {@code {"out": dir, "jobs": [{"name", "seed", "pixels", "scale", "settings": {fields
+ * of settings.json}}]}}.
  */
 public final class PreviewExport {
 	private static final String ENABLED = "finisterra.devTools";
@@ -52,7 +51,7 @@ public final class PreviewExport {
 		}
 	}
 
-	/** Loaded only when asked for: servers on a Java runtime without the desktop module (images) never touch it. */
+	/** A class of its own, so that servers on a Java runtime without the desktop module (images) never load it. */
 	private static final class Jobs {
 		private static final int RAW_FORMAT = 1;
 
@@ -94,10 +93,7 @@ public final class PreviewExport {
 			}
 		}
 
-		/**
-		 * The job's settings as a config file gives them to new worlds, also from a profile; without one, a worldgen version
-		 * given stays, for older worlds.
-		 */
+		/** As a config file gives them to new worlds; without a profile, a given worldgen version stays, for older worlds. */
 		private static FiniteWorldSettings settings(JsonObject fields, Function<String, Optional<FiniteWorldSettings>> profiles) {
 			JsonObject json = fields == null ? new JsonObject() : fields.deepCopy();
 			if (json.has("profile")) {
@@ -122,8 +118,8 @@ public final class PreviewExport {
 		}
 
 		/**
-		 * Big-endian: format, pixels, world size in blocks, the biome palette (count, then ids), then per pixel row by row the
-		 * outline's colour (int), the estimated ground height above the sea (float) and the biome's palette index (short).
+		 * Big-endian: format, pixels, world size in blocks, biome palette (count, then ids), then per pixel the outline's colour (int), ground
+		 * height above the sea (float) and palette index (short).
 		 */
 		private static void writeRaw(Path file, PreviewWorld.Picture picture, int pixels, int worldBlocks) throws IOException {
 			List<String> palette = new ArrayList<>();

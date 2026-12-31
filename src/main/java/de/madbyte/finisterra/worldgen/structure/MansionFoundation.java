@@ -19,13 +19,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionStructure;
 
 /**
- * Turns down woodland mansions above steep ground, where vanilla fills everything below with cobblestone, or sunk into a
- * slope, where they cut the hill away; the same for the other structures of their set.
+ * Turns down woodland mansions and the other structures of their set above steep ground, where vanilla fills everything below with
+ * cobblestone, or sunk into a slope.
  */
 public final class MansionFoundation {
-	/** Deepest allowed cobblestone foundation below the mansion's floor. */
+	/** Of cobblestone below the floor. */
 	private static final int MAX_DEPTH = 16;
-	/** Highest allowed ground above the mansion's floor, about one storey. */
+	/** Of ground above the floor, about one storey. */
 	private static final int MAX_BURIED = 8;
 	private static final int SAMPLE_SPACING = 8;
 
@@ -36,7 +36,7 @@ public final class MansionFoundation {
 		return set.structures().stream().anyMatch(entry -> entry.structure().value() instanceof WoodlandMansionStructure);
 	}
 
-	/** All structures of sets with a woodland mansion: data packs add their own mansions to the set, which get the same limit. */
+	/** Data packs add their own mansions to the set, which get the same limit. */
 	public static Set<Structure> mansionSetStructures(List<Holder<StructureSet>> sets) {
 		Set<Structure> structures = Collections.newSetFromMap(new IdentityHashMap<>());
 		sets.stream()
@@ -46,7 +46,7 @@ public final class MansionFoundation {
 		return structures;
 	}
 
-	/** The stub with its pieces already built (so they are not built twice), or empty if the ground does not suit the mansion. */
+	/** With its pieces already built, so they are not built twice; empty if the ground does not suit the mansion. */
 	public static Optional<Structure.GenerationStub> onFittingGround(Structure.GenerationStub stub, Structure.GenerationContext context) {
 		StructurePiecesBuilder builder = stub.getPiecesBuilder();
 		if (!fitsGround(builder, context)) {

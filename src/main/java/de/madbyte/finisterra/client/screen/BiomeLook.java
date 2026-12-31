@@ -24,12 +24,18 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * A first impression of a biome from its own data, which biomes of mods have too: its weather and its colours.
+ * Weather and colours of a biome from its own data, which biomes of mods have too.
  *
- * @param ground      the colour of bare ground (deserts, badlands, beaches, gravel), which shows instead of grass and leaves
- * @param caveColor   the typical colour of a vanilla cave, which biome data does not tell
- * @param temperature the temperature level; empty for oceans, which share one base temperature and show it by their water
- * @param snowLine    the height above which snow lies, where it lies only on the heights
+ * @param kind          section of the biome list
+ * @param ground        colour of bare ground (sand, terracotta, gravel), shown instead of grass and leaves
+ * @param caveColor     typical colour of a vanilla cave, which biome data does not tell
+ * @param grass         colour of the grass
+ * @param foliage       colour of the leaves
+ * @param water         colour of the water
+ * @param temperature   level; empty for oceans, which share one base temperature
+ * @param snow          whether it snows at sea level
+ * @param snowLine      height above which snow lies, where it lies only on the heights
+ * @param precipitation whether it rains or snows at all
  */
 record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int grass, int foliage, int water, OptionalInt temperature,
 		boolean snow, OptionalInt snowLine, boolean precipitation) {
@@ -68,7 +74,7 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 		});
 	}
 
-	/** The biome's name above its weather and colours, for the island preview under the mouse. */
+	/** For the island preview under the mouse: the name above weather and colours. */
 	static List<Component> hoverLines(HolderLookup.Provider registries, Holder<Biome> biome, BiomeCatalog catalog) {
 		String id = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
 		List<Component> lines = new ArrayList<>(List.of(ServerTexts.biomeName(id)));
@@ -112,7 +118,7 @@ record BiomeLook(BiomeKind kind, OptionalInt ground, OptionalInt caveColor, int 
 		return level;
 	}
 
-	/** Unifont draws these as small pixel symbols: no rain, snow, rain. */
+	/** Drawn by Unifont as small pixel symbols: no rain, snow, rain. */
 	private Component weatherSymbol() {
 		if (!precipitation) {
 			return Component.literal("☀").withColor(0xFFD040);

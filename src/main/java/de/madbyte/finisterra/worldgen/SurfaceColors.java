@@ -18,7 +18,7 @@ import net.minecraft.world.level.biome.Biomes;
 
 import org.jspecify.annotations.Nullable;
 
-/** The island preview's colours: one per kind of surface biome, shaded by the slope towards the light in the north-west. */
+/** The island preview's colours: one per kind of surface biome, shaded towards the light in the north-west. */
 public final class SurfaceColors {
 	private static final Kind CHERRY = new Kind(common("primary_wood_type/cherry"), Biomes.CHERRY_GROVE, 0xFFE6A3C2);
 	// Biomes of Terrestria, Regions Unexplored and Oh The Biomes We've Gone whose look their tags miss: leaves of a
@@ -87,7 +87,9 @@ public final class SurfaceColors {
 	private static final double[] RISE_STEPS = {-0.4, -0.15, 0.15};
 
 	/**
-	 * @param id     a biome of the kind, for one its tags miss or Minecraft versions whose loaders lack the tag (1.21.1), or null
+	 * @param tag    biome tag of the kind, or null
+	 * @param id     for biomes the tags miss or loaders without the tag (1.21.1), or null
+	 * @param color  its colour before shading
 	 * @param plants whether grass and leaves cover the ground, so that biomes of mods show the hue of theirs
 	 */
 	private record Kind(@Nullable TagKey<Biome> tag, @Nullable ResourceKey<Biome> id, int color, boolean plants) {
@@ -120,10 +122,7 @@ public final class SurfaceColors {
 	private SurfaceColors() {
 	}
 
-	/**
-	 * @param outline the outline's colours of the same pixels; the sea keeps them
-	 * @param blocks  the width of a pixel in blocks
-	 */
+	/** The sea keeps the outline's colours. */
 	static int[] of(PreviewWorld.Surface surface, int[] outline, int pixels, double blocks) {
 		int[] colors = new int[outline.length];
 		Map<Holder<Biome>, Integer> kindColors = new HashMap<>();
@@ -145,12 +144,12 @@ public final class SurfaceColors {
 		return colors;
 	}
 
-	/** A biome's colour before shading; oceans as the shallows tinted by their water. */
+	/** Before shading; oceans as the shallows tinted by their water. */
 	static int baseColor(Holder<Biome> biome) {
 		return biome.is(BiomeTags.IS_OCEAN) ? tinted(IslandPicture.SHALLOWS, biome.value().getWaterColor()) : kindColor(biome);
 	}
 
-	/** The sea's colour, keeping its depth, shifted part of the way towards the ocean's water colour. */
+	/** Keeps the sea's depth and shifts part of the way towards the ocean's water colour. */
 	private static int tinted(int color, int water) {
 		int tinted = 0xFF000000;
 		for (int shift = 16; shift >= 0; shift -= 8) {
@@ -161,14 +160,14 @@ public final class SurfaceColors {
 		return tinted;
 	}
 
-	/** For the settings screen: the colour of biomes with bare ground (sand, terracotta, stone, mycelium), which show no grass or trees. */
+	/** For biomes with bare ground (sand, terracotta, stone, mycelium), which show no grass or trees. */
 	public static OptionalInt bareGround(Holder<Biome> biome) {
 		boolean bare = biome.is(BiomeTags.IS_BEACH) || biome.is(common("is_stony_shores")) || biome.is(BiomeTags.IS_BADLANDS)
 				|| biome.is(common("is_desert")) || kind(biome) == MUSHROOM || OUTBACK.matches(biome);
 		return bare ? OptionalInt.of(kindColor(biome) & 0xFFFFFF) : OptionalInt.empty();
 	}
 
-	/** For the settings screen: the colour of leaves that the biome does not tint, which show instead of its foliage colour. */
+	/** For leaves the biome does not tint, which show instead of its foliage colour. */
 	public static OptionalInt fixedLeaves(Holder<Biome> biome) {
 		return FIXED_LEAVES.stream().filter(kind -> kind.matches(biome)).mapToInt(kind -> kind.color() & 0xFFFFFF).findFirst();
 	}
@@ -184,7 +183,7 @@ public final class SurfaceColors {
 		return ofMod && (kind == null || kind.plants()) ? plantColor(biome.value(), color) : color;
 	}
 
-	/** The hue of a biome's grass and, mostly, leaves, no brighter than the colour of its kind. */
+	/** The hue of grass and, mostly, leaves, no brighter than the colour of the kind. */
 	private static int plantColor(Biome biome, int kindColor) {
 		int grass = biome.getGrassColor(0.0, 0.0) & 0xFFFFFF;
 		int foliage = biome.getFoliageColor() & 0xFFFFFF;
@@ -210,7 +209,7 @@ public final class SurfaceColors {
 		return KINDS.stream().filter(kind -> kind.matches(biome)).findFirst().orElse(null);
 	}
 
-	/** How much higher the ground is than at the pixel towards the light; ground that rises towards the south-east faces it. */
+	/** Than at the pixel towards the light; ground that rises towards the south-east faces it. */
 	private static double rise(float[] heights, int pixel, int pixels) {
 		return pixel < pixels || pixel % pixels == 0 ? 0.0 : heights[pixel] - heights[pixel - pixels - 1];
 	}

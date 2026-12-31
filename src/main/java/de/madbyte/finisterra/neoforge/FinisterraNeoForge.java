@@ -25,7 +25,6 @@ import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 //?} else
 /*import net.neoforged.neoforge.registries.DataPackRegistryEvent;*/
 
-/** NeoForge entry point: registers the common objects and forwards the server events. */
 @Mod(Finisterra.MOD_ID)
 public final class FinisterraNeoForge {
 	public FinisterraNeoForge(IEventBus modBus) {

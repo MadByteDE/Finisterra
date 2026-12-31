@@ -1,6 +1,5 @@
 package de.madbyte.finisterra.worldgen.biome;
 
-/** A range of one climate parameter in which the multi-noise lookup selects a biome. */
 public record ClimateRange(float min, float max) {
 	public static final ClimateRange FULL = new ClimateRange(-2.0F, 2.0F);
 	/** Vanilla's erosion band 5, with windswept and shattered terrain. */
@@ -15,7 +14,7 @@ public record ClimateRange(float min, float max) {
 		return Math.clamp(value, min + inset, max - inset);
 	}
 
-	/** Offset that moves the value into the range. */
+	/** 0 if it already lies inside. */
 	public float shiftInto(float value) {
 		return Math.clamp(value, shiftMin(), shiftMax()) - value;
 	}

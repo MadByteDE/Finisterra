@@ -3,8 +3,8 @@ package de.madbyte.finisterra.worldgen.island;
 import de.madbyte.finisterra.worldgen.Interpolation;
 
 /**
- * The island of a world, seeded with its coast: turns continentalness into a superellipse outline with a varied coast,
- * a coastal profile around the shoreline and open ocean in the margin. Details: docs/agents/island-shape.md.
+ * Turns continentalness into the island of a world: a superellipse outline with a varied coast, a coastal profile and open ocean in
+ * the margin. Details: docs/agents/island-shape.md.
  */
 public final class IslandShape {
 	/** Deep ocean in vanilla terms; below about -1.02 vanilla builds mushroom islands. */
@@ -23,16 +23,16 @@ public final class IslandShape {
 	public static final double BEYOND_RISE = 1.1;
 	/** The top of vanilla's coast band, where its beaches end and the land starts to rise. */
 	public static final float BEACH_CONTINENTALNESS = -0.11F;
-	/** Width of the coast band; {@link #coastPosition} counts in this unit. */
+	/** The unit of {@link #coastPosition}. */
 	private static final double COAST_BLOCKS = 64.0;
-	/** Where the shoreline lies across the coast band. */
+	/** In coast positions. */
 	private static final double SHORE_POSITION = 0.5;
 	/** Land counts as inland from this far behind the shoreline on, fully from {@link #FULL_INLAND_BLOCKS}. */
 	private static final double INLAND_BLOCKS = 32.0;
 	private static final double FULL_INLAND_BLOCKS = 96.0;
 	/** From the shoreline down to the open ocean, see {@link #seaFloorContinentalness}. */
 	private static final double SEA_FLOOR_BLOCKS = 200.0;
-	/** Width of the sea floor beyond the coast band, in coast positions. */
+	/** Beyond the coast band, in coast positions. */
 	private static final double SHELF_SHARE = SEA_FLOOR_BLOCKS / COAST_BLOCKS - SHORE_POSITION;
 	/** Share of the margin the sea floor may reach into at most; the rest stays uniform open ocean up to the seam. */
 	private static final double MARGIN_SHELF_SHARE = 0.85;
@@ -51,7 +51,7 @@ public final class IslandShape {
 	private final MushroomIslets islets;
 	private final double riseShare;
 	private final double marginShelfBlocks;
-	/** From this distance behind the deformed outline on, the coast changes nothing, whatever the noise and the indentations do. */
+	/** From this distance behind the deformed outline on, the coast changes nothing. */
 	private final double clearOfCoastBlocks;
 
 	IslandShape(IslandGeometry geometry, CoastNoise coast, Lobes indentations, Lobes outline, MushroomIslets islets) {
@@ -72,9 +72,8 @@ public final class IslandShape {
 	}
 
 	/**
-	 * Position across the coast band of a column: 0 at its seaward edge, the shoreline at {@link #SHORE_POSITION}, the rise
-	 * behind it ends {@link IslandGeometry#landRiseBlocks} later. Negative beyond the band, negative infinity where the
-	 * open ocean begins, positive infinity where the coast changes nothing. Not a block unit.
+	 * 0 at the seaward edge of the coast band, the shoreline at {@link #SHORE_POSITION}, 1 at its landward edge; not in blocks. Negative
+	 * infinity where the open ocean begins, positive infinity where the coast changes nothing.
 	 */
 	public double coastPosition(int blockX, int blockZ) {
 		return coastPosition(blockX + 0.5, blockZ + 0.5);
@@ -104,9 +103,8 @@ public final class IslandShape {
 	}
 
 	/**
-	 * @param distanceIntoLand distance behind the outline with its deformation and indentations
-	 * @param baseDistance     the same without indentations: headlands fill those back up, not the deformation
-	 * @param regularDistance  the same without deformation, the outermost outline that headlands level off towards
+	 * {@code baseDistance} lacks the indentations, which headlands fill back up; {@code regularDistance} also the deformation, the
+	 * outermost outline that headlands level off towards.
 	 */
 	private double bandPosition(double x, double z, double distanceIntoLand, double baseDistance, double regularDistance) {
 		double noise = coast.sample(x, z);
@@ -123,15 +121,12 @@ public final class IslandShape {
 		return (distanceIntoLand + refill + reach) / band;
 	}
 
-	/** The reach, levelling off smoothly below the headroom instead of being cut there. */
+	/** Levels off smoothly below the headroom instead of being cut there. */
 	private static double headroomReach(double reach, double headroom) {
 		return headroom <= 0.0 ? 0.0 : headroom * (1.0 - Math.exp(-reach / headroom));
 	}
 
-	/**
-	 * The coastal profile: behind the shoreline a rise to the terrain's value over the land rise, seawards a straight
-	 * ramp down to the open ocean, never below it.
-	 */
+	/** Behind the shoreline a rise to the terrain's value, seawards a straight ramp down to the open ocean. */
 	public float continentalness(float continentalness, double coastPosition) {
 		if (coastPosition >= SHORE_POSITION + riseShare) {
 			return continentalness;
@@ -145,10 +140,7 @@ public final class IslandShape {
 		return (float) Math.max(OPEN_OCEAN_CONTINENTALNESS, profile);
 	}
 
-	/**
-	 * Where a column lies in the land rise: 0 at the shoreline rising smoothly to 1 at its end, as the profile; -1 seawards
-	 * and {@link #BEYOND_RISE} inland of it, both outside 0 to 1.
-	 */
+	/** 0 at the shoreline, rising smoothly to 1 at the end of the land rise; -1 seawards and {@link #BEYOND_RISE} inland of it. */
 	public double riseWeight(double coastPosition) {
 		if (coastPosition < SHORE_POSITION) {
 			return -1.0;
@@ -156,12 +148,12 @@ public final class IslandShape {
 		return isClearOfCoast(coastPosition) ? BEYOND_RISE : landRiseShare(coastPosition);
 	}
 
-	/** How far into a mushroom islet a column lies: 0 outside, 1 at its center. */
+	/** 0 outside the mushroom islets, 1 at the center of one. */
 	public double isletDepth(int blockX, int blockZ) {
 		return islets.depth(blockX + 0.5, blockZ + 0.5);
 	}
 
-	/** The coastal profile with the mushroom islets, for a column whose {@link #isletDepth} is known. */
+	/** The coastal profile with the mushroom islets. */
 	public float continentalness(float continentalness, double coastPosition, double isletDepth) {
 		return MushroomIslets.continentalness(continentalness(continentalness, coastPosition), isletDepth);
 	}
@@ -170,39 +162,38 @@ public final class IslandShape {
 		return Interpolation.lerp(Math.min(1.0, blocksOut / SEA_FLOOR_BLOCKS), SHORE_CONTINENTALNESS, OPEN_OCEAN_CONTINENTALNESS);
 	}
 
-	/** 0 at and before the shoreline, rising smoothly to 1 at the end of the land rise. */
+	/** 0 up to the shoreline, 1 at the end of the land rise. */
 	private double landRiseShare(double coastPosition) {
 		return Interpolation.smoothstep((coastPosition - SHORE_POSITION) / riseShare);
 	}
 
 	/**
-	 * The coastal lowland: low erosion is raised partly towards flat terrain, most at the shoreline and fading out over
-	 * the land rise. Continentalness alone does not flatten mountains with low erosion; vanilla builds cliffs at its
-	 * coasts there.
+	 * Raises low erosion near the shoreline towards flat terrain: continentalness alone does not flatten mountains, and vanilla builds
+	 * cliffs at its coasts there.
 	 */
 	public float erosion(float erosion, double coastPosition) {
 		double lowering = MAX_COASTAL_LOWERING * (1.0 - landRiseShare(coastPosition));
 		return (float) (erosion + lowering * Math.max(0.0F, COASTAL_EROSION - erosion));
 	}
 
-	/** 0 on land, 1 seawards of the coast band, smooth over the water in between; along this world's bays and headlands. */
+	/** 0 on land, 1 seawards of the coast band, smooth in between. */
 	public double shoreSeaShare(double x, double z) {
 		double position = coastPosition(x, z);
 		return position >= SHORE_POSITION ? 0.0 : 1.0 - Interpolation.smoothstep(position / SHORE_POSITION);
 	}
 
-	/** 0 up to {@link #INLAND_BLOCKS} behind the shoreline, rising smoothly to 1 at {@link #FULL_INLAND_BLOCKS}. */
+	/** 0 up to {@link #INLAND_BLOCKS} behind the shoreline, 1 from {@link #FULL_INLAND_BLOCKS} on. */
 	public double inlandShare(double x, double z) {
 		double blocksBehindShore = blocksBehindShore(coastPosition(x, z));
 		return Interpolation.smoothstep((blocksBehindShore - INLAND_BLOCKS) / (FULL_INLAND_BLOCKS - INLAND_BLOCKS));
 	}
 
-	/** Roughly how far behind the shoreline a {@link #coastPosition} within the coast band lies, negative seawards. */
+	/** Roughly, within the coast band; negative seawards. */
 	public double blocksBehindShore(double coastPosition) {
 		return (coastPosition - SHORE_POSITION) * COAST_BLOCKS;
 	}
 
-	/** Land beyond the coast band, where the coast leaves the land as it is apart from the rise. */
+	/** The coast changes nothing there apart from the rise. */
 	public boolean isBeyondCoastBand(double x, double z) {
 		return coastPosition(x, z) >= 1.0;
 	}
@@ -211,19 +202,18 @@ public final class IslandShape {
 		return isClearOfCoast(coastPosition(x, z));
 	}
 
-	/** Half the width of the land around the center that no bay or indentation reaches, along the axes. */
+	/** Along the axes; no bay or indentation reaches it. */
 	public double sureLandHalfWidth() {
 		return Math.max(16.0, geometry.halfSize() - geometry.marginBlocks() - clearOfCoastBlocks);
 	}
 
-	/** Whether the coast changes neither continentalness nor erosion at this {@link #coastPosition}. */
 	public boolean isClearOfCoast(double coastPosition) {
 		return coastPosition >= SHORE_POSITION + riseShare;
 	}
 
 	/**
-	 * The continentalness that biomes are chosen with: ocean biomes from {@link #SEA_BIOME_BLOCKS} off the shoreline on.
-	 * The terrain's continentalness there still lies in vanilla's coast range, which would give land biomes over water.
+	 * Ocean biomes from {@link #SEA_BIOME_BLOCKS} off the shoreline on: the terrain's continentalness there still lies in vanilla's coast
+	 * range, which would give land biomes over water.
 	 */
 	public float biomeContinentalness(float continentalness, double coastPosition) {
 		if (continentalness <= SEA_BIOME_CONTINENTALNESS || coastPosition > SHORE_POSITION - SEA_BIOME_BLOCKS / COAST_BLOCKS) {

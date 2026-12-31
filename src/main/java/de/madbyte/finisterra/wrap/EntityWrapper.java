@@ -33,21 +33,20 @@ import net.minecraft.world.level.portal.TeleportTransition;
 //?} else
 /*import de.madbyte.finisterra.legacy.EntityShift;*/
 
-/** Moves entities that left the world to the opposite side. */
 final class EntityWrapper {
-	/** How far mobs and leashed entities land inside the opposite edge, so they do not wrap straight back. */
+	/** Inside the opposite edge, so mobs and leashed entities do not wrap straight back. */
 	private static final double LANDING_EDGE_DISTANCE = 1.0;
-	/** Most entities a wrap takes along on leashes, chains included. */
+	/** Chains of leashes included. */
 	private static final int MAX_LEASHED = 32;
-	/** How far an entity that is held at the seam stays inside the world. */
+	/** How far inside the world an entity is held at the seam. */
 	private static final double HOLD_BACK_DISTANCE = 0.05;
-	/** How far up or down the landing spot on the opposite side may move to find room, nearest first. */
+	/** Tried up and down to find room, nearest first. */
 	private static final int[] LANDING_HEIGHTS = {0, 1, -1, 2, -2, 3, -3};
 	/** Entities that other mods move themselves, which a teleport would tear apart. */
 	private static final TagKey<EntityType<?>> NO_WRAP = TagKey.create(Registries.ENTITY_TYPE, Finisterra.id("no_wrap"));
 	//? if >=26.1 {
 	private static final int TRACKING_REFRESH_TICKS = 60;
-	/** Players who wrapped recently, until when the tracker checks every tick what they see. */
+	/** Until when the tracker checks every tick what players who wrapped recently see. */
 	private static final Map<ServerPlayer, Long> TRACKING_REFRESH = new WeakHashMap<>();
 	//?}
 
@@ -76,15 +75,12 @@ final class EntityWrapper {
 		}
 	}
 
-	/** Leashed entities never wrap on their own: their holder takes them along, otherwise the leash would snap. */
+	/** Their holder takes them along, otherwise the leash would snap. */
 	private static boolean isHeldOnLeash(Entity entity) {
 		return entity instanceof Leashable leashable && leashable.getLeashHolder() instanceof Entity holder && holder.level() == entity.level();
 	}
 
-	/**
-	 * Leashed entities move along with their holder. They usually trail behind it, so after the same shift they would lie outside
-	 * the opposite edge and wrap straight back; they are kept just inside instead.
-	 */
+	/** Leashed entities usually trail behind their holder: after the same shift they would wrap straight back, so they are kept just inside. */
 	private static void wrap(ServerLevel level, Entity entity, WorldBounds bounds) {
 		double edgeDistance = landsAwayFromEdge(entity) ? LANDING_EDGE_DISTANCE : 0.0;
 		Vec3 seamOffset = offsetInside(bounds, entity, bounds.wrap(entity.getX()), bounds.wrap(entity.getZ()), edgeDistance);
@@ -105,7 +101,7 @@ final class EntityWrapper {
 		}
 	}
 
-	/** The horizontal offset that moves the entity to the given spot, kept at least {@code margin} inside the world. */
+	/** To the given spot, kept at least {@code margin} inside the world. */
 	private static Vec3 offsetInside(WorldBounds bounds, Entity entity, double x, double z, double margin) {
 		return new Vec3(bounds.clampInside(x, margin) - entity.getX(), 0.0, bounds.clampInside(z, margin) - entity.getZ());
 	}
@@ -115,7 +111,7 @@ final class EntityWrapper {
 		return entity instanceof Mob && entity.getSelfAndPassengers().noneMatch(Player.class::isInstance);
 	}
 
-	/** Everything on leashes held by the entity or its passengers, and down chains of leashes, collected before anything moves. */
+	/** Down chains of leashes and from the passengers too, collected before anything moves. */
 	private static Set<Entity> leashedTo(Entity entity) {
 		Set<Entity> leashed = new LinkedHashSet<>();
 		List<Entity> holders = new ArrayList<>(entity.getSelfAndPassengers().toList());
@@ -129,10 +125,7 @@ final class EntityWrapper {
 		return leashed;
 	}
 
-	/**
-	 * The offset, raised or lowered by a few blocks, at which the entity and its passengers fit on the opposite side, whose ground
-	 * differs. Empty if they fit nowhere. Chunks not loaded or still generating count as free.
-	 */
+	/** Raised or lowered until the entity and its passengers fit; empty if they fit nowhere. Chunks not loaded or still generating count as free. */
 	private static Optional<Vec3> landingOffset(ServerLevel level, Entity entity, Vec3 offset) {
 		if (entity.noPhysics) {
 			return Optional.of(offset);
@@ -154,7 +147,7 @@ final class EntityWrapper {
 		});
 	}
 
-	/** Whether the chunks a collision check reads (one block around the box) are ready; the check would wait for those still generating. */
+	/** A collision check would wait for chunks still generating; it reads one block around the box. */
 	private static boolean chunksReady(ServerLevel level, AABB box) {
 		int minX = SectionPos.blockToSectionCoord(Mth.floor(box.minX) - 1);
 		int maxX = SectionPos.blockToSectionCoord(Mth.floor(box.maxX) + 1);
@@ -170,10 +163,7 @@ final class EntityWrapper {
 		return true;
 	}
 
-	/**
-	 * Keeps the entity just inside the edge, as if the seam were a wall there, and stops its motion towards it. On a lagging
-	 * server it may have moved further out, even down a hole; if the spot at the edge is blocked, it stays outside for now.
-	 */
+	/** As if the seam were a wall. If the spot at the edge is blocked, the entity stays outside for now. */
 	private static void holdBack(ServerLevel level, Entity entity, WorldBounds bounds) {
 		Vec3 offset = offsetInside(bounds, entity, entity.getX(), entity.getZ(), HOLD_BACK_DISTANCE);
 		if (!fits(level, entity, offset)) {

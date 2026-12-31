@@ -32,10 +32,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/**
- * Vanilla widgets in a tab of their own, as YACL's option list does not suit them. The author attribution must stay
- * visible here, worded as in the README and the mod metadata.
- */
+/** Vanilla widgets, as YACL's option list does not suit them. The author attribution must stay visible here, worded as in the README and the mod metadata. */
 record AboutTab(Component name) implements ConfigCategory, CustomTabProvider {
 	private static final Identifier LOGO = Finisterra.id("textures/gui/logo.png");
 	private static final int LOGO_WIDTH = 192;

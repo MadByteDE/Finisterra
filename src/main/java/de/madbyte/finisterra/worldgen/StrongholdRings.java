@@ -7,15 +7,11 @@ import java.util.SplittableRandom;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * Concentric ring structures (strongholds) get a single start at a random spot, on land or under the sea: vanilla's first
- * ring would put three of them under any island. The start keeps clear of the world edge, as a stronghold reaches about
- * 112 blocks from it and pieces beyond the edge would be missing.
+ * Strongholds get a single start at a random spot, on land or under the sea: vanilla's first ring would put three under any island.
+ * The start keeps clear of the world edge, as a stronghold reaches about 112 blocks.
  */
 public final class StrongholdRings {
-	/**
-	 * Largest distance of the start from the island center, so that the way from a coastal spawn stays within twice vanilla's
-	 * (about 2800 blocks) even on the largest islands.
-	 */
+	/** Keeps the way from a coastal spawn within twice vanilla's (about 2800 blocks) even on the largest islands. */
 	private static final double MAX_DISTANCE_FROM_CENTER_BLOCKS = 1500.0;
 
 	private StrongholdRings() {

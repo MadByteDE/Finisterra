@@ -40,9 +40,7 @@ final class SettingsDraft {
 	final SortedSet<String> unguaranteedStructures = new TreeSet<>();
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
 
-	/**
-	 * @param guaranteedStructures the structure sets the screen lists; those the settings leave out of the guarantee stay out
-	 */
+	/** Of the structure sets left out of the guarantee, those the screen does not list stay out. */
 	SettingsDraft(FiniteWorldSettings settings, Collection<String> biomes, Collection<String> guaranteedStructures) {
 		islandChunks = settings.islandChunks();
 		oceanMarginChunks = settings.oceanMarginChunks();

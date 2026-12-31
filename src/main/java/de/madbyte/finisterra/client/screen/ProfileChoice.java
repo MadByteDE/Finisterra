@@ -9,8 +9,9 @@ import java.util.function.BiFunction;
 /**
  * The profiles the screen offers.
  *
- * @param start   the starting values of new worlds, which profiles are applied to and saved against
- * @param applyTo a profile applied to other values: the starting ones, or these with changes by hand
+ * @param start   starting values of new worlds, which profiles are applied to and saved against
+ * @param entries the profiles in display order
+ * @param applyTo a profile applied to the starting values, or to these with changes by hand
  */
 public record ProfileChoice(FiniteWorldSettings start, List<Profiles.Entry> entries,
 		BiFunction<Profiles.Entry, FiniteWorldSettings, FiniteWorldSettings> applyTo) {

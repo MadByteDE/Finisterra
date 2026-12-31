@@ -7,10 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.util.Util;
 
-/** Snow drifting down over the island preview on the Christmas days. */
+/** Snow over the island preview on the Christmas days. */
 final class Snowfall {
 	private static final int FLAKES = 48;
-	/** How long the slowest flake takes from the top of the picture to the bottom. */
+	/** Of the slowest flake, from top to bottom. */
 	private static final double FALL_MILLIS = 12_000;
 	private static final int COLOR = 0xD0FFFFFF;
 	private static final int FIRST_DAY = 24;
@@ -19,7 +19,7 @@ final class Snowfall {
 	private Snowfall() {
 	}
 
-	/** On the Christmas days, unless the player turned off lightning flashes or distortion effects, which motion-sensitive players do. */
+	/** Not with lightning flashes or distortion effects turned off, as motion-sensitive players do. */
 	static boolean wanted() {
 		LocalDate today = LocalDate.now();
 		Options options = Minecraft.getInstance().options;
@@ -27,7 +27,7 @@ final class Snowfall {
 				&& !options.hideLightningFlash().get() && options.screenEffectScale().get() > 0;
 	}
 
-	/** Draws the flakes on a square of {@code size} at {@code x}, {@code y}; each flake falls and sways on its own track. */
+	/** Each flake falls and sways on its own track. */
 	static void draw(IslandPreview.Painter painter, int x, int y, int size) {
 		double seconds = Util.getMillis() / 1000.0;
 		int flake = Math.max(2, size / 100);
@@ -52,7 +52,7 @@ final class Snowfall {
 		return z ^ (z >>> 31);
 	}
 
-	/** A number in [0, 1) from 16 bits of the hash. */
+	/** In [0, 1), from 16 bits of the hash. */
 	private static double unit(long hash, int shift) {
 		return ((hash >>> shift) & 0xFFFF) / 65_536.0;
 	}

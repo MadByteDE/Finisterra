@@ -60,9 +60,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 *///?}
 
-/** Small API differences between the Minecraft versions, so that the code using them needs no version blocks. */
+/** Small API differences between the Minecraft versions, so that other code needs no version blocks. */
 public final class VersionCompat {
-	/** The biome a source chooses at a quart position. */
+	/** At a quart position. */
 	@FunctionalInterface
 	public interface BiomeAt {
 		Holder<Biome> at(int quartX, int quartY, int quartZ);
@@ -97,7 +97,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The world option "Generate Structures"; vanilla checks it only when a chunk gets its structure starts. */
+	/** Vanilla checks the option only when a chunk gets its structure starts. */
 	public static boolean generatesStructures(MinecraftServer server) {
 		//? if >=26.1 {
 		return server.getWorldGenSettings().options().generateStructures();
@@ -114,7 +114,6 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** Puts the command into the chat field, to be sent or edited. */
 	public static ClickEvent suggestCommand(String command) {
 		//? if >=26.1 {
 		return new ClickEvent.SuggestCommand(command);
@@ -123,7 +122,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** A climate sampler of the world that caches its density functions, for many lookups outside of chunk generation. */
+	/** Caches its density functions, for many lookups outside of chunk generation. */
 	public static Climate.Sampler cachingClimateSampler(RandomState state) {
 		//? if >=26.1 {
 		return state.createClimateSampler(SamplerContext.builder().enableCaches().build());
@@ -132,7 +131,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** A random state for noise settings outside of any world, as the island preview needs one. */
+	/** Outside of any world, for the island preview. */
 	public static RandomState randomState(NoiseGeneratorSettings settings, HolderLookup.Provider registries, long seed) {
 		//? if >26.3 {
 		return RandomState.createForTesting(registries.lookupOrThrow(Registries.NOISE), seed, settings);
@@ -143,7 +142,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The biome registry behind a lookup, for mod APIs that ask for it; a view of the lookup where it is no registry. */
+	/** For mod APIs that ask for a registry; a view of the lookup where it is none. */
 	public static Registry<Biome> biomeRegistry(HolderGetter<Biome> biomes) {
 		//? if >=26.1 {
 		return biomes instanceof Registry<Biome> registry ? registry : new LookupBiomeRegistry(biomes);
@@ -152,7 +151,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The climate sampler a structure checks its biome with. */
+	/** The one the structure checks its biome with. */
 	public static Climate.Sampler climateSampler(Structure.GenerationContext context) {
 		//? if >=26.1 {
 		return context.climateSampler();
@@ -178,8 +177,15 @@ public final class VersionCompat {
 	}
 
 	/**
-	 * Sends still particles to one player, spread around the position by the given deviations. Without {@code farAway},
-	 * the server and the client only show them within 32 blocks.
+	 * Sends still particles to one player.
+	 *
+	 * @param level    the player's level
+	 * @param player   who sees them
+	 * @param particle the kind of particle
+	 * @param farAway  shows them beyond 32 blocks too
+	 * @param position the middle of the cloud
+	 * @param count    number of particles
+	 * @param spread   deviations from the middle
 	 */
 	public static void sendParticles(ServerLevel level, ServerPlayer player, ParticleOptions particle, boolean farAway, Vec3 position, int count,
 			Vec3 spread) {
@@ -206,7 +212,6 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** Two coordinates packed into one long, as for chunk positions. */
 	public static long pack(int x, int z) {
 		//? if >=26.1 {
 		return ChunkPos.pack(x, z);
@@ -223,7 +228,7 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The first free height of a column before the chunk is generated, as the heightmap {@code type} would have it. */
+	/** Before the chunk is generated, as the heightmap {@code type} would have it. */
 	public static int firstFreeHeight(ChunkGenerator generator, int x, int z, Heightmap.Types type, LevelHeightAccessor height,
 			RandomState state) {
 		//? if >26.3 {
@@ -264,7 +269,7 @@ public final class VersionCompat {
 	}
 	*///?}
 
-	/** The height above the terrain or the sea, as {@link #firstFreeHeight} with {@code WORLD_SURFACE_WG}. */
+	/** Above the terrain or the sea, as {@link #firstFreeHeight} with {@code WORLD_SURFACE_WG}. */
 	public static int surfaceHeight(ChunkGenerator generator, int x, int z, LevelHeightAccessor height, RandomState state) {
 		//? if >=26.1 {
 		return firstFreeHeight(generator, x, z, Heightmap.Types.WORLD_SURFACE_WG, height, state);
@@ -281,7 +286,6 @@ public final class VersionCompat {
 		*///?}
 	}
 
-	/** The leashable entities a holder keeps on a leash. */
 	public static List<Leashable> leashedTo(Entity holder) {
 		//? if >=26.1 {
 		return Leashable.leashableLeashedTo(holder);

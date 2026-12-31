@@ -9,15 +9,15 @@ import java.util.Random;
 import java.util.stream.IntStream;
 
 /**
- * Where each island cell lies between cold (0) and warm (1), as its rank in a field over the island. Targets cost more
- * the farther their temperature level lies from that position, so cells of similar temperature form larger regions.
+ * Where each island cell lies between cold (0) and warm (1). Targets cost more the farther their temperature lies from it, so similar
+ * cells form larger regions.
  */
 final class ClimateField {
 	/** Cost of a target at the opposite end of the field, in units of terrain shift. */
 	private static final double RANDOM_COST = 0.3;
-	/** The same for a gradient, which should show although guaranteed biomes prefer their largest surface. */
+	/** Higher, as a gradient should show although guaranteed biomes prefer their largest surface. */
 	private static final double GRADIENT_COST = 2.0;
-	/** Share of the smooth random field in a gradient, so the bands between levels are not straight. */
+	/** Share of the random field in a gradient, so the bands are not straight. */
 	private static final double GRADIENT_NOISE = 0.35;
 	/** Cells per knot of the smooth random field. */
 	private static final int CELLS_PER_KNOT = 4;
@@ -30,10 +30,7 @@ final class ClimateField {
 		this.cost = cost;
 	}
 
-	/**
-	 * @param islandCells grid cells of the island, in the order the positions are read
-	 * @param heights     mean surface height of each island cell, for the layouts by height
-	 */
+	/** {@code heights}: mean surface height of each island cell, for the layouts by height. */
 	static ClimateField of(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, Random random) {
 		double[] noise = smoothNoise(grid.cellsPerAxis(), random);
 		double[] field = layout == ClimateLayout.RANDOM ? noise : gradientWithNoise(grid, islandCells, layout, heights, noise);
@@ -47,12 +44,11 @@ final class ClimateField {
 		return new ClimateField(positions, layout == ClimateLayout.RANDOM ? RANDOM_COST : GRADIENT_COST);
 	}
 
-	/** The extra cost of a temperature level in the island cell with this index. */
 	double cost(int islandCell, int level) {
 		return cost * Math.abs(TemperatureLevels.position(level) - positions[islandCell]);
 	}
 
-	/** The gradient over the island cells from 0 where it is coldest to 1, mixed with the noise. */
+	/** 0 where the island is coldest, 1 where it is warmest. */
 	private static double[] gradientWithNoise(CellGrid grid, List<Integer> islandCells, ClimateLayout layout, double[] heights, double[] noise) {
 		double[] depths = layout == ClimateLayout.COLD_CENTER || layout == ClimateLayout.WARM_CENTER ? depths(grid, islandCells) : null;
 		double[] gradient = new double[grid.cellCount()];
@@ -80,7 +76,7 @@ final class ClimateField {
 		return field;
 	}
 
-	/** Distance in cells from each island cell to the nearest cell off the island, so the center layouts follow the coast all around. */
+	/** In cells to the nearest one off the island, so the center layouts follow the coast all around. */
 	private static double[] depths(CellGrid grid, List<Integer> islandCells) {
 		int cellsPerAxis = grid.cellsPerAxis();
 		boolean[] onIsland = new boolean[grid.cellCount()];
@@ -99,7 +95,7 @@ final class ClimateField {
 		return depths;
 	}
 
-	/** Smoothed, wrapping value noise over the cell grid. */
+	/** Smoothed and wrapping. */
 	private static double[] smoothNoise(int cellsPerAxis, Random random) {
 		int knots = Math.max(2, Math.ceilDiv(cellsPerAxis, CELLS_PER_KNOT));
 		double[] knotValues = random.doubles((long) knots * knots).toArray();

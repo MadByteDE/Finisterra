@@ -16,12 +16,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Biome;
 
-/**
- * The biomes a {@link StructureGuaranteePlanner} looks for in a chunk before it runs a structure's generation, per column
- * (packed block x and z) and shared by all sets; the surface costs a whole noise column.
- */
+/** The biomes in a chunk before a structure's generation is run, per column and shared by all sets, as the surface costs a whole noise column. */
 final class ColumnBiomes {
-	/** Heights at which samples look for a fitting biome besides the surface: sea level, caves, trial chambers and ancient cities. */
+	/** Besides the surface: sea level, caves, trial chambers and ancient cities. */
 	private static final int[] SAMPLE_HEIGHTS = {63, 0, -32, -52};
 
 	private final VersionCompat.BiomeAt biomes;
@@ -29,28 +26,22 @@ final class ColumnBiomes {
 	private final Supplier<List<Spot>> samples;
 	private final Map<Long, List<Holder<Biome>>> belowSurface = new HashMap<>();
 	private final Map<Long, Holder<Biome>> atSurface = new HashMap<>();
-	/** Surface heights of the sample grid, computed in parallel when the first surface is asked for. */
+	/** Computed in parallel when the first surface is asked for. */
 	private Map<Long, Integer> sampleSurfaces;
 
-	/**
-	 * @param surfaceHeight the surface height at block x and z, called from several threads
-	 * @param samples       the spots of the sample grid, whose surfaces are computed together
-	 */
+	/** {@code surfaceHeight} is called from several threads. */
 	ColumnBiomes(VersionCompat.BiomeAt biomes, IntBinaryOperator surfaceHeight, Supplier<List<Spot>> samples) {
 		this.biomes = biomes;
 		this.surfaceHeight = surfaceHeight;
 		this.samples = samples;
 	}
 
-	/**
-	 * Whether one of the biomes occurs where structures of the chunk check it (chunk center, or near the corner for jigsaw
-	 * structures): a quick filter that can miss starts near biome borders.
-	 */
+	/** Tests the chunk center and, for jigsaw structures, near the corner; can miss starts near biome borders. */
 	boolean has(Spot spot, Set<Holder<Biome>> wanted) {
 		return has(spot.centerX(), spot.centerZ(), wanted) || has(spot.cornerX(), spot.cornerZ(), wanted);
 	}
 
-	/** Structures may start below the surface, so a few heights are sampled besides the surface. */
+	/** Structures may start below the surface. */
 	private boolean has(int blockX, int blockZ, Set<Holder<Biome>> wanted) {
 		long column = VersionCompat.pack(blockX, blockZ);
 		if (belowSurface.computeIfAbsent(column, key -> biomesBelowSurface(blockX, blockZ)).stream().anyMatch(wanted::contains)) {
@@ -74,7 +65,7 @@ final class ColumnBiomes {
 		return biomeAt(blockX, surface, blockZ);
 	}
 
-	/** Both columns of every sample that {@link #has(Spot, Set)} reads; a set without a fitting biome reads them all. */
+	/** Both columns of every sample; a set without a fitting biome reads them all. */
 	private Map<Long, Integer> sampleSurfaces() {
 		if (sampleSurfaces == null) {
 			List<int[]> columns = samples.get().stream()

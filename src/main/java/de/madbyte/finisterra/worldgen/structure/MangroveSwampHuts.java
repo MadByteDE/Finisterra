@@ -17,8 +17,8 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.structures.SwampHutStructure;
 
 /**
- * Lets swamp huts generate in mangrove swamps too, which vanilla leaves without them; small islands often have mangroves but
- * no swamp. Changes the structures of the world being loaded only, as each world load decodes its own.
+ * Lets swamp huts generate in mangrove swamps too: small islands often have mangroves but no swamp. Changes only the world being
+ * loaded, as each load decodes its own structures.
  */
 public final class MangroveSwampHuts {
 	private MangroveSwampHuts() {

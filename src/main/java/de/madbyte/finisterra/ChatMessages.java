@@ -5,7 +5,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Chat messages of the mod start with {@code [Finisterra] }, the name in the colors of the logo. */
+/** Chat messages start with {@code [Finisterra] }, the name in the colors of the logo. */
 public final class ChatMessages {
 	public static final int LOGO_LIGHT = 0xF6E024;
 	public static final int LOGO_DARK = 0xBC9B1D;
@@ -18,18 +18,18 @@ public final class ChatMessages {
 	private ChatMessages() {
 	}
 
-	/** The prefix keeps its own colors, even inside a message styled as a whole (red command failures). */
+	/** The prefix keeps its own colors, even inside a red command failure. */
 	public static MutableComponent prefixed(Component message) {
 		return Component.empty().append(PREFIX).append(message);
 	}
 
-	/** A notice of its own, e.g. on joining; the blank line sets it apart from the notices of other mods that often follow. */
+	/** The blank line sets the notice apart from those of other mods that often follow on joining. */
 	public static void sendNotice(ServerPlayer player, Component message) {
 		player.sendSystemMessage(prefixed(message));
 		player.sendSystemMessage(Component.empty());
 	}
 
-	/** Operators, and the owner of a singleplayer world even without cheats: vanilla counts them only with cheats. */
+	/** Also the owner of a singleplayer world without cheats, whom vanilla does not count. */
 	public static boolean decidesOnTheWorld(ServerPlayer player, MinecraftServer server) {
 		return VersionCompat.isGamemaster(player) || VersionCompat.isSingleplayerOwner(server, player);
 	}

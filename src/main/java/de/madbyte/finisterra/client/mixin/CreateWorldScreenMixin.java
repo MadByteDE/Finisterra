@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * "Re-Create" keeps the finite preset with its settings; vanilla finds the preset by the generator and would take "Default".
- * Biome mods installed since then join the new world, as vanilla adds their data packs.
+ * "Re-Create" keeps the finite preset with its settings, where vanilla would take "Default". Biome mods installed since then join the
+ * new world, like the data packs vanilla adds.
  */
 @Mixin(CreateWorldScreen.class)
 abstract class CreateWorldScreenMixin {

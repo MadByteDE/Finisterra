@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Shrinks surface icebergs of frozen oceans smoothly towards the ocean margin instead of cutting them off at the seam. */
+/** Shrinks icebergs towards the ocean margin instead of cutting them off at the seam. */
 //? if >26.3 {
 @Mixin(SurfaceExtensions.class)
 //?} else if >=26.1 {

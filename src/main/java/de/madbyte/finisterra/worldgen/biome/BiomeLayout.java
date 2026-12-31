@@ -24,38 +24,45 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The biome layout of a world: jittered, wrapping cells, and a target biome for every cell on the island. Temperature and
- * humidity follow the nearest island cell (the sea follows {@link OceanClimate}); the terrain-shaping parameters are
- * normalized and shifted around each cell's feature point, so the target forms there. Near the seam the climate is
- * neutral. Details: docs/agents/biome-layout.md.
+ * The biome layout of a world: jittered, wrapping cells with a target biome each. Temperature and humidity follow the nearest island
+ * cell or {@link OceanClimate}; the terrain is shifted around each cell's feature point, so the target forms there. Details:
+ * docs/agents/biome-layout.md.
  */
 public final class BiomeLayout {
 	/**
 	 * What the settings decide about the layout.
 	 *
-	 * @param bottomCaveSpot  whether bottom cave biomes always get a spot, so that ancient cities have room (see {@link CaveSpots})
-	 * @param worldgenVersion the world's {@code worldgen_version}; older worlds keep the layout they were created with
+	 * @param cellSizeBlocks   wanted cell size; smaller if the required biomes would not fit
+	 * @param climateLayout    where the island is cold and warm
+	 * @param seaClimate       how warm the sea is
+	 * @param mountains        share of mountains
+	 * @param inlandWater      share of lakes and rivers
+	 * @param biomeVariety     how many biomes the island shows
+	 * @param bottomCaveSpot   whether bottom cave biomes always get a spot, so that ancient cities have room
+	 * @param worldgenVersion  older worlds keep the layout they were created with
 	 */
 	public record Config(int cellSizeBlocks, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains, InlandWater inlandWater,
 			BiomeVariety biomeVariety, boolean bottomCaveSpot, int worldgenVersion) {
 	}
 
-	/** A target cell with its feature point in world coordinates and the summed terrain shift there. */
+	/** A target cell with its feature point in world coordinates; {@code terrainShift} is summed over the parameters. */
 	public record Placement(String biome, int region, double x, double z, double terrainShift) {
 	}
 
 	/**
-	 * Everything about a column's position relative to the cells, computed once per column.
+	 * A column's position relative to the cells, computed once per column.
 	 *
 	 * @param terrainCell          cell whose terrain shift applies
-	 * @param climateCell          island cell whose temperature and humidity apply, at a displaced position (curved borders); -1
-	 *                             without island cells
-	 * @param oceanShare           how much temperature and humidity follow the smoothed ocean field instead of the cells
+	 * @param climateCell          island cell whose temperature and humidity apply; -1 without island cells
+	 * @param terrainStrength      how strongly the terrain shift applies
+	 * @param oceanShare           how much the climate follows the ocean field instead of the cells
 	 * @param oceanU               position in the ocean field, displaced so that its contours meander
-	 * @param continentalnessRaise how much a large depression inland is raised, see {@link InlandDepressions}
-	 * @param valleyStretch        how much the weirdness is stretched away from 0, see {@link ValleyNarrowing}
-	 * @param coastPosition        {@link IslandShape#coastPosition(int, int)} of the block column
-	 * @param windswept            how far inside a cell with a windswept target, 0 outside, see {@link WindsweptBiomes}
+	 * @param oceanV               likewise
+	 * @param seamFactor           1 at the seam, 0 well inside the margin
+	 * @param continentalnessRaise see {@link InlandDepressions}
+	 * @param valleyStretch        see {@link ValleyNarrowing}
+	 * @param coastPosition        see {@link IslandShape#coastPosition(int, int)}
+	 * @param windswept            how far inside a cell with a windswept target, 0 outside
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,
 			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition, double windswept) {
@@ -73,17 +80,17 @@ public final class BiomeLayout {
 	private static final double WINDSWEPT_BORDER_SHARE = 0.25;
 	/** Terrain strength from which biomes are chosen with the full shift, see {@link #biomeShiftCorrection}. */
 	private static final double BIOME_SHIFT_STEP = 0.5;
-	/** The core radius varies around each feature point by up to this share, so core areas are not round. */
+	/** The core radius varies by up to this share, so core areas are not round. */
 	private static final double CORE_IRREGULARITY = 0.45;
 	private static final int[] CORE_HARMONICS = {2, 3, 4};
-	/** Cell borders are displaced by up to this share of the cell size; the finer layer bends them along their length. */
+	/** Of the cell size; the finer layer bends the borders along their length. */
 	private static final double BORDER_WARP_SHARE = 1.0;
 	private static final double BORDER_WARP_WAVELENGTH_CELLS = 1.5;
 	private static final double FINE_BORDER_WARP_SHARE = 0.35;
 	private static final double FINE_BORDER_WARP_WAVELENGTH_CELLS = 0.5;
 	/** Feature points are not displaced, so cell cores keep their target climate; the displacement fades in over this share. */
 	private static final double WARP_FADE_SHARE = 0.4;
-	/** Displacement of the ocean field, so that its contours meander instead of following the cell grid. */
+	/** Lets the contours of the ocean field meander instead of following the cell grid. */
 	private static final double OCEAN_WARP_SHARE = 1.2;
 	private static final double OCEAN_WARP_WAVELENGTH_CELLS = 2.0;
 	/** Shares of the ocean margin: where the fade to the neutral seam climate starts, how much that varies, how wide it is. */
@@ -98,7 +105,7 @@ public final class BiomeLayout {
 	/** Size in blocks of the patches of the sea with the oceans of one biome region. */
 	private static final double OCEAN_REGION_WAVELENGTH = 400.0;
 	private static final long OCEAN_REGION_SALT = 0x9FB21C651E98DF25L;
-	/** With a sea climate of its own: patches of about this size in blocks, on small worlds a third of the world. */
+	/** With a sea climate of its own: size of the patches in blocks, on small worlds a third of the world. */
 	private static final double SEA_PATCH_WAVELENGTH = 450.0;
 	private static final double SEA_PATCH_WORLD_SHARE = 1.0 / 3.0;
 	/** Brings the noise, which clusters around its mean, up to both ends of the sea's temperature range. */
@@ -131,23 +138,18 @@ public final class BiomeLayout {
 	private final Statistics statistics;
 	/** Set once in {@link #create}: placing the spots reads the finished layout. */
 	private CaveSpots caveSpots = CaveSpots.NONE;
-	/**
-	 * The last lookups per thread, so the climate parameters of a column and its biome share one cell search; holds no
-	 * reference back to the layout.
-	 */
+	/** The last lookups per thread, so the parameters of a column and its biome share one cell search; holds no reference back to the layout. */
 	private final ThreadLocal<LookupCache> lookups = ThreadLocal.withInitial(LookupCache::new);
 
 	/**
 	 * How well the placement went, for logs and commands.
 	 *
-	 * @param guaranteed           biomes that got a cell for sure: all required ones plus the standard ones that fit
-	 * @param unplaced             required biomes without a cell because the island is too small
-	 * @param temperatureConflicts cells next to a neighbour more than {@link TemperatureLevels#MAX_STEP} levels away, because
-	 *                             no fitting target was left
-	 * @param unfittingGuarantees  guaranteed biomes without a cell, because no free cell fit their terrain closely enough
-	 * @param surfaceShares        estimated share of the island's surface per biome, biomes without cells of their own included
-	 * @param leftOut              standard biomes the island leaves out for room; the world hands their climate to other biomes
-	 *                             like disabled ones
+	 * @param guaranteed           number of biomes that got a cell for sure
+	 * @param unplaced             required biomes without a cell, as the island is too small
+	 * @param temperatureConflicts cells more than {@link TemperatureLevels#MAX_STEP} levels from a neighbour
+	 * @param unfittingGuarantees  guaranteed biomes without a cell, as no free one fit their terrain
+	 * @param surfaceShares        estimated share of the surface per biome, those without cells included
+	 * @param leftOut              standard biomes left out for room; others take their climate
 	 */
 	public record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
 			Map<String, Double> surfaceShares, Set<String> leftOut) {
@@ -156,18 +158,15 @@ public final class BiomeLayout {
 					assignment.unfittingGuarantees().stream().map(BiomeTarget::biome).toList(), assignment.surfaceShares(), biomes.leftOut());
 		}
 
-		/** The required ones among the {@link #unfittingGuarantees}, which players are told about. */
+		/** Players are told about these. */
 		public List<String> unfittingRequired(FiniteWorldSettings settings) {
 			return unfittingGuarantees.stream().filter(biome -> settings.ruleFor(biome).tier() == BiomeTier.REQUIRED).toList();
 		}
 	}
 
 	/**
-	 * The biomes the island gets: all required ones and the standard ones drawn for its room. Standard biomes left out of the
-	 * draw get no cell; random ones still have their chance.
-	 *
-	 * @param standardScale how much the standard biomes on the island are weighted up, so that they cover the share all of
-	 *                      them would have and the draw does not shift it to required ones
+	 * All required biomes and the standard ones drawn for the room; random ones still have their chance. {@code standardScale} weights the
+	 * standard biomes up to the share all of them would have.
 	 */
 	private record IslandBiomes(List<BiomeTarget> guaranteed, List<BiomeTarget> onIsland, Set<String> leftOut, double standardScale) {
 		static IslandBiomes choose(List<BiomeTarget> targets, int islandCells, BiomeVariety variety, BiomePlacer placer, long seed) {
@@ -193,10 +192,8 @@ public final class BiomeLayout {
 	}
 
 	/**
-	 * The corrections of the terrain-shaping parameters before the cell shifts, in the order they apply.
-	 *
-	 * @param windowed the vanilla terrain read at the window
-	 * @param shaped   the terrain after all corrections, which the placer fits the targets to
+	 * Corrections before the cell shifts, in the order they apply: {@code windowed} is vanilla at the window, {@code shaped} the result,
+	 * which the placer fits the targets to.
 	 */
 	private record TerrainShaping(TerrainWindow window, TerrainNormalization normalization, InlandDepressions depressions,
 			ValleyNarrowing valleys, TerrainSampler windowed, TerrainModel shaped) {
@@ -213,7 +210,6 @@ public final class BiomeLayout {
 		}
 	}
 
-	/** Per cell, the harmonics that make its core irregular. */
 	private record CoreShapes(double[][] amplitudes, double[][] phases) {
 		static CoreShapes random(int cellCount, long seed) {
 			Random random = new Random(seed ^ CORE_SHAPE_SALT);
@@ -233,7 +229,7 @@ public final class BiomeLayout {
 			return new CoreShapes(amplitudes, phases);
 		}
 
-		/** Share of the average core radius of a cell in the direction of an offset from its feature point. */
+		/** Of the average core radius, in the direction of an offset from the feature point. */
 		double radiusScale(int cell, double offsetX, double offsetZ) {
 			double angle = Math.atan2(offsetZ, offsetX);
 			double scale = 1.0;
@@ -244,7 +240,7 @@ public final class BiomeLayout {
 		}
 	}
 
-	/** The noises that displace positions, all wrapping with the world. */
+	/** All wrap with the world. */
 	private record Warps(TileableNoise oceanX, TileableNoise oceanZ, TileableNoise borderX, TileableNoise borderZ, TileableNoise fineBorderX,
 			TileableNoise fineBorderZ) {
 		static Warps random(long seed, double cellSize, double worldSize) {
@@ -261,7 +257,7 @@ public final class BiomeLayout {
 		}
 	}
 
-	/** A position wrapped into the world, also in grid coordinates (0 at the world's corner). */
+	/** Wrapped into the world, also in grid coordinates (0 at the world's corner). */
 	private record Position(double x, double z, double u, double v, boolean inside) {
 	}
 
@@ -289,10 +285,15 @@ public final class BiomeLayout {
 	}
 
 	/**
-	 * @param targets ordered by tier and priority, surface biomes only
-	 * @param caves   cave biomes, which get spots where vanilla forms too little of them (see {@link CaveSpots})
-	 * @param vanilla the vanilla terrain of the world (continentalness with the land bias), so targets go where they fit
-	 * @param lookup  the world's biome lookup, so the weights apply to the surface the biomes really cover
+	 * Creates the layout; targets go where the vanilla terrain fits them.
+	 *
+	 * @param shape   the island
+	 * @param config  the world's settings for the layout
+	 * @param targets surface biomes, ordered by tier and priority
+	 * @param caves   cave biomes, which get spots where vanilla forms too little of them
+	 * @param vanilla the vanilla terrain, continentalness with the land bias
+	 * @param lookup  the world's biome lookup, so the weights apply to the surface biomes really cover
+	 * @param seed    the world seed
 	 */
 	public static BiomeLayout create(IslandShape shape, Config config, List<BiomeTarget> targets, List<CaveTarget> caves, TerrainModel vanilla,
 			BiomeLookup lookup, long seed) {
@@ -320,7 +321,7 @@ public final class BiomeLayout {
 		return layout;
 	}
 
-	/** Halves the cell size until every required biome fits onto the island, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
+	/** Halves the cells until every required biome fits, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
 	private static int cellsPerAxis(IslandShape shape, int worldSize, int cellSizeBlocks, long requiredCount) {
 		int cellSize = Math.max(MIN_CELL_SIZE_BLOCKS, cellSizeBlocks);
 		while (true) {
@@ -333,7 +334,7 @@ public final class BiomeLayout {
 		}
 	}
 
-	/** Cells wholly beyond the coast band, whose feature points come from an area clear of the coast. */
+	/** Wholly beyond the coast band, their feature points clear of the coast. */
 	private static List<Integer> islandCells(CellGrid grid, IslandShape shape) {
 		double cellSize = grid.cellSize();
 		double featureMargin = cellSize * (1.0 - CellGrid.FEATURE_SPREAD) / 2.0;
@@ -363,12 +364,11 @@ public final class BiomeLayout {
 		boolean holds(double x, double z);
 	}
 
-	/** Distance over which the terrain shift of a cell fades out around its feature point. */
 	static double coreFadeBlocks(double cellSize) {
 		return CORE_FADE_SHARE * cellSize;
 	}
 
-	/** How strongly the terrain shift of a cell applies at a distance from its feature point, ignoring other cells. */
+	/** Ignores other cells. */
 	static double coreStrength(double distance, double cellSize) {
 		return 1.0 - smoothstep((distance - CORE_SHARE * cellSize) / (CORE_FADE_SHARE * cellSize));
 	}
@@ -416,7 +416,7 @@ public final class BiomeLayout {
 		return new Position(wrappedX, wrappedZ, wrappedX + halfSize, wrappedZ + halfSize, wrappedX == x && wrappedZ == z);
 	}
 
-	/** How strongly the terrain shift of the nearest cell applies: fading out from its irregular core and towards the next cell. */
+	/** Fades out from the cell's irregular core and towards the next cell. */
 	private double terrainStrength(CellGrid.Nearest nearest) {
 		if (targets[nearest.first()] == null) {
 			return 0.0;
@@ -426,10 +426,7 @@ public final class BiomeLayout {
 		return coreStrength(coreDistance, grid.cellSize()) * smoothstep(borderDistance / (CORE_BORDER_SHARE * grid.cellSize()));
 	}
 
-	/**
-	 * The island cell whose temperature and humidity apply, found from a displaced position so that borders curve. The
-	 * displacement fades out towards island feature points, so cores keep their climate.
-	 */
+	/** Found from a displaced position so that borders curve; the displacement fades out towards feature points, so cores keep their climate. */
 	private int climateCell(Position at, CellGrid.Nearest nearest) {
 		double fade = smoothstep(nearest.islandDistance() / (WARP_FADE_SHARE * grid.cellSize()));
 		double warp = BORDER_WARP_SHARE * grid.cellSize() * fade;
@@ -443,10 +440,7 @@ public final class BiomeLayout {
 		return 2.0 * noise.sample(u, v) - 1.0;
 	}
 
-	/**
-	 * The nearest island cell; only island cells take part, so their areas reach out to the coast. Borders are hard:
-	 * blended temperature and humidity would form thin seams of a third biome.
-	 */
+	/** Only island cells take part, so their areas reach out to the coast. Borders are hard: blended climate would form thin seams of a third biome. */
 	private int nearestIslandCell(double u, double v) {
 		int nearest = -1;
 		double nearestDistance = Double.MAX_VALUE;
@@ -463,10 +457,7 @@ public final class BiomeLayout {
 		return nearest;
 	}
 
-	/**
-	 * 1 at the seam, 0 well inside the margin. Where the fade starts varies with noise, so its contours do not run
-	 * parallel to the edge.
-	 */
+	/** 1 at the seam, 0 well inside the margin. The start varies with noise, so its contours do not run parallel to the edge. */
 	private double seamFactor(Position at) {
 		double distanceToEdge = Math.min(halfSize - Math.abs(at.x()), halfSize - Math.abs(at.z()));
 		if (distanceToEdge > (MAX_SEAM_FADE_START_SHARE + SEAM_FADE_WIDTH_SHARE) * marginBlocks + 1.0) {
@@ -478,7 +469,7 @@ public final class BiomeLayout {
 		return 1.0 - smoothstep((distanceToEdge - start * marginBlocks) / (SEAM_FADE_WIDTH_SHARE * marginBlocks));
 	}
 
-	/** A climate parameter after the layout, from its vanilla value read at the {@link #window}. */
+	/** The value after the layout, from the vanilla one read at the {@link #window}. */
 	public float climate(ClimateParameter parameter, float vanillaValue, CellLookup cell) {
 		if (parameter.shapesTerrain()) {
 			float value = normalization.apply(parameter, vanillaValue);
@@ -501,7 +492,7 @@ public final class BiomeLayout {
 		return (float) lerp(cell.seamFactor(), value, SEAM_CLIMATE);
 	}
 
-	/** Within the range of the sea climate: large patches, leaning towards the temperature of the coast. */
+	/** Large patches, leaning towards the temperature of the coast. */
 	private double seaTemperature(CellLookup cell) {
 		double noise = SEA_PATCH_CONTRAST * signed(seaPatches, cell.oceanU(), cell.oceanV());
 		double patch = lerp(Math.clamp(0.5 + 0.5 * noise, 0.0, 1.0), seaClimate.coldest(), seaClimate.warmest());
@@ -510,8 +501,8 @@ public final class BiomeLayout {
 	}
 
 	/**
-	 * Correction of a terrain-shaping parameter for choosing biomes only: the full shift where the terrain is shifted at
-	 * least halfway, none elsewhere, so no rings of other biomes form around a core.
+	 * For choosing biomes only: the full shift where the terrain is shifted at least halfway, none elsewhere, so no rings of other biomes
+	 * form around a core.
 	 */
 	public float biomeShiftCorrection(ClimateParameter parameter, CellLookup cell) {
 		double strength = cell.terrainStrength();
@@ -522,7 +513,6 @@ public final class BiomeLayout {
 		return (float) ((stepped - strength) * targets[cell.terrainCell()].terrainShift()[parameter.ordinal()]);
 	}
 
-	/** Whether the island cell whose climate applies has a windswept target. */
 	public boolean isWindsweptCell(CellLookup cell) {
 		return hasIslandCell(cell) && isWindswept(cell.climateCell());
 	}
@@ -531,17 +521,17 @@ public final class BiomeLayout {
 		return targets[cell] != null && targets[cell].target().windswept();
 	}
 
-	/** Whether an island cell decides on the biomes; not on the open sea and at the seam. */
+	/** Not on the open sea and at the seam. */
 	private static boolean hasIslandCell(CellLookup cell) {
 		return cell.oceanShare() < 1.0 && cell.seamFactor() <= 0.0 && cell.climateCell() >= 0;
 	}
 
-	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */
+	/** The open sea and the seam stay vanilla. */
 	public int region(CellLookup cell) {
 		return hasIslandCell(cell) ? targets[cell.climateCell()].box().region() : TargetBox.VANILLA_REGION;
 	}
 
-	/** The one of several biome regions whose oceans lie at a position of the sea: equal shares, in large patches with curved borders. */
+	/** The one whose oceans lie at a position of the sea: equal shares, in large patches with curved borders. */
 	public int oceanRegion(List<Integer> regions, double x, double z) {
 		double warp = OCEAN_WARP_SHARE * grid.cellSize();
 		double u = x + halfSize;
@@ -561,7 +551,7 @@ public final class BiomeLayout {
 		return strongest;
 	}
 
-	/** The target biome of the island cell whose climate applies, empty on the open sea and at the seam. */
+	/** Empty on the open sea and at the seam. */
 	public Optional<String> target(CellLookup cell) {
 		return hasIslandCell(cell) ? Optional.of(targets[cell.climateCell()].target().biome()) : Optional.empty();
 	}
@@ -579,7 +569,6 @@ public final class BiomeLayout {
 		return window;
 	}
 
-	/** The terrain's surface height over the climate the terrain is shaped with. */
 	public SurfaceHeight surface() {
 		return surface;
 	}

@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Common entry point. The loader packages register the worldgen objects and forward the server events to the handlers here. */
+/** Common entry point; the loader packages register the worldgen objects and forward the server events here. */
 public final class Finisterra {
 	public static final String MOD_ID = "finisterra";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -55,7 +55,7 @@ public final class Finisterra {
 		});
 	}
 
-	/** Tells those who decide on the world about missing biome mods and required biomes without fitting terrain. */
+	/** Tells them about missing biome mods and required biomes without fitting terrain. */
 	public static void onPlayerJoin(ServerPlayer player, MinecraftServer server) {
 		if (!(server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource source)
 				|| !ChatMessages.decidesOnTheWorld(player, server)) {

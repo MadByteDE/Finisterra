@@ -11,9 +11,8 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
- * Spawn points on a beach, as if washed ashore: candidates around the shoreline in directions spread around the island,
- * of which {@link #pick} takes the first on land in a beach biome, preferably one without a steep slope nearby.
- * Sandbars just off the shore count as well.
+ * Spawn points on a beach, as if washed ashore: candidates around the shoreline in all directions, sandbars included. {@link #pick}
+ * prefers one without a steep slope nearby.
  */
 public final class CoastalSpawn {
 	private static final int RAYS = 256;
@@ -23,7 +22,7 @@ public final class CoastalSpawn {
 	/** Consecutive rays point far apart, all of them spread evenly around the island. */
 	private static final double GOLDEN_ANGLE = Math.PI * (3.0 - Math.sqrt(5.0));
 	private static final double STEP_BLOCKS = 4.0;
-	/** A beach with land this much higher 24 blocks from the middle of its chunk lies below a cliff or steep hillside. */
+	/** Land this much higher 24 blocks from the middle of the chunk means a cliff or steep hillside. */
 	private static final int MAX_RISE = 10;
 	private static final int SLOPE_DISTANCE = 24;
 	private static final int MAX_BEACHES = 64;
@@ -32,7 +31,6 @@ public final class CoastalSpawn {
 	public record Point(int x, int z) {
 	}
 
-	/** The surface height of a column, as the world generator would build it. */
 	@FunctionalInterface
 	public interface Surface {
 		int heightAt(int x, int z);
@@ -41,10 +39,7 @@ public final class CoastalSpawn {
 	private CoastalSpawn() {
 	}
 
-	/**
-	 * Ordered by preference: ray by ray from a direction derived from the world seed, each from the sea inwards. Every candidate is
-	 * the corner of its chunk with the smallest coordinates, where vanilla's search for a safe block usually ends up.
-	 */
+	/** Ordered by preference: ray by ray, each from the sea inwards. Vanilla's search for a safe block usually ends up at the corner of the chunk. */
 	public static List<Point> candidates(IslandShape shape, long seed) {
 		// SplittableRandom mixes the seed well; java.util.Random gives nearly the same first value for neighbouring seeds.
 		double startAngle = new SplittableRandom(seed).nextDouble() * 2.0 * Math.PI;
@@ -63,7 +58,6 @@ public final class CoastalSpawn {
 		return List.copyOf(candidates);
 	}
 
-	/** The first candidate on land in a beach biome, preferably without a steep slope nearby; empty if there is none. */
 	public static Optional<Point> pick(List<Point> candidates, Predicate<Point> isBeach, Surface surfaceHeight, int seaLevel) {
 		List<Point> beaches = candidates.stream()
 				.filter(point -> isBeach.test(point) && surfaceHeight.heightAt(point.x(), point.z()) > seaLevel)
@@ -81,7 +75,7 @@ public final class CoastalSpawn {
 				.allMatch(offset -> surfaceHeight.heightAt(x + offset, z) <= limit && surfaceHeight.heightAt(x, z + offset) <= limit);
 	}
 
-	/** Distance from the center to the first shoreline from the world edge inwards; headlands and bays move it far off the outline. */
+	/** To the first shoreline from the world edge inwards; headlands and bays move it far off the outline. */
 	private static double shoreDistance(IslandShape shape, double cos, double sin) {
 		double distance = shape.geometry().halfSize() / Math.max(Math.abs(cos), Math.abs(sin));
 		while (distance > 0.0 && shape.shoreSeaShare(distance * cos, distance * sin) > 0.0) {

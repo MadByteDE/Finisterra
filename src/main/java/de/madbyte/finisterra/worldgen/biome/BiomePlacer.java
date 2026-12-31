@@ -21,53 +21,47 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
 /**
- * Decides which island cell gets which target and where in the cell its feature point lies. Targets go where the vanilla
- * terrain nearly fits one of their climate boxes; weights set the estimated share of the island's surface; neighbouring
- * cells lie at most {@link TemperatureLevels#MAX_STEP} temperature levels apart. Details: docs/agents/biome-layout.md.
+ * Decides which island cell gets which target and where its feature point lies: where the vanilla terrain nearly fits, by weight, and
+ * with neighbouring cells of similar temperature. Details: docs/agents/biome-layout.md.
  */
 final class BiomePlacer {
-	/** The target of an island cell with its box (narrowed to one temperature level), feature point and terrain shift. */
+	/** The box is narrowed to one temperature level. */
 	record CellTarget(BiomeTarget target, TargetBox box, int level, double featureOffsetX, double featureOffsetZ, float[] terrainShift) {
 	}
 
 	/**
-	 * @param cells                the target of each island cell, in the order of the island cells
-	 * @param surfaceShares        estimated share of the island's surface per biome, largest first
+	 * @param cells                the target of each island cell
+	 * @param surfaceShares        estimated share of the surface per biome, largest first
 	 * @param temperatureConflicts cells that had to take a level too far from a neighbour's
-	 * @param unfittingGuarantees  guaranteed targets without a cell, because no free cell fit their terrain closely enough
+	 * @param unfittingGuarantees  guaranteed targets without a cell, as no free one fit their terrain
 	 */
 	record Assignment(CellTarget[] cells, Map<String, Double> surfaceShares, int temperatureConflicts, List<BiomeTarget> unfittingGuarantees) {
 	}
 
-	/** From this {@code worldgen_version} on, cells are filled outwards from the assigned ones and prefer their neighbours' targets. */
+	/** From this version on, cells are filled outwards from the assigned ones and prefer their neighbours' targets. */
 	static final int GROUPED_CELLS_SINCE_WORLDGEN_VERSION = 1;
-	/** Candidate feature points per cell; the best fitting one becomes the feature point. They also sample the cell's surface. */
+	/** Per cell; the best fitting one becomes the feature point. They also sample the cell's surface. */
 	private static final int CANDIDATES = 16;
 	/** Terrain cost below which a cell counts as a natural spot for a target. */
 	private static final double NATURAL_FIT = 0.1;
-	/** Terrain cost beyond which a required target gets no cell, and a cell is filled with another target that fits. */
+	/** Terrain cost beyond which a required target gets no cell, and a cell is filled with another target. */
 	static final double MAX_GUARANTEED_SHIFT = 0.15;
-	/** Cheapest targets per cell whose surface is estimated when filling it. */
+	/** Cheapest targets per cell whose surface is estimated. */
 	private static final int FILL_CANDIDATES = 10;
-	/** Targets costing more than this above the cheapest one are never used to fill, so weights cannot force unfitting terrain. */
+	/** Above the cheapest target, so weights cannot force unfitting terrain. */
 	private static final double MAX_EXTRA_FILL_COST = 0.3;
-	/** How much additional cost outweighs making up a missing share, where 1 is a whole cell of a biome that has none yet. */
+	/** How much extra cost outweighs making up a missing share, where 1 is a whole cell of a biome that has none yet. */
 	private static final double FILL_COST_PENALTY = 3.0;
 	/** Score for a target that all assigned neighbours have and that still misses part of its share, on the same scale. */
 	private static final double NEIGHBOUR_BONUS = 1.0;
-	/** A biome that covers this many times its share too much counts no further against a target adding more of it. */
+	/** Beyond this many times its share too much, a biome counts no further against a target. */
 	private static final double MAX_EXCESS = 3.0;
-	/**
-	 * Slope of the surface across the core's fade that a terrain shift may cause for free; each further block per block
-	 * costs as much as a summed shift of 1.
-	 */
+	/** Slope across the core's fade that a shift may cause for free; each further block per block costs as much as a shift of 1. */
 	private static final double FREE_SLOPE = 0.5;
 
 	/**
-	 * The best candidate of a target in a cell at one temperature level, with its box narrowed to that level.
-	 *
-	 * @param terrainCost the summed shift plus its slope cost, see {@link #slopeCost}
-	 * @param cost        the terrain cost plus the climate field's cost of the level
+	 * The best candidate at one temperature level; {@code terrainCost} is the shift plus its {@link #slopeCost}, {@code cost} adds that of
+	 * the climate field.
 	 */
 	private record Fit(Candidate candidate, TargetBox box, int level, double terrainCost, double cost) {
 	}
@@ -81,7 +75,7 @@ final class BiomePlacer {
 	 * @param offsetX from the cell's western edge
 	 * @param offsetZ from the cell's northern edge
 	 * @param climate normalized vanilla values by parameter ordinal
-	 * @param stretch valley narrowing, which applies after the shift as at runtime
+	 * @param stretch valley narrowing, which applies after the shift
 	 * @param height  surface height before any shift
 	 */
 	private record Candidate(double offsetX, double offsetZ, float[] climate, float stretch, float height) {
@@ -97,7 +91,7 @@ final class BiomePlacer {
 	private final SurfaceHeight surface;
 	private final double coreFadeBlocks;
 	private final ClimateField climateField;
-	/** Land outside the island cells, as climate samples per nearest island cell; it has no terrain shift. */
+	/** Land outside the island cells per nearest island cell; it has no terrain shift. */
 	private final List<List<float[]>> shoreSamples;
 	private final int totalSamples;
 	private final BiomeLookup surfaceBiomes;
@@ -112,11 +106,7 @@ final class BiomePlacer {
 	private final List<BiomeTarget> unfittingGuarantees = new ArrayList<>();
 	private int temperatureConflicts;
 
-	/**
-	 * @param terrain    the normalized climate at the terrain window, and the surface height that follows from it
-	 * @param valleys    the narrowing of the weirdness, which follows the shift
-	 * @param groupCells whether a biome's cells lie together, see {@link #GROUPED_CELLS_SINCE_WORLDGEN_VERSION}
-	 */
+	/** {@code terrain} is normalized and read at the window; {@code groupCells} see {@link #GROUPED_CELLS_SINCE_WORLDGEN_VERSION}. */
 	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, ValleyNarrowing valleys, IslandShape shape,
 			BiomeLookup surfaceBiomes, ClimateLayout climateLayout, boolean groupCells, Random random) {
 		this.groupCells = groupCells;
@@ -160,9 +150,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * Guaranteed targets first, rarest terrain first; the other cells go, in random order, to the target missing most.
-	 *
-	 * @param standardScale factor on the weights of standard targets, so those on the island cover the share all would have
+	 * Guaranteed targets first, rarest terrain first; the other cells go to the target missing most. {@code standardScale} is a factor on
+	 * the weights of standard targets.
 	 */
 	Assignment assign(List<BiomeTarget> guaranteed, List<BiomeTarget> available, double standardScale, Random random) {
 		CellTarget[] assigned = new CellTarget[cells.size()];
@@ -190,8 +179,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * The free cells ring by ring outwards from the assigned ones, so that biomes grow from their cells; cells out of reach follow in
-	 * random order, each starting a ring of its own. Without {@link #groupCells} all in random order.
+	 * Ring by ring outwards from the assigned cells, so that biomes grow; cells out of reach follow, each starting a ring of its own. In
+	 * random order without {@link #groupCells}.
 	 */
 	private List<Integer> fillOrder(CellTarget[] assigned, Random random) {
 		List<Integer> shuffled = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
@@ -227,10 +216,7 @@ final class BiomePlacer {
 		return order;
 	}
 
-	/**
-	 * Cells per target if the island were divided by weight. Random targets below one cell appear by chance, with that
-	 * share as the probability.
-	 */
+	/** By weight. Random targets below one cell appear by chance, with that share as the probability. */
 	private Map<BiomeTarget, Double> wantedCells(List<BiomeTarget> available, double standardScale, Random random) {
 		ToDoubleFunction<BiomeTarget> weight = target -> target.weight() * (target.tier() == BiomeTier.STANDARD ? standardScale : 1.0);
 		double totalWeight = available.stream().mapToDouble(weight).sum();
@@ -245,12 +231,7 @@ final class BiomePlacer {
 		return wanted;
 	}
 
-	/**
-	 * Among the free cells within {@link #maxTerrainCost}, the one where the target itself covers most of the cell,
-	 * less its extra cost; without any, the target goes without a cell.
-	 *
-	 * @return false if no cell is free
-	 */
+	/** Takes the fitting cell the target itself covers most of, less its extra cost. False if no cell is free. */
 	private boolean placeGuaranteed(CellTarget[] assigned, BiomeTarget target) {
 		List<Integer> free = IntStream.range(0, cells.size()).filter(cell -> assigned[cell] == null).boxed().toList();
 		if (free.isEmpty()) {
@@ -273,8 +254,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * Most guaranteed biomes get one cell, and its terrain decides whether they form a large area or a small patch. The
-	 * cell's share of the shore does not count, so the large cells at the coast are not preferred.
+	 * Whether a biome forms a large area depends on its cell's terrain. The share of the shore does not count, so the large cells at the
+	 * coast are not preferred.
 	 */
 	private Option<Integer> largestOwnSurface(BiomeTarget target, List<Option<Integer>> options) {
 		int own = tally.index(target.biome());
@@ -286,7 +267,7 @@ final class BiomePlacer {
 		});
 	}
 
-	/** The option with the highest score, the first one on a tie. */
+	/** The first one on a tie. */
 	private static <K> Option<K> highest(List<Option<K>> options, ToDoubleFunction<Option<K>> score) {
 		Option<K> best = null;
 		double bestScore = Double.NEGATIVE_INFINITY;
@@ -301,8 +282,7 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * The fit of each key at the levels the neighbours allow. Only if none allows any, the levels are ignored, so that
-	 * guaranteed targets and every cell still get a target. Empty only where no terrain suits, as for windswept biomes, see
+	 * At the levels the neighbours allow, or at any if none does, so that every cell gets a target. Empty only where no terrain suits, see
 	 * {@link #shiftsIntoShatteredErosion}.
 	 */
 	private <K> List<Option<K>> options(List<K> keys, Function<K, Fit> besideNeighbours, Function<K, Fit> atAnyLevel) {
@@ -336,10 +316,7 @@ final class BiomePlacer {
 		place(assigned, best.key(), cell, best.fit());
 	}
 
-	/**
-	 * Among the cheapest options, the one whose estimated surface makes up most for the shares still missing, with
-	 * {@link #neighbourBonus}.
-	 */
+	/** The one whose estimated surface makes up most for the shares still missing, with {@link #neighbourBonus}. */
 	private Option<BiomeTarget> bestBySurface(List<Option<BiomeTarget>> options, int cell, CellTarget[] assigned, double[] desiredSamples) {
 		List<Option<BiomeTarget>> cheapestFirst = options.stream()
 				.sorted(Comparator.comparingDouble(option -> option.fit().cost()))
@@ -354,10 +331,7 @@ final class BiomePlacer {
 				- FILL_COST_PENALTY * (option.fit().cost() - lowestCost));
 	}
 
-	/**
-	 * {@link #NEIGHBOUR_BONUS} times the share of the cell's assigned neighbours that have the target, only while its biome misses
-	 * part of its share: it groups a biome's cells without growing it beyond its weight.
-	 */
+	/** By the share of neighbours with the target, only while its biome misses part of its share: groups cells without growing a biome beyond its weight. */
 	private double neighbourBonus(BiomeTarget target, int cell, CellTarget[] assigned, double[] desiredSamples) {
 		if (!groupCells || missingShare(tally.index(target.biome()), desiredSamples) <= 0.0) {
 			return 0.0;
@@ -381,7 +355,7 @@ final class BiomePlacer {
 		return score;
 	}
 
-	/** From 1 (the biome is still missing completely) down to -{@link #MAX_EXCESS}; 0 for biomes without a share. */
+	/** 1 while the biome is missing completely, down to -{@link #MAX_EXCESS}; 0 for biomes without a share. */
 	private double missingShare(int biome, double[] desiredSamples) {
 		if (biome >= desiredSamples.length || desiredSamples[biome] <= 0.0) {
 			return 0.0;
@@ -402,7 +376,7 @@ final class BiomePlacer {
 		}
 	}
 
-	/** The cheapest fit at a level no more than {@link TemperatureLevels#MAX_STEP} from that of any assigned neighbour. */
+	/** Within {@link TemperatureLevels#MAX_STEP} of every assigned neighbour. */
 	private Fit fitBesideNeighbours(BiomeTarget target, int cell, CellTarget[] assigned) {
 		int lowest = 0;
 		int highest = TemperatureLevels.COUNT - 1;
@@ -430,7 +404,7 @@ final class BiomePlacer {
 		return best;
 	}
 
-	/** Whether some island cell has terrain that fits the target almost without a shift. */
+	/** Almost without a shift. */
 	boolean fitsNaturally(BiomeTarget target) {
 		return naturalSpots(target) > 0;
 	}
@@ -445,10 +419,7 @@ final class BiomePlacer {
 		return fitsByTarget.computeIfAbsent(target, this::computeFits);
 	}
 
-	/**
-	 * The best candidate and box of the target for every cell and level. The terrain cost of a box is computed once for all
-	 * levels it reaches into, and boxes are skipped once all their levels fit perfectly.
-	 */
+	/** The best fit per cell and level. The terrain cost of a box is computed once for all its levels, and boxes are skipped once those fit perfectly. */
 	private Fit[][] computeFits(BiomeTarget target) {
 		List<TargetBox[]> boxesByLevel = target.boxes().stream().map(TemperatureLevels::byLevel).toList();
 		Fit[][] fits = new Fit[cells.size()][TemperatureLevels.COUNT];
@@ -481,7 +452,6 @@ final class BiomePlacer {
 		return fits;
 	}
 
-	/** Whether a fit with this terrain cost would be better at any level the box reaches into. */
 	private static boolean improvesAny(TargetBox[] levels, Fit[] fits, double cost) {
 		for (int level = 0; level < TemperatureLevels.COUNT; level++) {
 			if (levels[level] != null && (fits[level] == null || cost < fits[level].terrainCost())) {
@@ -492,8 +462,8 @@ final class BiomePlacer {
 	}
 
 	/**
-	 * Erosion band 5 lifts windswept terrain where the weirdness is high; shifted into it, that terrain would stand in the
-	 * cell's core like a column. Its biomes take cells only where the band lies naturally.
+	 * Erosion band 5 lifts windswept terrain; shifted into it, that would stand in the cell's core like a column. Its biomes take cells
+	 * only where the band lies naturally.
 	 */
 	private static boolean shiftsIntoShatteredErosion(ClimateBox box, float[] values) {
 		float erosion = values[ClimateParameter.EROSION.ordinal()];
@@ -501,7 +471,7 @@ final class BiomePlacer {
 		return !band.contains(erosion) && band.contains(erosion + box.erosion().shiftInto(erosion));
 	}
 
-	/** The summed shift that moves the terrain-shaping values into the box. */
+	/** Summed over the terrain-shaping parameters. */
 	private static double shift(ClimateBox box, float[] values) {
 		double shift = 0.0;
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
@@ -510,7 +480,7 @@ final class BiomePlacer {
 		return shift;
 	}
 
-	/** The slope the shift into the box gives the surface across the core's fade, beyond {@link #FREE_SLOPE}. */
+	/** Beyond {@link #FREE_SLOPE}, across the core's fade. */
 	private double slopeCost(ClimateBox box, Candidate candidate) {
 		float[] shifted = candidate.climate().clone();
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
@@ -520,10 +490,7 @@ final class BiomePlacer {
 		return Math.max(0.0, change / coreFadeBlocks - FREE_SLOPE);
 	}
 
-	/**
-	 * The surface biome at every sample of the cell and of its shore, if the target were placed there: temperature and
-	 * humidity clamped into its box, the terrain shifted around its feature point as in the world.
-	 */
+	/** The biome at every sample of the cell and its shore if the target were placed there, as the world would choose it. */
 	private int[] surfaceOf(int cell, BiomeTarget target, Fit fit) {
 		boolean windswept = target.windswept();
 		return surfaces.computeIfAbsent(new SurfaceKey(fit.candidate(), fit.box(), windswept), key -> computeSurface(cell, fit, windswept));
@@ -543,7 +510,7 @@ final class BiomePlacer {
 		return biomes;
 	}
 
-	/** @param strength how strongly the terrain shift at the feature point applies here */
+	/** {@code strength}: how strongly the terrain shift applies here. */
 	private int surfaceBiome(Fit fit, float[] climate, double strength, float valleyStretch, boolean windswept) {
 		float[] feature = fit.candidate().climate();
 		float[] values = new float[ClimateParameter.COUNT];
@@ -560,7 +527,7 @@ final class BiomePlacer {
 		return tally.index(windswept ? surfaceBiomes.biomeAt(region, values) : surfaceBiomes.biomeOutsideWindswept(region, values));
 	}
 
-	/** Surface samples per biome of the cells assigned so far. Targets are registered first, so their indices come first. */
+	/** Surface samples per biome. Targets are registered first, so their indices come first. */
 	private static final class SurfaceTally {
 		private final Map<String, Integer> indices = new HashMap<>();
 		private final List<String> biomes = new ArrayList<>();

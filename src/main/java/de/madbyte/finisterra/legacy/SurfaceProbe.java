@@ -7,8 +7,8 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.RandomState;
 
 /**
- * The height above the terrain or the sea at a column on 1.21.1, read from the final density without the noise chunk that
- * {@code getBaseHeight} builds per column. Details: docs/agents/structures.md.
+ * The height above the terrain or the sea on 1.21.1, read from the final density without the noise chunk that {@code getBaseHeight}
+ * builds per column. Details: docs/agents/structures.md.
  */
 public final class SurfaceProbe {
 	private static final int STEP = 16;
@@ -82,7 +82,7 @@ public final class SurfaceProbe {
 	private record Probe(RandomState state, DensityFunction density) {
 	}
 
-	/** Keeps the last value, for the column or for the position; used by one thread only. */
+	/** For the column or the position; used by one thread only. */
 	private static final class Memo implements RuntimeFunction {
 		private final DensityFunction input;
 		private final boolean perPosition;

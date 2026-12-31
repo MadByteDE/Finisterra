@@ -21,10 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Adds the finite preset's editor to vanilla's immutable editor map, which enables "Customize" for it, and starts a new finite
- * world with the settings of {@code config/finisterra/settings.json}.
- */
+/** Enables "Customize" for the finite preset through vanilla's editor map and starts new finite worlds with {@code config/finisterra/settings.json}. */
 @Mixin(WorldCreationUiState.class)
 abstract class WorldCreationUiStateMixin {
 	@WrapOperation(
@@ -43,7 +40,7 @@ abstract class WorldCreationUiStateMixin {
 		return editor;
 	}
 
-	/** Choosing the preset recreates its dimensions with the default settings; "Re-Create" and data pack changes keep theirs. */
+	/** Only on choosing the preset; "Re-Create" and data pack changes keep their settings. */
 	@Inject(method = "setWorldType", at = @At("TAIL"))
 	private void finisterra$startWithConfig(WorldCreationUiState.WorldTypeEntry worldType, CallbackInfo ci) {
 		Holder<WorldPreset> preset = worldType.preset();

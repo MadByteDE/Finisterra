@@ -5,7 +5,7 @@ import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
 
 import net.minecraft.world.level.levelgen.DensityFunction;
 
-/** Samples another function at the island's {@link TerrainWindow}; 1.21.1's counterpart of {@code WindowSampler}. */
+/** 1.21.1's counterpart of {@code WindowSampler}. */
 public record WindowFunction(DensityFunction input, int shiftX, int shiftZ) implements RuntimeFunction {
 	public static DensityFunction of(DensityFunction input, TerrainWindow window) {
 		return window.equals(TerrainWindow.ORIGIN) ? input : new WindowFunction(input, window.x(), window.z());

@@ -15,19 +15,17 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 /**
- * Keeps structures on the side of the waterline their biome stands for, which vanilla takes for granted: an ocean biome lies
- * under water, a land biome above it. Biomes follow the island's coastal profile, while the real waterline can lie elsewhere
- * where vanilla's terrain has its own bays and hills.
+ * Keeps ocean structures under water and land structures above it. Biomes follow the island's coastal profile, while the real
+ * waterline can lie elsewhere where vanilla's terrain has its own bays and hills.
  */
 public final class ShoreSide {
 	private static final TagKey<Biome> IS_SWAMP = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_swamp"));
-	/** Starts further below the ground are underground structures (mineshafts, buried ruins), which the waterline does not concern. */
+	/** Deeper starts are underground structures (mineshafts, buried ruins), which the waterline does not concern. */
 	private static final int MAX_BURIED = 8;
 
 	private ShoreSide() {
 	}
 
-	/** Whether the ground at the start lies on the side of the waterline that the biome there stands for. */
 	public static boolean fits(Structure.GenerationStub stub, Structure.GenerationContext context) {
 		BlockPos start = stub.position();
 		ChunkGenerator generator = context.chunkGenerator();

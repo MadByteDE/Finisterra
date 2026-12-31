@@ -16,10 +16,11 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * The oceans that mods bring in regions of their own, which cells alone would hardly ever take into the sea. They get
- * patches of the sea instead, see {@link BiomeLayout#oceanRegion}.
+ * Oceans that mods bring in regions of their own, which cells would hardly ever take into the sea. They get patches of the sea
+ * instead, see {@link BiomeLayout#oceanRegion}.
  *
- * @param biomes       the oceans that vanilla's region lacks
+ * @param regions      the world's biome regions
+ * @param biomes       oceans that vanilla's region lacks
  * @param oceanRegions vanilla's region and those with such oceans
  */
 record ModOceans(BiomeRegions regions, Set<Holder<Biome>> biomes, List<Integer> oceanRegions) {
@@ -43,7 +44,7 @@ record ModOceans(BiomeRegions regions, Set<Holder<Biome>> biomes, List<Integer> 
 		return new ModOceans(regions, biomes, oceanRegions);
 	}
 
-	/** Vanilla's ocean for the one found, or that of a mod in the patches of its region; anything but an ocean stays. */
+	/** Anything but an ocean stays. */
 	Holder<Biome> replace(Holder<Biome> found, BiomeLayout layout, List<Climate.ParameterList<Holder<Biome>>> lists, LookupClimate lookup,
 			int blockX, int blockZ) {
 		if (biomes.isEmpty() || !found.is(BiomeTags.IS_OCEAN)) {

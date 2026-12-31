@@ -4,8 +4,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 /**
- * Pushes the terrain height away from the waterline, so that flat land lies neither flush with the water nor just below it;
- * left out where vanilla's swamps lie. Terrain only. Details: docs/agents/island-shape.md.
+ * Pushes the terrain height away from the waterline, so that flat land lies neither flush with the water nor just below it, except in
+ * vanilla's swamps. Details: docs/agents/island-shape.md.
  */
 public final class WaterlineGap {
 	/** From this {@code worldgen_version} on. */

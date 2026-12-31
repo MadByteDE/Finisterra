@@ -25,13 +25,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/**
- * {@code /finisterra biomes}: the biomes of the island by climate group, sorted by their estimated share, the largest few
- * per line; the rest of a group shows on hover.
- */
+/** {@code /finisterra biomes}: the biomes by climate group and share, the largest few per line, the rest on hover. */
 final class BiomeReport {
 	private static final String KEY = "commands.finisterra.biomes.";
-	/** So that a group stays on one line of the chat at its default width, also with the long names of mod biomes. */
+	/** Keeps a group on one line of the chat at its default width, also with the long names of mod biomes. */
 	private static final int SHOWN_PER_GROUP = 3;
 
 	private BiomeReport() {
@@ -51,7 +48,7 @@ final class BiomeReport {
 		return biomes.ids().size();
 	}
 
-	/** The biomes by climate group, each group largest first. */
+	/** Each group largest first. */
 	private static Map<BiomeClimateGroup, List<String>> groups(IslandBiomes biomes, Map<String, ModBiomeClimate> modClimates) {
 		return biomes.ids().stream()
 				.sorted(biomes.largestFirst())
@@ -72,7 +69,7 @@ final class BiomeReport {
 		return ChatLines.line(label, color(group), entries);
 	}
 
-	/** Name and share; hovering shows cells and mod, clicking puts {@code /locate biome} into the chat field. */
+	/** Hovering shows cells and mod, clicking puts {@code /locate biome} into the chat field. */
 	private static Component entry(String biome, IslandBiomes biomes) {
 		Component name = ServerTexts.biomeName(biome);
 		String share = percent(biomes.share(biome));
@@ -98,7 +95,7 @@ final class BiomeReport {
 		return String.format(Locale.ROOT, "%.1f", 100.0 * share);
 	}
 
-	/** Cells and estimated surface share of each biome in the world. */
+	/** Per biome in the world: cells and estimated surface share. */
 	private record IslandBiomes(Map<String, Integer> counts, Map<String, Double> shares) {
 		static IslandBiomes of(BiomeLayout layout, FiniteBiomeSource biomeSource) {
 			// On a single-biome island, the land biomes of the layout all count for the single biome.

@@ -1,9 +1,6 @@
 package de.madbyte.finisterra.worldgen.biome;
 
-/**
- * The surface height of the world's terrain in blocks above the sea, over the terrain-shaping climate parameters, at its
- * jagged peaks. Tells how far a terrain shift lifts or lowers the ground.
- */
+/** The surface height in blocks above the sea over the terrain-shaping parameters, at jagged peaks: tells how far a shift lifts the ground. */
 @FunctionalInterface
 public interface SurfaceHeight {
 	/** Terrain that does not react to the climate, for layouts created without a world. */

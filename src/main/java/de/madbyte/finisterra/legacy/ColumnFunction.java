@@ -5,7 +5,7 @@ import de.madbyte.finisterra.worldgen.density.RuntimeFunction;
 
 import net.minecraft.world.level.levelgen.DensityFunction;
 
-/** Applies a {@link ColumnTransform} to the values of another function; 1.21.1's counterpart of {@code ColumnSampler}. */
+/** 1.21.1's counterpart of {@code ColumnSampler}. */
 public record ColumnFunction(DensityFunction input, ColumnTransform transform, double minValue, double maxValue) implements RuntimeFunction {
 	@Override
 	public double compute(FunctionContext context) {

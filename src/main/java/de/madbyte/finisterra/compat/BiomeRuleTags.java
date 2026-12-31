@@ -20,9 +20,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * Biome tags with which mods and data packs set the default rule of a biome, over ours: {@code #finisterra:weight/<n>} and
- * {@code #finisterra:tier/required}, {@code standard} or {@code random}. The highest weight and the first tier in that order
- * win. They count for new worlds only, as a world stores its rules.
+ * Biome tags that set the default rule of a biome, over ours: {@code #finisterra:weight/<n>} and {@code #finisterra:tier/<tier>}. The
+ * highest weight and the strongest tier win. For new worlds only, as a world stores its rules.
  */
 public final class BiomeRuleTags {
 	private static final String WEIGHT = Finisterra.MOD_ID + ":weight/";
@@ -33,7 +32,7 @@ public final class BiomeRuleTags {
 	private BiomeRuleTags() {
 	}
 
-	/** @param tags the biome ids of every biome tag, by tag id */
+	/** Biome ids by tag id. */
 	static void use(Map<String, ? extends Collection<String>> tags) {
 		Map<String, Integer> weights = new HashMap<>();
 		Map<String, BiomeTier> tiers = new HashMap<>();
@@ -53,7 +52,7 @@ public final class BiomeRuleTags {
 		DefaultBiomeRules.useTagRules(weights, tiers);
 	}
 
-	/** The biome tags of registries whose tags are bound on loading (26.x). */
+	/** For registries whose tags are bound on loading (26.x). */
 	static Map<String, List<String>> tagsOf(RegistryAccess registries) {
 		Map<String, List<String>> tags = new HashMap<>();
 		registries.lookupOrThrow(Registries.BIOME).listTags().forEach((HolderSet.Named<Biome> tag) -> tags.put(TAG_ID.apply(tag.key()).toString(),

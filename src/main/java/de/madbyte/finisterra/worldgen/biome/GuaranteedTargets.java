@@ -8,25 +8,21 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
 
-/** Which targets get a cell for sure, and so which standard biomes the island shows at all. */
+/** Which targets get a cell for sure, and so which standard biomes the island shows. */
 final class GuaranteedTargets {
-	/** Standard biomes every island shows at least, as far as two cells per biome allow, so small islands keep some variety. */
+	/** As far as two cells per biome allow, so small islands keep some variety. */
 	private static final int MIN_STANDARD = 6;
-	/** Fewest island cells per biome for {@link #MIN_STANDARD}, as with the highest biome variety. */
+	/** As with the highest biome variety. */
 	private static final double MIN_CELLS_PER_BIOME = 2.0;
-	/** Standard biomes up to this weight count as rare; one of them, chosen evenly, gets a place on every island that has room. */
+	/** One standard biome up to this weight, chosen evenly, gets a place on every island that has room. */
 	private static final int RARE_WEIGHT = 7;
 
 	private GuaranteedTargets() {
 	}
 
 	/**
-	 * All required targets, then standard ones by a weighted draw while the island keeps that many cells per biome; only
-	 * biomes whose terrain the island has take part. Standard targets left out stay off the island. Details:
-	 * docs/agents/biome-layout.md.
-	 *
-	 * @param targets       ordered by tier and priority
-	 * @param fitsNaturally whether the island has terrain for a target
+	 * All required targets, then standard ones by a weighted draw while the island has {@code cellsPerBiome} cells for each. Targets are
+	 * ordered by tier and priority. Details: docs/agents/biome-layout.md.
 	 */
 	static List<BiomeTarget> choose(List<BiomeTarget> targets, int islandCells, double cellsPerBiome, Predicate<BiomeTarget> fitsNaturally,
 			Random random) {
@@ -59,7 +55,7 @@ final class GuaranteedTargets {
 		return guaranteed;
 	}
 
-	/** Weighted sampling without replacement (key u^(1/weight)); the drawn targets keep their order. */
+	/** Without replacement (key u^(1/weight)); the drawn targets keep their order. */
 	private static List<BiomeTarget> weightedDraw(List<BiomeTarget> targets, int count, Random random) {
 		if (count <= 0) {
 			return List.of();

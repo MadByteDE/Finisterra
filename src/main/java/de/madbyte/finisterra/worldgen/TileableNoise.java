@@ -1,14 +1,11 @@
 package de.madbyte.finisterra.worldgen;
 
-/**
- * Smooth 2D value noise between 0 and 1 that repeats every {@code period} blocks on both axes, so that it continues
- * seamlessly across the wrap seam. Values cluster around 0.5; the extremes are rare.
- */
+/** Smooth 2D value noise between 0 and 1 that repeats every {@code period} blocks, so that it continues across the wrap seam. Values cluster around 0.5. */
 public final class TileableNoise {
 	private static final int OCTAVES = 2;
 
 	private final long seed;
-	/** Lattice cells per period in the first octave; the wavelength is adjusted so that a whole number fits. */
+	/** In the first octave; the wavelength is adjusted so that a whole number fits. */
 	private final int latticeCells;
 	private final double period;
 

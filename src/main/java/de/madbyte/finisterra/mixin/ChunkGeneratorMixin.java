@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
-/** Skips structure starts within 128 blocks of the wrap seam, where their pieces would be cut off at the edge (see {@link SeamFilter}). */
+/** Skips structure starts near the wrap seam, where their pieces would be cut off, see {@link SeamFilter}. */
 @Mixin(ChunkGenerator.class)
 abstract class ChunkGeneratorMixin {
 	//? if >26.3 {

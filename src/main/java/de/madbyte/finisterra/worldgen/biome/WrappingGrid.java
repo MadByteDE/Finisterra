@@ -4,12 +4,11 @@ import de.madbyte.finisterra.worldgen.Interpolation;
 
 import java.util.function.DoubleBinaryOperator;
 
-/** Values on a square grid over the whole world, wrapping like it, interpolated bilinearly in between. */
+/** Values on a square grid that wraps like the world, interpolated bilinearly. */
 record WrappingGrid(int points, double spacing, double halfSize, float[] values) {
 	/** Large worlds are sampled more coarsely, so the layout stays fast. */
 	private static final int MAX_POINTS_PER_AXIS = 256;
 
-	/** @param sampler the value at a position in world coordinates */
 	static WrappingGrid sample(double worldSize, double minSpacing, DoubleBinaryOperator sampler) {
 		int points = (int) Math.min(MAX_POINTS_PER_AXIS, Math.ceil(worldSize / minSpacing));
 		double spacing = worldSize / points;
@@ -35,7 +34,7 @@ record WrappingGrid(int points, double spacing, double halfSize, float[] values)
 		return bilinear(values, points, (x + halfSize) / spacing, (z + halfSize) / spacing);
 	}
 
-	/** Values of a square grid that wraps, {@code column + row · points}, interpolated at grid coordinates. */
+	/** Index {@code column + row · points}, at grid coordinates. */
 	static double bilinear(float[] values, int points, double gridX, double gridZ) {
 		int column = (int) Math.floor(gridX);
 		int row = (int) Math.floor(gridZ);

@@ -6,7 +6,6 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
-/** Applies a {@link ColumnTransform} to the values of another sampler. */
 public record ColumnSampler(DensitySampler input, ColumnTransform transform) implements DensitySampler {
 	@Override
 	public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {

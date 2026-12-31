@@ -27,7 +27,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
-/** "Customize" for the finite preset: the settings screen, which writes its settings into the world being created. */
+/** "Customize" for the finite preset. */
 public final class FiniteWorldPresetEditor implements PresetEditor {
 	public static final PresetEditor INSTANCE = new FiniteWorldPresetEditor();
 	private static final String YACL = "yet_another_config_lib_v3";
@@ -35,7 +35,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 	private FiniteWorldPresetEditor() {
 	}
 
-	/** The screen needs YACL; without it, "Customize" stays greyed out and the defaults apply. */
+	/** Without YACL, "Customize" stays greyed out and the defaults apply. */
 	public static boolean available() {
 		return Platform.INSTANCE.isModLoaded(YACL);
 	}

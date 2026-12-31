@@ -1,8 +1,8 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 /**
- * Narrows rivers where the weirdness stays close to 0 over a wide area, where vanilla's valleys become lakes hundreds of
- * blocks wide: there the weirdness is stretched away from 0. Details: docs/agents/biome-layout.md.
+ * Narrows rivers where vanilla's valleys become lakes hundreds of blocks wide: there the weirdness is stretched away from 0. Details:
+ * docs/agents/biome-layout.md.
  */
 final class ValleyNarrowing {
 	/** Vanilla's valley slice of peaks and valleys: |weirdness| below this. */
@@ -18,10 +18,7 @@ final class ValleyNarrowing {
 		this.stretch = stretch;
 	}
 
-	/**
-	 * @param terrain     normalized vanilla values
-	 * @param minGradient weirdness change per block below which valleys are narrowed
-	 */
+	/** {@code minGradient}: weirdness change per block below which valleys are narrowed. */
 	static ValleyNarrowing measure(TerrainSampler terrain, double worldSize, double minGradient) {
 		WrappingGrid weirdness = WrappingGrid.sample(worldSize, SPACING_BLOCKS, (x, z) -> terrain.sample(ClimateParameter.WEIRDNESS, x, z));
 		int points = weirdness.points();
@@ -50,15 +47,12 @@ final class ValleyNarrowing {
 		return new ValleyNarrowing(weirdness.withValues(stretch));
 	}
 
-	/** How strongly the weirdness is stretched away from 0 at a position inside the world (1 = unchanged). */
+	/** 1 leaves the weirdness unchanged. */
 	float stretch(double x, double z) {
 		return (float) stretch.bilinear(x, z);
 	}
 
-	/**
-	 * Stretches the valley slice by {@code stretch} and compresses the low slice above it to fit, keeping the sign and the
-	 * border to the mid slice; the slices keep their order.
-	 */
+	/** Stretches the valley slice and compresses the low slice above it to fit; the slices keep their order. */
 	static float narrow(float weirdness, float stretch) {
 		float magnitude = Math.abs(weirdness);
 		if (stretch <= 1.0F || magnitude >= LOW_LIMIT) {

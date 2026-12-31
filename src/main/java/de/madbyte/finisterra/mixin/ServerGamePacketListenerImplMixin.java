@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Rejects a client's vehicle move across the seam, which can still arrive from the old side right after a wrap. */
+/** Rejects vehicle moves across the seam, which can still arrive from the old side right after a wrap. */
 @Mixin(ServerGamePacketListenerImpl.class)
 abstract class ServerGamePacketListenerImplMixin {
 	@Shadow

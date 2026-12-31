@@ -15,10 +15,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-/**
- * {@code /finisterra info} shows the settings of the world, {@code biomes} its biome shares, and {@code wrapping [on|off]}
- * shows or switches wrapping.
- */
+/** {@code /finisterra info}, {@code biomes} and {@code wrapping [on|off]}. */
 public final class FinisterraCommand {
 	private FinisterraCommand() {
 	}
@@ -60,7 +57,7 @@ public final class FinisterraCommand {
 		source.sendSuccess(() -> ChatMessages.prefixed(message), broadcastToOps);
 	}
 
-	/** A line that continues the previous one: without the prefix, indented by a space. */
+	/** Continues the previous line: without the prefix, indented by a space. */
 	static void sendLine(CommandSourceStack source, Component line) {
 		source.sendSuccess(() -> Component.literal(" ").append(line), false);
 	}

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.service.MixinService;
 
-/** Applies mixins into other mods only when the mod is installed; otherwise Mixin warns about the missing class at every start. */
+/** Applies mixins into other mods only when the mod is installed; otherwise Mixin warns at every start. */
 public final class OptionalMixins implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {

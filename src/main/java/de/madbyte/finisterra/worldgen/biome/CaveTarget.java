@@ -6,11 +6,14 @@ import de.madbyte.finisterra.config.DefaultBiomeRules;
 import java.util.List;
 
 /**
- * A cave biome that spots guarantee below the land (see {@link CaveSpots}), with its climate boxes.
+ * A cave biome that spots guarantee below the land, see {@link CaveSpots}.
  *
+ * @param biome  biome id
+ * @param boxes  its climate
+ * @param tier   how surely it appears
  * @param weight how much of it spots add, compared to {@link DefaultBiomeRules#DEFAULT_WEIGHT}
- * @param bottom whether it only forms at the bottom of the world (deep dark), where vanilla needs high ground above
- * @param patch  whether its mod only sets it in rare patches of its own, so that it gets few, small spots
+ * @param bottom only forms at the bottom of the world (deep dark), where vanilla needs high ground above
+ * @param patch  set by its mod in rare patches, so it gets few, small spots
  */
 public record CaveTarget(String biome, List<TargetBox> boxes, BiomeTier tier, int weight, boolean bottom, boolean patch) {
 	public CaveTarget {
@@ -20,7 +23,6 @@ public record CaveTarget(String biome, List<TargetBox> boxes, BiomeTier tier, in
 		boxes = List.copyOf(boxes);
 	}
 
-	/** The weight as a factor on the usual amount. */
 	double abundance() {
 		return (double) weight / DefaultBiomeRules.DEFAULT_WEIGHT;
 	}

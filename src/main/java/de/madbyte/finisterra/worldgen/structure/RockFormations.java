@@ -15,14 +15,14 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
-/** The structure sets of the rocks, which only finite worlds with the setting get, as often as it says. */
+/** The structure sets of the rocks, which only finite worlds with the setting get. */
 public final class RockFormations {
 	private static final TagKey<StructureSet> ROCK_FORMATIONS = TagKey.create(Registries.STRUCTURE_SET, Finisterra.id("rock_formations"));
 
 	private RockFormations() {
 	}
 
-	/** The sets without the rock formations where the world has none, else with their frequency scaled. */
+	/** Without the rocks where the world has none, else with their frequency scaled. */
 	public static List<Holder<StructureSet>> adjustedSets(List<Holder<StructureSet>> sets, BiomeSource biomeSource) {
 		RockFrequency frequency = biomeSource instanceof FiniteBiomeSource source ? source.settings().rockFormations() : RockFrequency.OFF;
 		if (frequency == RockFrequency.NORMAL) {

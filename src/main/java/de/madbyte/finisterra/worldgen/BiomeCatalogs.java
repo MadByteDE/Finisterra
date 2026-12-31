@@ -24,7 +24,6 @@ import net.minecraft.world.level.biome.Climate;
 
 /** Describes a world's biomes for the settings screen, the profiles and the commands. */
 public final class BiomeCatalogs {
-	/** Convention tag of Fabric and NeoForge for biomes with snow on the ground. */
 	private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_snowy"));
 	private static final String DOWNFALL = "downfall";
 	/** Counts as humid and as dry, see {@link ModBiomeClimate}. */
@@ -51,10 +50,7 @@ public final class BiomeCatalogs {
 		return new BiomeCatalog(regions.biomeIds(), kinds, regions.withoutCells(), modClimates(regions));
 	}
 
-	/**
-	 * The own climate of the mod biomes at the surface, for grouping them and for the profiles; linear biomes, placeholders
-	 * and oceans have none. Mods also put their biomes into vanilla's list, so every region counts.
-	 */
+	/** The own climate of mod biomes; linear biomes, placeholders and oceans have none. Mods also put biomes into vanilla's list, so every region counts. */
 	public static Map<String, ModBiomeClimate> modClimates(BiomeRegions regions) {
 		Set<String> neutral = new HashSet<>(regions.linearBiomes());
 		neutral.addAll(regions.placeholders());

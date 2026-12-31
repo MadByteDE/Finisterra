@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Structure searches ({@code /locate}, maps, dolphins) skip starts near the seam, like {@link ChunkGeneratorMixin} does. */
+/** Structure searches ({@code /locate}, maps, dolphins) skip starts near the seam, like {@link ChunkGeneratorMixin}. */
 @Mixin(StructureCheck.class)
 abstract class StructureCheckMixin {
 	@Shadow

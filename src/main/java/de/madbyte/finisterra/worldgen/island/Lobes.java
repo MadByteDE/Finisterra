@@ -7,10 +7,8 @@ import java.util.Random;
 import java.util.function.IntToDoubleFunction;
 
 /**
- * Smooth dents of the outline as a function of the angle around the island center: a cosine series, normalized to 0..1
- * and read from a table, since it is needed for every column.
- *
- * @param depths {@link #depth} at {@link #TABLE_SAMPLES} even steps around the circle, the first repeated at the end
+ * Smooth dents of an outline by the angle around its center: a cosine series from 0 to 1, read from a table, as every column needs it.
+ * {@code depths} repeats the first value at the end.
  */
 record Lobes(double[] depths) {
 	/** Indentations of natural coasts: many harmonics, so the outline gets bays of every size. */
@@ -35,7 +33,7 @@ record Lobes(double[] depths) {
 		return create(new Random(seed), ISLET_HARMONICS, 0.4, 0.6, k -> k - 1);
 	}
 
-	/** Amplitudes from {@code minShare} to {@code minShare + spread}, divided by the falloff of the harmonic. */
+	/** Amplitudes from {@code minShare} to {@code minShare + spread}, divided by the falloff. */
 	private static Lobes create(Random random, int[] harmonics, double minShare, double spread, IntToDoubleFunction falloff) {
 		double[] amplitudes = new double[harmonics.length];
 		double[] phases = new double[harmonics.length];
@@ -66,10 +64,7 @@ record Lobes(double[] depths) {
 		return sum;
 	}
 
-	/**
-	 * The same dents raised to a power that brings their mean close to this one, so the mean outline and with it the
-	 * island's area hardly depend on the seed; 0 and 1 stay where they are.
-	 */
+	/** Raised to a power, so that the island's area hardly depends on the seed; 0 and 1 stay. */
 	Lobes withMeanDepth(double mean) {
 		double exponent = Math.log(mean) / Math.log(Arrays.stream(depths).average().orElse(mean));
 		return new Lobes(Arrays.stream(depths).map(depth -> Math.pow(depth, exponent)).toArray());

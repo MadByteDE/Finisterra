@@ -35,10 +35,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * The world's random state learns the world bounds (icebergs); up to 26.3 it also compiles the finite noise settings here,
- * like the terrain (26.4: {@code RandomStateMixin}).
- */
+/** Tells the world's random state the world bounds (icebergs); up to 26.3 it also compiles the finite noise settings here (26.4: {@code RandomStateMixin}). */
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin {
 	@Shadow

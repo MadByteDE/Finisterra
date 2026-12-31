@@ -31,13 +31,13 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 
 /**
- * The biomes of a finite world by region: vanilla's parameter list with index 0, then those of the biome mods the world was
- * created with. Biome tags are bound later than the lists, so only what the layout or the settings screen asks for reads them.
+ * The biomes of a finite world by region: index 0 vanilla, then the biome mods the world was created with. Biome tags are bound later
+ * than the lists, so only what the layout or the settings screen asks for reads them.
  */
 public final class BiomeRegions {
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
-	/** The biome regions the world was created with, empty for a world about to be created. */
+	/** Empty for a world about to be created. */
 	private final Optional<List<String>> storedRegions;
 	private final Optional<List<String>> storedWindswept;
 	private final HolderGetter<Biome> biomes;
@@ -64,24 +64,21 @@ public final class BiomeRegions {
 		this.biomes = biomes;
 	}
 
-	/** The same biomes with other settings, for a world about to be created. */
+	/** For a world about to be created. */
 	BiomeRegions withSettings(FiniteWorldSettings newSettings) {
 		return new BiomeRegions(newSettings, parameters, storedRegions, storedWindswept, biomes);
 	}
 
-	/** All biome mods installed now, as for any new world. */
 	BiomeRegions asNewWorld() {
 		return new BiomeRegions(settings, parameters, Optional.empty(), Optional.empty(), biomes);
 	}
 
 	/**
-	 * @param available the regions of the loaded biome mods, whether the world uses them or not
-	 * @param used      the regions the world uses, in the order of their index after vanilla's 0
-	 * @param byRegion  the parameter lists by region index
-	 * @param settings  the settings the biomes follow, see {@link #withLandBiome}
-	 * @param added     biomes that came after the world was created (new vanilla biomes, mods installed later), without a stored
-	 *                  rule: they occur only where vanilla's climate places them, without cells or cave spots, so the world keeps
-	 *                  its layout; none in a world about to be created
+	 * @param available regions of the loaded biome mods, used or not
+	 * @param used      regions the world uses, in the order of their index after vanilla's 0
+	 * @param byRegion  parameter lists by region index
+	 * @param settings  see {@link #withLandBiome}
+	 * @param added     biomes that came after the world was created: without cells or cave spots, so the world keeps its layout
 	 */
 	private record Loaded(List<BiomeRegion> available, List<BiomeRegion> used, List<Climate.ParameterList<Holder<Biome>>> byRegion,
 			FiniteWorldSettings settings, Set<String> added) {
@@ -101,7 +98,7 @@ public final class BiomeRegions {
 		return new Loaded(available, used, byRegion, withLandBiome(byRegion), added);
 	}
 
-	/** If no land biome is enabled, the world uses every biome instead of an island without land biomes. */
+	/** Without an enabled land biome the world uses every biome. */
 	private FiniteWorldSettings withLandBiome(List<Climate.ParameterList<Holder<Biome>>> byRegion) {
 		if (hasLandBiome(byRegion, settings)) {
 			return settings;
@@ -110,7 +107,6 @@ public final class BiomeRegions {
 		return settings.withAllBiomesEnabled();
 	}
 
-	/** Whether no land biome is enabled, so that the world uses every biome. */
 	public boolean usesAllBiomes() {
 		return settings() != settings;
 	}
@@ -124,28 +120,27 @@ public final class BiomeRegions {
 		return parameters;
 	}
 
-	/** Whether the regions were fixed when the world was created. */
 	boolean isStored() {
 		return storedRegions.isPresent();
 	}
 
-	/** The regions of mods that the world uses, by region index. */
+	/** Regions of mods, by region index. */
 	public List<String> ids() {
 		return loaded.get().used().stream().map(BiomeRegion::id).toList();
 	}
 
-	/** Regions the world was created with whose mod is missing now; new chunks then do not match the existing ones. */
+	/** Regions whose mod is missing now; new chunks then do not match the existing ones. */
 	public List<String> missing() {
 		Set<String> available = loaded.get().available().stream().map(BiomeRegion::id).collect(Collectors.toSet());
 		return storedRegions.orElse(List.of()).stream().filter(region -> !available.contains(region)).toList();
 	}
 
-	/** All biomes of all regions, disabled ones included. */
+	/** Disabled ones included. */
 	public List<String> biomeIds() {
 		return biomeIds(byRegion());
 	}
 
-	/** The biomes of the regions of mods that the world uses, placeholders left out. */
+	/** Placeholders left out. */
 	public List<String> modBiomeIds() {
 		return biomeIds(loaded.get().used().stream().map(BiomeRegion::parameters).toList());
 	}
@@ -164,7 +159,7 @@ public final class BiomeRegions {
 		return placeholders;
 	}
 
-	/** The parameter lists by region index, disabled biomes included. */
+	/** Disabled biomes included. */
 	List<Climate.ParameterList<Holder<Biome>>> byRegion() {
 		return loaded.get().byRegion();
 	}
@@ -173,20 +168,16 @@ public final class BiomeRegions {
 		return BiomeParameters.entries(byRegion());
 	}
 
-	/** The lists with the cave biomes shifted against the land bias. */
+	/** With the cave biomes shifted against the land bias. */
 	private List<Climate.ParameterList<Holder<Biome>>> island() {
 		return island.get();
 	}
 
-	/** The island's lists without the disabled biomes. */
 	List<Climate.ParameterList<Holder<Biome>>> enabled() {
 		return enabled.get();
 	}
 
-	/**
-	 * The enabled lists with more biomes left out, which hand their climate to others like disabled ones; all enabled ones if
-	 * no land would be left, as the sea would take over the island.
-	 */
+	/** The biomes left out hand their climate to others like disabled ones; none is left out if no land would remain. */
 	List<Climate.ParameterList<Holder<Biome>>> without(Set<String> leftOut) {
 		FiniteWorldSettings without = settings().withBiomesDisabled(leftOut);
 		boolean landRequired = settings.worldgenVersion() >= BiomeParameters.SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION;
@@ -207,7 +198,7 @@ public final class BiomeRegions {
 		return excluded;
 	}
 
-	/** Fixed on creation like the regions; missing in a saved world means vanilla's, see {@link WindsweptBiomes}. */
+	/** Missing in a saved world means vanilla's, see {@link WindsweptBiomes}. */
 	List<String> windsweptBiomes() {
 		return windsweptBiomes.get();
 	}
@@ -260,7 +251,6 @@ public final class BiomeRegions {
 		return BiomeParameters.caveTargets(island(), BiomeRegions::idOf, settings(), excluded);
 	}
 
-	/** The biome of a region at a climate by {@link ClimateParameter} ordinal, from the given lists by region. */
 	Holder<Biome> find(List<Climate.ParameterList<Holder<Biome>>> lists, int region, float[] climate, float depth) {
 		return find(lists, region, Climate.target(climate[ClimateParameter.TEMPERATURE.ordinal()],
 				climate[ClimateParameter.HUMIDITY.ordinal()], climate[ClimateParameter.CONTINENTALNESS.ordinal()],

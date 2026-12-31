@@ -14,8 +14,8 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 //?}
 
 /**
- * A climate input of the {@link OffsetProbe} in place of a climate function: continentalness laid out over block x,
- * erosion and weirdness packed into block z, in steps of 1/1024 from -2 to 2.
+ * Climate input of the {@link OffsetProbe}: continentalness laid out over block x, erosion and weirdness packed into block z, in steps
+ * of 1/1024 from -2 to 2.
  */
 public record ProbeInput(ClimateParameter parameter) implements RuntimeFunction {
 	private static final float SCALE = 1024.0F;

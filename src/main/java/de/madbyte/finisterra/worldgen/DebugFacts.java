@@ -15,17 +15,13 @@ import java.util.Optional;
 import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
 
-/**
- * The island's lines for F3, as answers to what we ask when testing: where the shore is, what the cell wanted against
- * what generated, and where the terrain comes from in the vanilla world.
- */
+/** The island's lines for F3: where the shore is, what the cell wanted against what generated, and where the terrain comes from in vanilla. */
 final class DebugFacts {
 	private static final String VANILLA_NAMESPACE = "minecraft:";
 
 	private DebugFacts() {
 	}
 
-	/** @param biome the biome at the position, as the world chooses it */
 	static Map<String, String> at(BiomeLayout layout, FiniteWorldSettings settings, int blockX, int blockZ, String biome) {
 		BiomeLayout.CellLookup cell = layout.locate(blockX, blockZ);
 		int seam = (int) new WorldBounds(settings.worldBlocks()).distanceToEdge(blockX, blockZ);
@@ -37,7 +33,7 @@ final class DebugFacts {
 		return facts;
 	}
 
-	/** What vanilla's multi-noise source shows, for the climate by {@link ClimateParameter} ordinal. */
+	/** As vanilla's multi-noise source shows them. */
 	static Map<String, String> builder(float[] climate) {
 		OverworldBiomeBuilder builder = new OverworldBiomeBuilder();
 		Map<String, String> facts = new LinkedHashMap<>();
@@ -65,7 +61,7 @@ final class DebugFacts {
 		return (blocks >= 0 ? "~" + blocks + " blocks inland" : "~" + -blocks + " blocks out") + islet;
 	}
 
-	/** The cell's target against the biome here; terrain biomes such as rivers, beaches and peaks differ on purpose. */
+	/** Terrain biomes such as rivers, beaches and peaks differ from the target on purpose. */
 	private static String cellResult(Optional<String> target, String biome) {
 		if (target.isEmpty()) {
 			return "none (open sea or seam), here " + shortName(biome);

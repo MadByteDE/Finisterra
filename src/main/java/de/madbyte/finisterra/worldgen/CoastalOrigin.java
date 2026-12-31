@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 
-/** The chunk that vanilla's spawn search starts from in a finite world: one on a beach, see {@link CoastalSpawn}. */
+/** The chunk vanilla's spawn search starts from: one on a beach, see {@link CoastalSpawn}. */
 public final class CoastalOrigin {
 	/** Beaches lie a few blocks above sea level, where their surface biome is. */
 	private static final int SURFACE_ABOVE_SEA = 3;

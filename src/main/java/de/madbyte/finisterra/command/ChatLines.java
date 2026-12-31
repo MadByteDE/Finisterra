@@ -8,7 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** Building blocks of the command output: a bold colored label per line, values separated by grey dots, details on hover, commands on click. */
+/** Building blocks of the command output: a colored label per line, values separated by grey dots. */
 final class ChatLines {
 	private ChatLines() {
 	}

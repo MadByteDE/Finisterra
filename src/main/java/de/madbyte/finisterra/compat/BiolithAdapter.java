@@ -25,9 +25,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * The overworld biomes of Biolith mods as biome regions, see {@link BiomeMods#replacementRegions}. Biolith has no API to
- * read its requests, so its internal fields are read by name; if they change, the regions are left out with a warning.
- * Details: docs/agents/mod-compat.md.
+ * The overworld biomes of Biolith mods as biome regions. Biolith has no API to read its requests, so its fields are read by name; if
+ * they change, the regions are left out with a warning. Details: docs/agents/mod-compat.md.
  */
 final class BiolithAdapter {
 	private static final String PLACEMENT = "com.terraformersmc.biolith.impl.biome.DimensionBiomePlacement";
@@ -50,7 +49,7 @@ final class BiolithAdapter {
 		return BiomeMods.replacementRegions(REGION, vanilla, requests.removed(), placed, BiomeMods.sortedReplacements(biomes, requests.replaced()));
 	}
 
-	/** Biolith's overworld requests, from mods and data packs; its placeholder for "keep the biome" left out. */
+	/** From mods and data packs, without the placeholder for "keep the biome". */
 	private record Requests(Set<ResourceKey<Biome>> removed, List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> placed,
 			Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> replaced) {
 		static Requests read() throws ReflectiveOperationException {

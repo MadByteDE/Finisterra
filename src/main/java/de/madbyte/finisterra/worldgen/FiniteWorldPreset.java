@@ -18,7 +18,6 @@ import net.minecraft.core.HolderLookup;
 /*import net.minecraft.core.RegistryAccess;
 *///?}
 
-/** The "Finite Island" world preset and how the settings of a world are changed before it is created. */
 public final class FiniteWorldPreset {
 	public static final ResourceKey<WorldPreset> KEY = ResourceKey.create(Registries.WORLD_PRESET, Finisterra.id("finite_island"));
 
@@ -29,7 +28,7 @@ public final class FiniteWorldPreset {
 		return dimensions.overworld().getBiomeSource() instanceof FiniteBiomeSource source ? Optional.of(source) : Optional.empty();
 	}
 
-	/** With new settings for the overworld of a finite world; other dimensions are returned as they are. */
+	/** Other dimensions and other worlds stay as they are. */
 	//? if >=26.1 {
 	public static WorldDimensions withSettings(WorldDimensions dimensions, HolderLookup.Provider registries,
 	//?} else {
@@ -47,7 +46,7 @@ public final class FiniteWorldPreset {
 		return dimensions.replaceOverworldGenerator(registries, new NoiseBasedChunkGenerator(changed, noise.generatorSettings()));
 	}
 
-	/** A finite world created anew from a saved one takes the biome mods installed now, like the data packs vanilla adds. */
+	/** For a world created anew from a saved one, like the data packs vanilla adds. */
 	//? if >=26.1 {
 	public static WorldDimensions withInstalledBiomeMods(WorldDimensions dimensions, HolderLookup.Provider registries) {
 	//?} else {

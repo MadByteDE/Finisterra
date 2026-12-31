@@ -20,15 +20,12 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
-/**
- * Loads the templates of jigsaw structures on the worker threads before the guarantee checks them. A check would load
- * them one by one on the server thread, and templates of an older data version go through the data fixer first.
- */
+/** Loads the templates of jigsaw structures on the worker threads, as the guarantee's checks would load them one by one on the server thread. */
 final class TemplatePreloader {
 	private TemplatePreloader() {
 	}
 
-	/** Walks the pools from the start pools on, one level of jigsaw links at a time. */
+	/** One level of jigsaw links at a time. */
 	static void preload(Collection<Structure> structures, HolderGetter<StructureTemplatePool> pools, StructureTemplateManager manager) {
 		Set<StructureTemplatePool> seen = Sets.newIdentityHashSet();
 		List<Holder<StructureTemplatePool>> starts = new ArrayList<>();
@@ -56,7 +53,7 @@ final class TemplatePreloader {
 		}
 	}
 
-	/** Loads the element's template and returns the pools its jigsaw blocks link to; best effort, the check loads it anyway. */
+	/** Best effort, the check loads the template anyway. */
 	private static List<ResourceKey<StructureTemplatePool>> linkedPools(StructurePoolElement element, StructureTemplateManager manager) {
 		try {
 			return VersionCompat.jigsawPools(element.getShuffledJigsawBlocks(manager, BlockPos.ZERO, Rotation.NONE, RandomSource.create(0L)));

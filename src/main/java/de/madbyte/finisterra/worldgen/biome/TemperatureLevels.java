@@ -1,28 +1,25 @@
 package de.madbyte.finisterra.worldgen.biome;
 
-/**
- * Vanilla's five temperature levels (frozen, cold, temperate, warm, hot). Each island cell takes one, and neighbours lie
- * at most {@link #MAX_STEP} apart, so frozen land never touches warm land.
- */
+/** Vanilla's five temperature levels. Neighbouring cells lie at most {@link #MAX_STEP} apart, so frozen land never touches warm land. */
 final class TemperatureLevels {
-	/** Bounds of the levels, as in vanilla's overworld biome builder. */
+	/** As in vanilla's overworld biome builder. */
 	private static final float[] BOUNDS = {-1.0F, -0.45F, -0.15F, 0.2F, 0.55F, 1.0F};
 	static final int COUNT = BOUNDS.length - 1;
 	static final int MAX_STEP = 2;
-	/** A box counts for a level only with this much of its temperature range in it (or all of it, if narrower). */
+	/** Of its temperature range a box needs in a level to count (or all of it, if narrower). */
 	private static final float MIN_OVERLAP = 0.05F;
 
 	private TemperatureLevels() {
 	}
 
-	/** Position of a level in the temperature field, from 0 (coldest) to 1. */
+	/** In the temperature field, from 0 (coldest) to 1. */
 	static double position(int level) {
 		return (BOUNDS[level] + BOUNDS[level + 1]) / 4.0 + 0.5;
 	}
 
 	/**
-	 * The box narrowed to each level it reaches into, null for the others. A narrow box on a level bound, or one beyond
-	 * the vanilla range, keeps its range at the level it overlaps most.
+	 * The box narrowed to each level, null for those it does not reach. A narrow box on a bound or beyond the vanilla range keeps its
+	 * range at the level it overlaps most.
 	 */
 	static TargetBox[] byLevel(TargetBox box) {
 		ClimateRange temperature = box.climate().temperature();

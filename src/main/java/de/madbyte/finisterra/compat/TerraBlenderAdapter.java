@@ -27,9 +27,8 @@ import terrablender.api.SurfaceRuleManager;
 *///?}
 
 /**
- * The overworld regions of TerraBlender mods. TerraBlender picks a region per position with its own noise; on the island
- * the biome cells pick it, so the weights of the regions do not matter, except that a weight of 0 switches one off.
- * Loaded only when TerraBlender is there, see {@link BiomeMods}.
+ * The overworld regions of TerraBlender mods. On the island the biome cells pick the region, so its weight does not matter, except
+ * that 0 switches it off. Loaded only when TerraBlender is there.
  */
 final class TerraBlenderAdapter {
 	/** TerraBlender's copy of vanilla; the island has vanilla's list as its own region 0. */

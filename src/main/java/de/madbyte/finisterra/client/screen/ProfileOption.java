@@ -24,9 +24,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The profile at the top of the world tab. Picking one sets every option to the profile applied to the starting values, keeping
- * the changes made by hand that it does not set itself; while the values differ from the profile it reads "(modified)". The empty
- * id ("Custom settings") stands for starting values that equal no profile; it is shown but not in the list.
+ * The profile at the top of the world tab. Picking one sets every option but keeps the changes made by hand; while the values differ
+ * from it, it reads "(modified)". The empty id ("Custom settings") stands for starting values that equal no profile and is not in the
+ * list.
  */
 final class ProfileOption {
 	private static final String CUSTOM = "";
@@ -35,25 +35,18 @@ final class ProfileOption {
 	private final Function<Profiles.Entry, FiniteWorldSettings> apply;
 	private final BiFunction<Profiles.Entry, FiniteWorldSettings, FiniteWorldSettings> keepingChanges;
 	private final Consumer<FiniteWorldSettings> setOptions;
-	/** The island preview, above the description. */
 	private final IslandPreview preview;
 	/** The last line of the description: what the chosen profile does. */
 	private final MutableComponent chosenDescription = Component.empty();
-	/** Settings of each profile, applied once. */
 	private final Map<Profiles.Entry, FiniteWorldSettings> applied = new HashMap<>();
 	private String value = CUSTOM;
-	/** The profile picked last, whose values the changes by hand are made over. */
+	/** Picked last; the changes by hand are made over its values. */
 	private String selected = CUSTOM;
 	private boolean modified;
 	private boolean applying;
 	private Option<String> option;
 
-	/**
-	 * @param start          the starting values, as the screen would save them
-	 * @param apply          the profile applied to the starting values, likewise
-	 * @param keepingChanges the profile applied to the starting values with the changes made by hand over the given values
-	 * @param setOptions     sets every other option to these settings
-	 */
+	/** {@code apply} applies a profile to the starting values, {@code keepingChanges} with the changes made by hand over the given values. */
 	ProfileOption(List<Profiles.Entry> entries, FiniteWorldSettings start, Function<Profiles.Entry, FiniteWorldSettings> apply,
 			BiFunction<Profiles.Entry, FiniteWorldSettings, FiniteWorldSettings> keepingChanges, Consumer<FiniteWorldSettings> setOptions,
 			IslandPreview preview) {
@@ -83,7 +76,6 @@ final class ProfileOption {
 		return option;
 	}
 
-	/** @param pending the values set so far */
 	void watch(Collection<Option<?>> options, Supplier<FiniteWorldSettings> pending) {
 		options.forEach(other -> other.addEventListener((self, event) -> {
 			if (event == OptionEventListener.Event.STATE_CHANGE && !applying) {
@@ -111,7 +103,7 @@ final class ProfileOption {
 		selected = id;
 	}
 
-	/** Runs the change with the listeners quiet, so that the options it sets neither apply nor mark a profile again. */
+	/** With the listeners quiet, so that the options it sets neither apply nor mark a profile again. */
 	private void whileApplying(Runnable change) {
 		applying = true;
 		try {
@@ -126,7 +118,7 @@ final class ProfileOption {
 		find(id).flatMap(Profiles.Entry::description).ifPresent(chosenDescription::append);
 	}
 
-	/** Adds a profile saved just now from these values, or replaces the one of the same id, and shows it as picked. */
+	/** Replaces a profile of the same id and shows it as picked. */
 	void add(Profiles.Entry entry, FiniteWorldSettings pending) {
 		entries.removeIf(old -> old.id().equals(entry.id()));
 		applied.keySet().removeIf(old -> old.id().equals(entry.id()));
@@ -147,7 +139,7 @@ final class ProfileOption {
 		return modified && id.equals(selected) ? Component.translatable(KEY + "profile.modified", name.get()) : name.get();
 	}
 
-	/** Cycles through the profiles; unlike YACL's list it sees profiles added later. */
+	/** Unlike YACL's list it sees profiles added later. */
 	private final class ProfileCycling implements ICyclingController<String> {
 		private final Option<String> option;
 

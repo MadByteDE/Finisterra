@@ -26,13 +26,13 @@ import net.minecraft.network.chat.MutableComponent;
 /** Builders for the options of the settings screen; texts under {@code finisterra.screen.<setting>}. */
 final class ScreenOptions {
 	static final String KEY = "finisterra.screen.";
-	/** Grey of secondary text. */
+	/** For secondary text. */
 	static final int MUTED = 0xA0A0A0;
 
 	private ScreenOptions() {
 	}
 
-	/** 26.x moved showing a screen to the game's GUI. */
+	/** 26.x moved this to the game's GUI. */
 	static void show(Screen screen) {
 		//? if >=26.1 {
 		Minecraft.getInstance().gui.setScreen(screen);
@@ -41,7 +41,7 @@ final class ScreenOptions {
 		*///?}
 	}
 
-	/** A screen of a few options under its title; it saves nothing itself. */
+	/** Saves nothing itself. */
 	static Screen subScreen(Component title, List<? extends Option<?>> options, Screen parent) {
 		return YetAnotherConfigLib.createBuilder()
 				.title(title)
@@ -56,14 +56,14 @@ final class ScreenOptions {
 		return ScreenOptions.<T>builder(setting, preview).binding(binding).controller(controller).build();
 	}
 
-	/** An option with the setting's name and description, for those that need more than {@link #option} takes. */
+	/** For options that need more than {@link #option} takes. */
 	static <T> Option.Builder<T> builder(String setting, IslandPreview preview) {
 		return Option.<T>createBuilder()
 				.name(Component.translatable(KEY + setting))
 				.description(description(preview, Component.translatable(KEY + setting + ".description")));
 	}
 
-	/** A button with the text beside it, usually none. */
+	/** With the text beside the button, usually none. */
 	static ButtonOption button(String setting, Component text, BiConsumer<YACLScreen, ButtonOption> action, IslandPreview preview) {
 		return ButtonOption.createBuilder()
 				.name(Component.translatable(KEY + setting))
@@ -73,7 +73,7 @@ final class ScreenOptions {
 				.build();
 	}
 
-	/** Text lines below the island preview, which shrinks to leave them room; the lines may still change. */
+	/** Below the island preview, which shrinks to leave them room; the lines may still change. */
 	static OptionDescription description(IslandPreview preview, Component... lines) {
 		// Joined as YACL joins them; the preview draws the text, YACL gets none (its narrator then reads only the name).
 		MutableComponent text = Component.empty();
@@ -91,17 +91,14 @@ final class ScreenOptions {
 				.formatValue(value -> valueText(setting, value)), preview);
 	}
 
-	/** A value's own text if it has one, otherwise the shared text of its level ({@code level.<name>}, e.g. more, far more). */
+	/** Its own text if it has one, otherwise that of its level ({@code level.<name>}, e.g. more, far more). */
 	static Component valueText(String setting, Enum<?> value) {
 		String name = SettingsCodecs.serializedName(value);
 		String own = KEY + setting + "." + name;
 		return Component.translatable(Language.getInstance().has(own) ? own : KEY + "level." + name);
 	}
 
-	/**
-	 * A line of text with a description. Value and binding change together, so YACL never counts it as an unsaved change
-	 * (an instant state counts every value other than the first one).
-	 */
+	/** Value and binding change together, so YACL never counts the line as an unsaved change. */
 	record Label(Option<Component> option, Component[] text) {
 		static Label of(Component initial, OptionDescription description) {
 			Component[] text = {initial};

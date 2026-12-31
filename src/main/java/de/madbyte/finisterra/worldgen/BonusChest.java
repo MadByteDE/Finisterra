@@ -4,12 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** The bonus chest of finite worlds, which stands on land. */
 public final class BonusChest {
 	private BonusChest() {
 	}
 
-	/** Vanilla takes the surface of water for ground. The sea floor instead, which is never free, makes it try another column. */
+	/** Vanilla takes the water surface for ground; the sea floor, which is never free, makes it try another column. */
 	public static BlockPos onLand(WorldGenLevel level, BlockPos pos) {
 		if (!isFinite(level) || level.getFluidState(pos.below()).isEmpty()) {
 			return pos;

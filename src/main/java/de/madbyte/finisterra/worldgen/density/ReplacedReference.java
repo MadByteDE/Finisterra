@@ -6,9 +6,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 
 /**
- * Stands where vanilla had a registry reference and, like one, compares by identity. Vanilla looks up compiled samplers
- * by function for every chunk; without it, the hash walks the replaced functions down to their vanilla splines. 26.x
- * only.
+ * Compares by identity like a registry reference: vanilla looks up samplers by function for every chunk, and the hash would walk down
+ * to the vanilla splines. 26.x only.
  */
 final class ReplacedReference implements RuntimeFunction {
 	private final DensityFunction input;

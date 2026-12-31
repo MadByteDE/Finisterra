@@ -19,21 +19,32 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 
 /**
- * A world about to be created, for the island preview: its surface biomes and heights come from the same terrain and
- * layout the world will have, without generating any chunk.
+ * A world about to be created, for the island preview: the terrain and layout it will have, without generating chunks.
  *
- * @param source  the world's biome source, whose biomes the preview uses with other settings
- * @param vanilla the world's own noise settings, before the island replaces their climate
+ * @param source     the world's biome source, used with other settings
+ * @param vanilla    the world's own noise settings, before the island replaces their climate
+ * @param registries of the world being created
  */
 public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vanilla, HolderLookup.Provider registries) {
 	/** Above the ground no cave spot applies; below hills at sea level the lookup would choose caves. */
 	private static final int SURFACE_Y = 256;
 
-	/** Per pixel, row by row over the whole world: the surface biome and the estimated ground height above the sea in blocks. */
+	/**
+	 * Per pixel, row by row over the whole world.
+	 *
+	 * @param biomes  surface biomes
+	 * @param heights estimated ground height above the sea in blocks
+	 */
 	public record Surface(List<Holder<Biome>> biomes, float[] heights) {
 	}
 
-	/** The preview as drawn: the outline's colours, the sampled surface and the colours drawn from both, per pixel. */
+	/**
+	 * Per pixel, row by row.
+	 *
+	 * @param outline the outline's colours
+	 * @param surface the sampled surface
+	 * @param colors  the colours drawn from both
+	 */
 	public record Picture(int[] outline, Surface surface, int[] colors) {
 	}
 

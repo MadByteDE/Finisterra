@@ -62,7 +62,7 @@ final class InfoReport {
 		return ChatLines.line(ServerTexts.translatable(KEY + "label.island"), ChatFormatting.GREEN, values);
 	}
 
-	/** On or off; clicking suggests switching it. */
+	/** Clicking suggests switching it. */
 	private static Component wrapping(WrapState state) {
 		boolean enabled = state.enabled();
 		Component text = ServerTexts.translatable(KEY + "wrapping." + (enabled ? "on" : "off"))
@@ -82,7 +82,6 @@ final class InfoReport {
 		return ChatLines.line(ServerTexts.translatable(KEY + "label.biomes"), ChatFormatting.AQUA, values);
 	}
 
-	/** The guaranteed sets and their added starts. */
 	private static Component structures(boolean guaranteed, List<Outcome> outcomes) {
 		Component label = ServerTexts.translatable(KEY + "label.structures");
 		if (!guaranteed) {
@@ -98,7 +97,7 @@ final class InfoReport {
 		return ChatLines.line(label, ChatFormatting.GOLD, List.of(ChatLines.withDetails(summary, details)));
 	}
 
-	/** The mods behind the biomes: a Biolith region mixes several, a TerraBlender region is named after its mod. */
+	/** A Biolith region mixes several mods, a TerraBlender region is named after its mod. */
 	private static Optional<String> modsOfBiomes(FiniteBiomeSource biomeSource) {
 		String mods = biomeSource.regions().modBiomeIds().stream()
 				.map(BiomeTableModel::namespace)
@@ -133,7 +132,7 @@ final class InfoReport {
 		return warnings;
 	}
 
-	/** Sets that cannot get a start, as none of their biomes is on, and sets that found no place. */
+	/** Sets none of whose biomes is on, and sets that found no place. */
 	private static List<Component> structureWarnings(List<Outcome> outcomes) {
 		List<String> withoutBiome = outcomes.stream().filter(outcome -> !outcome.possible()).map(Outcome::structureSet).toList();
 		List<String> unsatisfied = outcomes.stream().filter(outcome -> outcome.possible() && !outcome.satisfied()).map(Outcome::structureSet).toList();
@@ -179,12 +178,12 @@ final class InfoReport {
 		return ServerTexts.translatable(KEY + key, args).withStyle(ChatFormatting.YELLOW);
 	}
 
-	/** A short warning with the number of affected entries, which it lists on hover. */
+	/** Shows the number of entries and lists them on hover. */
 	private static Component listWarning(String key, int count, Component list) {
 		return ChatLines.withDetails(warning(key, count), list);
 	}
 
-	/** Structure sets have no translated names; their ids are readable enough, vanilla ones without the namespace. */
+	/** Structure sets have no translated names; vanilla ids go without the namespace. */
 	private static String names(List<String> sets) {
 		return sets.stream().map(InfoReport::name).collect(Collectors.joining(", "));
 	}

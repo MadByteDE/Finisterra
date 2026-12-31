@@ -34,9 +34,8 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The island above the descriptions of the options that shape it: first its outline, then its biomes and relief. Each is
- * computed anew only once the values have rested for a moment, so dragging a slider computes them once; the old picture
- * stays until a new one is ready.
+ * The island above the descriptions of the options: first its outline, then its biomes and relief. Computed only once the values have
+ * rested for a moment, so dragging a slider computes it once; the old picture stays until then.
  */
 public final class IslandPreview {
 	private static final long OUTLINE_QUIET_MILLIS = 250;
@@ -50,7 +49,7 @@ public final class IslandPreview {
 	private final Seed seed;
 	private final PreviewWorld world;
 	private final Function<Holder<Biome>, List<Component>> biomeInfo;
-	/** The picture pixel under the mouse, or -1, and since when the mouse is on it. */
+	/** The picture pixel under the mouse or -1, and since when. */
 	private int hoverPixel = -1;
 	private long hoverSince;
 	private long changedAt;
@@ -60,7 +59,7 @@ public final class IslandPreview {
 	private volatile @Nullable Surface surface;
 	private volatile @Nullable Picture shown;
 
-	/** What an outline shows: it is computed again only if this differs. */
+	/** Computed again only if this differs. */
 	private record Outline(IslandGeometry geometry, long coastSeed) {
 		static Outline of(FiniteWorldSettings settings, long seed) {
 			return new Outline(IslandGeometry.of(settings), ClimateFunction.coastSeed(seed));
@@ -71,17 +70,18 @@ public final class IslandPreview {
 		}
 	}
 
-	/** What a picture of the biomes shows. */
 	private record Surface(FiniteWorldSettings settings, long seed) {
 	}
 
-	/** @param surface null while only the outline is shown, as {@code biomes} */
+	/** {@code surface} and {@code biomes} are null while only the outline is shown. */
 	private record Picture(Outline outline, @Nullable Surface surface, int[] colors, @Nullable List<Holder<Biome>> biomes) {
 	}
 
 	/**
-	 * The seed of the world being created, which the preview needs fixed: an empty field gets a random one, as the world
-	 * would anyway.
+	 * The seed of the world being created; an empty field gets a random one, as the world would anyway.
+	 *
+	 * @param text the seed field
+	 * @param set  writes the seed field
 	 */
 	public record Seed(Supplier<String> text, Consumer<String> set) {
 		long value() {
@@ -99,10 +99,7 @@ public final class IslandPreview {
 		}
 	}
 
-	/**
-	 * @param pending   the settings as set so far
-	 * @param biomeInfo the lines shown for the biome under the mouse
-	 */
+	/** {@code pending} gives the settings as set so far, {@code biomeInfo} the lines for the biome under the mouse. */
 	IslandPreview(Supplier<FiniteWorldSettings> pending, Seed seed, PreviewWorld world, Function<Holder<Biome>, List<Component>> biomeInfo) {
 		this.pending = pending;
 		this.seed = seed;
@@ -124,16 +121,14 @@ public final class IslandPreview {
 	}
 
 	/**
-	 * The preview with one description's text below it, drawn here and not by YACL, so that scrolling a long text leaves
-	 * the picture in place.
-	 *
-	 * @param text the description, the same component even when its lines change
+	 * Draws the text below the picture here and not by YACL, so that scrolling a long text leaves the picture in place. {@code text} must
+	 * stay the same component even when its lines change.
 	 */
 	ImageRenderer fitting(Component text) {
 		return new Fitted(text);
 	}
 
-	/** Draws the picture as a square of {@code size}; pixels of one colour next to each other in a row become one rectangle. */
+	/** Pixels of one colour next to each other in a row become one rectangle. */
 	private void draw(Painter painter, int x, int y, int size) {
 		requestIfQuiet();
 		Picture current = shown;
@@ -157,17 +152,17 @@ public final class IslandPreview {
 		}
 	}
 
-	/** The graphics' fill, whose type differs between versions. */
+	/** The graphics' type differs between versions. */
 	interface Painter {
 		void fill(int x0, int y0, int x1, int y1, int color);
 	}
 
-	/** The graphics' text with shadow, whose type differs between versions. */
+	/** Likewise, with shadow. */
 	private interface Writer {
 		void text(FormattedCharSequence text, int x, int y, int color);
 	}
 
-	/** The biome under the mouse on the picture as last drawn. */
+	/** On the picture as last drawn. */
 	Optional<Holder<Biome>> hoveredBiome() {
 		Picture current = shown;
 		return hoverPixel >= 0 && current != null && current.biomes() != null ? Optional.of(current.biomes().get(hoverPixel)) : Optional.empty();
@@ -248,7 +243,7 @@ public final class IslandPreview {
 			return shown + textHeight;
 		}
 
-		/** The lines of the biome at a picture pixel, once the mouse has rested on that pixel for a moment; else none. */
+		/** Empty until the mouse has rested on the pixel for a moment. */
 		private List<FormattedCharSequence> hoveredLines(Font font, int column, int row, int width) {
 			Picture current = shown;
 			if (current == null || current.biomes() == null || column < 0 || row < 0 || column >= PIXELS || row >= PIXELS) {
@@ -268,7 +263,7 @@ public final class IslandPreview {
 					.toList();
 		}
 
-		/** The largest whole multiple of the picture that fits, unless that loses more than an eighth: then all the room. */
+		/** The largest whole multiple of the picture that fits, unless that loses more than an eighth. */
 		private static int sharpSize(int room) {
 			int sharp = room / PIXELS * PIXELS;
 			return sharp >= room - room / 8 ? sharp : room;
@@ -317,7 +312,7 @@ public final class IslandPreview {
 		});
 	}
 
-	/** Computes a picture in the background and shows it, if it is still wanted. */
+	/** In the background; shows the picture if it is still wanted. */
 	private void compute(Supplier<@Nullable Picture> picture) {
 		CompletableFuture.supplyAsync(picture, Util.backgroundExecutor()).whenComplete((result, error) -> {
 			if (error != null) {
@@ -328,7 +323,7 @@ public final class IslandPreview {
 		});
 	}
 
-	/** Shows a picture of the latest outline, unless the biomes of the same outline are shown or a newer picture is due. */
+	/** Unless the picture belongs to an older outline, or the biomes of the same one are shown. */
 	private synchronized void show(Picture picture) {
 		Picture current = shown;
 		boolean newerOutlineDue = !picture.outline().equals(outline);

@@ -8,10 +8,13 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * The region and climate a biome is chosen with, which differ from the terrain's: the terrain shift of cell cores
- * ({@link BiomeLayout#biomeShiftCorrection}), ocean biomes off the coast and the cave spots below the surface.
+ * The climate a biome is chosen with. Differs from the terrain's by the shift of cell cores ({@link
+ * BiomeLayout#biomeShiftCorrection}), ocean biomes off the coast and cave spots.
  *
- * @param climate by {@link ClimateParameter} ordinal
+ * @param region        biome region whose lookup decides
+ * @param climate       by {@link ClimateParameter} ordinal
+ * @param depth         0 at the surface
+ * @param windsweptCell whether windswept biomes may appear
  */
 record LookupClimate(int region, float[] climate, float depth, boolean windsweptCell) {
 	static LookupClimate at(BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
@@ -36,7 +39,6 @@ record LookupClimate(int region, float[] climate, float depth, boolean windswept
 		return new LookupClimate(region, climate, depth, layout.isWindsweptCell(cell));
 	}
 
-	/** The climate as the terrain has it. */
 	static float[] unquantized(Climate.TargetPoint point) {
 		long[] quantized = {point.temperature(), point.humidity(), point.continentalness(), point.erosion(), point.weirdness()};
 		float[] climate = new float[ClimateParameter.COUNT];

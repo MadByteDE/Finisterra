@@ -3,9 +3,8 @@ package de.madbyte.finisterra.worldgen.biome;
 import java.util.List;
 
 /**
- * The part of the vanilla world the island reads its climate from, as the vanilla position of the island's center.
- * Chosen where the terrain varies about as much as in the whole world, so that every island offers mountains as well as
- * lowlands without stretching the terrain, which would steepen every transition between terrain types.
+ * The vanilla position the island's center reads its climate from. Chosen where the terrain varies about as much as in the whole
+ * world, so that every island offers mountains and lowlands without stretching the terrain.
  */
 public record TerrainWindow(int x, int z) {
 	public static final TerrainWindow ORIGIN = new TerrainWindow(0, 0);
@@ -15,7 +14,6 @@ public record TerrainWindow(int x, int z) {
 	private static final int SEARCH_HALF_SIZE = 40960;
 	private static final int SAMPLES_PER_AXIS = 11;
 
-	/** The candidate whose terrain-shaping parameters vary most like the whole world's. */
 	static TerrainWindow find(TerrainSampler terrain, double islandHalfSize) {
 		double[] worldDeviations = SCORED.stream().mapToDouble(parameter -> Distribution.world(terrain, parameter).deviation()).toArray();
 		TerrainWindow best = ORIGIN;
@@ -44,7 +42,7 @@ public record TerrainWindow(int x, int z) {
 		return score;
 	}
 
-	/** The vanilla climate as the island sees it. */
+	/** As the island sees it. */
 	TerrainSampler applyTo(TerrainSampler terrain) {
 		return equals(ORIGIN) ? terrain : (parameter, sampleX, sampleZ) -> terrain.sample(parameter, sampleX + x, sampleZ + z);
 	}

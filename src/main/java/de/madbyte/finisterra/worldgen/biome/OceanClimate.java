@@ -4,14 +4,11 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Queue;
 
-/**
- * Temperature and humidity of the sea around the island: a field smoothed across the range centers of the island cells,
- * so oceans match the land next to them and fade between warm and cold.
- */
+/** Temperature and humidity of the sea: smoothed across the island cells, so oceans match the land next to them and fade between warm and cold. */
 final class OceanClimate {
-	/** Averaging passes over the ocean cells, enough to come close to a harmonic interpolation between the island cells, which has no streaks. */
+	/** Enough to come close to a harmonic interpolation, which has no streaks. */
 	private static final int SMOOTHING_PASSES = 150;
-	/** Half width of the band around the smoothed center; some vanilla variation remains within it. */
+	/** Leaves some vanilla variation around the smoothed center. */
 	private static final float BAND_HALF_WIDTH = 0.15F;
 
 	private final CellGrid grid;
@@ -24,7 +21,7 @@ final class OceanClimate {
 		this.humidity = humidity;
 	}
 
-	/** @param targets per grid cell, null off the island */
+	/** {@code targets} per grid cell, null off the island. */
 	static OceanClimate of(CellGrid grid, BiomePlacer.CellTarget[] targets) {
 		ClimateBox[] islandBoxes = Arrays.stream(targets).map(placed -> placed == null ? null : placed.box().climate()).toArray(ClimateBox[]::new);
 		ClimateBox[] nearest = nearestIslandBoxes(grid, islandBoxes);
@@ -32,14 +29,14 @@ final class OceanClimate {
 				smoothed(grid, islandBoxes, nearest, ClimateParameter.HUMIDITY));
 	}
 
-	/** The narrow range around the smoothed center at a position (0 to the world size), bilinear between cell centers. */
+	/** Bilinear between cell centers. */
 	ClimateRange rangeAt(ClimateParameter parameter, double u, double v) {
 		float[] centers = parameter == ClimateParameter.TEMPERATURE ? temperature : humidity;
 		float center = (float) WrappingGrid.bilinear(centers, grid.cellsPerAxis(), u / grid.cellSize() - 0.5, v / grid.cellSize() - 0.5);
 		return new ClimateRange(center - BAND_HALF_WIDTH, center + BAND_HALF_WIDTH);
 	}
 
-	/** Starting values for the smoothing: breadth-first from all island cells at once over the wrapping grid. */
+	/** Starting values for the smoothing: breadth-first from all island cells at once. */
 	private static ClimateBox[] nearestIslandBoxes(CellGrid grid, ClimateBox[] islandBoxes) {
 		ClimateBox[] nearest = islandBoxes.clone();
 		Queue<Integer> queue = new ArrayDeque<>();

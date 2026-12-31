@@ -14,8 +14,8 @@ import net.minecraft.world.level.biome.Biome;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The biome registry as far as mod APIs ask it whether a biome exists, answered from a lookup: worlds are decoded and
- * created with registry lookups, which are no registries (on 26.x when a dedicated server creates its world). Otherwise empty.
+ * Answers mod APIs that ask the registry whether a biome exists, from a lookup: worlds are decoded and created with lookups, which are
+ * no registries. Otherwise empty.
  */
 public final class LookupBiomeRegistry extends MappedRegistry<Biome> {
 	private final HolderGetter<Biome> biomes;

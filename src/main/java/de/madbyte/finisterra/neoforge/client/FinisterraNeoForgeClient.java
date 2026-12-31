@@ -16,8 +16,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 *///?}
 
 /**
- * NeoForge's client entry point. NeoForge takes the editor behind "Customize" from a registry (26.3 and older: an event)
- * of its own, so it is registered here; {@code WorldCreationUiStateMixin} covers the check whether a preset can be customized.
+ * Registers the editor behind "Customize", which NeoForge takes from a registry (26.3 and older: an event); {@code
+ * WorldCreationUiStateMixin} covers the check whether a preset can be customized.
  */
 @Mod(value = Finisterra.MOD_ID, dist = Dist.CLIENT)
 public final class FinisterraNeoForgeClient {

@@ -21,9 +21,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 *///?}
 
 /**
- * The vanilla climate functions and the {@link OffsetProbe}, which the biome layout samples before any chunk exists. They
- * are not part of the router, so nothing prepares their caches; caches and references are stripped before compiling them
- * directly.
+ * The vanilla climate and the {@link OffsetProbe}, which the layout samples before any chunk exists. Nothing prepares caches outside
+ * the router, so they are stripped before compiling.
  */
 public record VanillaTerrain(Map<ClimateParameter, DensityFunction> functions, DensityFunction surface) {
 	public VanillaTerrain {

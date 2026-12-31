@@ -8,15 +8,11 @@ import java.util.Map;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
- * Stands where vanilla had a registry reference and is wired only once per visitor: 1.21.1 copies and hashes the router
- * for every chunk and height query, and walks a shared function again at each of its uses (the island's climate, offset
- * and factor hold copies of vanilla's splines). Compares by identity. Details: docs/agents/island-shape.md.
+ * Stands where vanilla had a registry reference and is wired only once per visitor: 1.21.1 copies and hashes the router for every
+ * chunk, a shared function again at each use. Compares by identity. Details: docs/agents/island-shape.md.
  */
 public final class WiredOnce implements RuntimeFunction {
-	/**
-	 * The last visitor of this thread and what it made of each function; a chunk is wired on one thread. Never one per instance:
-	 * its value would lead back to its own key and keep every wired copy.
-	 */
+	/** Per thread, as a chunk is wired on one. Never one per instance: its value would lead back to its own key and keep every wired copy. */
 	private static final ThreadLocal<Wiring> LAST_WIRING = new ThreadLocal<>();
 
 	private final DensityFunction input;

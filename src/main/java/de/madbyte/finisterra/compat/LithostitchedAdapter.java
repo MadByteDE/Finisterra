@@ -37,9 +37,8 @@ import net.minecraft.world.level.dimension.LevelStem;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The overworld biomes of Lithostitched mods and data packs as biome regions, read from its biome injectors, as the island
- * keeps out of Lithostitched's own biome source. They are read by name; if that fails, they are left out with a warning.
- * Details: docs/agents/mod-compat.md.
+ * The overworld biomes of Lithostitched mods and data packs as biome regions, read by name from its biome injectors; if that fails,
+ * they are left out with a warning. Details: docs/agents/mod-compat.md.
  */
 final class LithostitchedAdapter {
 	private static final String EVENT = "dev.worldgen.lithostitched.api.event.AddBiomeInjectorsEvent";
@@ -49,7 +48,7 @@ final class LithostitchedAdapter {
 	private static final String PLACEMENT = "lithostitched:placement/";
 	/** Placed by functions that end above y 0 and keep water out, which no condition on the climate tells. */
 	private static final Set<String> AT_THE_BOTTOM = Set.of("regions_unexplored:inferno");
-	/** From this {@code worldgen_version} on, open-ended conditions end at vanilla's limit; before, its biome search overflowed with them. */
+	/** From this version on, open-ended conditions end at vanilla's limit; before, its biome search overflowed with them. */
 	private static final int LIMITED_SINCE_WORLDGEN_VERSION = 4;
 	private static final float VANILLA_LIMIT = 2.0F;
 	private static final Climate.Parameter FULL_RANGE = Climate.Parameter.span(-1.0F, 1.0F);
@@ -123,7 +122,7 @@ final class LithostitchedAdapter {
 		}
 	}
 
-	/** The injectors of data packs and of mods by id, in their order; like Lithostitched, a data pack's wins over a mod's. */
+	/** By id, in their order; like Lithostitched, a data pack's wins over a mod's. */
 	private static Map<String, Object> injectors(RegistryAccess registries) throws ReflectiveOperationException {
 		Map<String, Object> injectors = new TreeMap<>();
 		registries.lookup(INJECTORS).ifPresent(lookup -> lookup.listElements()
@@ -148,7 +147,7 @@ final class LithostitchedAdapter {
 		return conditions(parameters).keySet().stream().allMatch(condition -> ((Either<?, ?>) condition).left().isPresent());
 	}
 
-	/** Lithostitched's conditions on climate parameters as a climate point, the full range for parameters without one. */
+	/** The full range for parameters without a condition. */
 	private static Climate.ParameterPoint climatePoint(Object parameters, float limit, boolean atTheBottom) throws ReflectiveOperationException {
 		Map<String, Climate.Parameter> spans = new HashMap<>();
 		for (Map.Entry<?, ?> condition : conditions(parameters).entrySet()) {
@@ -177,7 +176,7 @@ final class LithostitchedAdapter {
 		return entries;
 	}
 
-	/** The world's holder for a biome Lithostitched holds from the registries it was given. */
+	/** The world's holder for one from the registries Lithostitched was given. */
 	private static Optional<Holder<Biome>> ours(HolderGetter<Biome> biomes, Object holder) {
 		return ((Holder<?>) holder).unwrapKey().flatMap(key -> BiomeMods.holder(biomes, biomeKey(key)));
 	}

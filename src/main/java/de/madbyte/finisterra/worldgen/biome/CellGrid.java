@@ -5,12 +5,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.IntPredicate;
 
-/**
- * Jittered cells that wrap with the world, each with a feature point. Positions are given as {@code u, v} from 0 to the
- * world size (world coordinates plus half the size); cell {@code column + row · cellsPerAxis}.
- */
+/** Jittered cells that wrap with the world, each with a feature point. {@code u, v} run from 0 to the world size; cell {@code column + row · cellsPerAxis}. */
 final class CellGrid {
-	/** Feature points stay in the central share of their cell, so two of them are at least 0.3 cells apart. */
+	/** Keeps two feature points at least 0.3 cells apart. */
 	static final double FEATURE_SPREAD = 0.7;
 
 	private final int cellsPerAxis;
@@ -40,7 +37,7 @@ final class CellGrid {
 		return cellSize * ((1.0 - FEATURE_SPREAD) / 2.0 + random.nextDouble() * FEATURE_SPREAD);
 	}
 
-	/** The same cells with the feature points the placer chose in the cells with a target. */
+	/** With the feature points the placer chose. */
 	CellGrid withFeaturesOf(BiomePlacer.CellTarget[] targets) {
 		double[] newX = featureOffsetX.clone();
 		double[] newZ = featureOffsetZ.clone();
@@ -77,12 +74,12 @@ final class CellGrid {
 		return cell / cellsPerAxis;
 	}
 
-	/** The cell at a column and row, across the seam. */
+	/** Across the seam. */
 	int cellAt(int column, int row) {
 		return Math.floorMod(column, cellsPerAxis) + Math.floorMod(row, cellsPerAxis) * cellsPerAxis;
 	}
 
-	/** World coordinates of a point {@code share} of the way across a cell, 0 at its western or northern edge. */
+	/** {@code share} is 0 at the western or northern edge. */
 	double x(int cell, double share) {
 		return (column(cell) + share) * cellSize - worldSize() / 2.0;
 	}
@@ -99,15 +96,12 @@ final class CellGrid {
 		return row(cell) * cellSize + featureOffsetZ[cell];
 	}
 
-	/** The shortest offset between two positions across the seam. */
+	/** The shortest one, across the seam. */
 	double wrapOffset(double offset) {
 		return offset - worldSize() * Math.rint(offset / worldSize());
 	}
 
-	/**
-	 * The closest feature point to a position, the distance to the second closest and to the closest one that passes
-	 * {@code isIsland}, in the surrounding 3×3 cells across the seam. The island distance is infinite without one.
-	 */
+	/** The closest feature points in the surrounding 3×3 cells, across the seam. */
 	Nearest nearest(double u, double v, IntPredicate isIsland) {
 		int column = (int) Math.floor(u / cellSize);
 		int row = (int) Math.floor(v / cellSize);
@@ -144,7 +138,7 @@ final class CellGrid {
 	record Nearest(int first, double firstOffsetX, double firstOffsetZ, double firstDistance, double secondDistance, double islandDistance) {
 	}
 
-	/** Cells at a grid (Chebyshev) distance between {@code minRing} and {@code maxRing} from a cell, across the seam. */
+	/** By grid (Chebyshev) distance, across the seam. */
 	List<Integer> cellsInRing(int center, int minRing, int maxRing, IntPredicate include) {
 		List<Integer> cells = new ArrayList<>();
 		int reach = Math.min(maxRing, cellsPerAxis / 2);
@@ -162,10 +156,7 @@ final class CellGrid {
 		return cells;
 	}
 
-	/**
-	 * Per cell, the island cells whose feature point can be the nearest one to some position in it: all that may lie
-	 * closer than the farthest corner of the cell is from the best candidate.
-	 */
+	/** Per cell, the island cells whose feature point can be the nearest one to some position in it. */
 	int[][] islandCandidates(IntPredicate isIsland) {
 		int[][] candidates = new int[cellCount()][];
 		boolean anyIsland = false;

@@ -3,7 +3,7 @@ package de.madbyte.finisterra.worldgen.biome;
 import java.util.Arrays;
 import java.util.List;
 
-/** The horizontal climate parameters of the multi-noise biome lookup; depth is left to vanilla. */
+/** The horizontal parameters of the biome lookup; depth is left to vanilla. */
 public enum ClimateParameter {
 	TEMPERATURE(false),
 	HUMIDITY(false),
@@ -20,7 +20,7 @@ public enum ClimateParameter {
 		this.shapesTerrain = shapesTerrain;
 	}
 
-	/** Terrain-shaping parameters are only shifted around cell cores, so the terrain (rivers included) stays vanilla elsewhere. */
+	/** These are only shifted around cell cores, so the terrain (rivers included) stays vanilla elsewhere. */
 	public boolean shapesTerrain() {
 		return shapesTerrain;
 	}

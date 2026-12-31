@@ -33,10 +33,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * Derives the noise settings of a finite world from the vanilla ones: every reference to the climate functions is
- * replaced, so terrain, aquifers and biomes all see the island and the biome layout.
- */
+/** Replaces every reference to the climate functions in the vanilla noise settings, so terrain, aquifers and biomes all see the island and the biome layout. */
 public final class FiniteNoiseSettings {
 	/** Shifts continentalness towards land, so that the island is mostly land. */
 	private static final float LAND_BIAS = 0.4F;
@@ -89,7 +86,7 @@ public final class FiniteNoiseSettings {
 				exclusion -> DensityCompat.withDryCaveSpots(exclusion, layouts, terrain));
 	}
 
-	/** Over the land rise between its shoreline and inland values; elsewhere as the rule for the whole router has it. */
+	/** Outside the land rise as the rule for the whole router has it. */
 	private static RiseBlend riseBlend(DensityFunction rise, ReplaceReferences rule, ReplaceReferences shore, ReplaceReferences inland) {
 		return (original, atShore) -> {
 			DensityFunction body = body(original);
@@ -100,10 +97,7 @@ public final class FiniteNoiseSettings {
 		};
 	}
 
-	/**
-	 * Climate parameters whose vanilla functions the final density does not reach, so that the island and the biome layout
-	 * miss them; for example when a mod replaced the terrain.
-	 */
+	/** Climate parameters whose vanilla functions the final density does not reach, for example when a mod replaced the terrain. */
 	public static Set<ClimateParameter> unreplacedClimate(NoiseGeneratorSettings vanilla) {
 		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
 		Map<ClimateParameter, Set<ResourceKey<DensityFunction>>> replaced = Map.of(ClimateParameter.CONTINENTALNESS, DensityKeys.CONTINENTS,
@@ -114,10 +108,7 @@ public final class FiniteNoiseSettings {
 				.collect(Collectors.toCollection(TreeSet::new));
 	}
 
-	/**
-	 * The other vanilla functions the island looks for by name (land rise, surface probe, cave roof) that the final density
-	 * does not reach; a function renamed by a Minecraft update would be skipped without an error.
-	 */
+	/** Other vanilla functions looked for by name; one renamed by a Minecraft update would be skipped without an error. */
 	public static List<String> missingTerrainFunctions(NoiseGeneratorSettings vanilla) {
 		Set<ResourceKey<DensityFunction>> reached = reachedFunctions(vanilla);
 		return Stream.of(DensityKeys.OFFSET, DensityKeys.FACTOR, DensityKeys.JAGGEDNESS, DensityKeys.SLOPED_CHEESE, Set.of(DensityKeys.ENTRANCES))
@@ -139,13 +130,13 @@ public final class FiniteNoiseSettings {
 		return DensityFunctions.add(continentalness, DensityFunctions.constant(LAND_BIAS));
 	}
 
-	/** The island's climate functions; each is shared by all users of the reference it replaces, one value per column. */
+	/** Each is shared by all users of the reference it replaces, one value per column. */
 	private record Climates(LayoutProvider layouts, VanillaTerrain terrain) {
 		DensityFunction of(DensityFunction input, ClimateParameter parameter, Role role) {
 			return DensityCompat.cachePerColumn(new ClimateFunction(input, parameter, role, layouts, terrain));
 		}
 
-		/** A role that ignores its input: reads no vanilla noise, which it would sample again at the window, past vanilla's caches. */
+		/** For a role that ignores its input: reads no vanilla noise, which it would sample again at the window, past vanilla's caches. */
 		DensityFunction ofColumn(Role role) {
 			return of(DensityFunctions.zero(), ClimateParameter.CONTINENTALNESS, role);
 		}
@@ -163,20 +154,15 @@ public final class FiniteNoiseSettings {
 		}
 	}
 
-	/** The function behind a registry reference. */
 	private static DensityFunction body(DensityFunctions.HolderHolder reference) {
 		return reference.function().value();
 	}
 
-	/**
-	 * Vanilla functions reach the climate functions through registry references, so matching the reference catches every
-	 * use, including nested ones. Each replacement is created once and reused, so all users share one cache.
-	 */
+	/** Matching the registry reference catches every use, nested ones too. Each replacement is created once, so all users share one cache. */
 	private static final class ReplaceReferences {
 		private final Map<ResourceKey<DensityFunction>, Replacement> replacements = new HashMap<>();
 		private final Map<ResourceKey<DensityFunction>, DensityFunction> created = new HashMap<>();
 
-		/** Replaces the references to continentalness, erosion and weirdness. */
 		static ReplaceReferences of(Replacement continentalness, Replacement erosion, Replacement weirdness) {
 			ReplaceReferences rule = new ReplaceReferences();
 			rule.replace(DensityKeys.CONTINENTS, continentalness);
@@ -209,8 +195,8 @@ public final class FiniteNoiseSettings {
 	}
 
 	/**
-	 * The terrain's height or factor blended over the land rise between its values at the shoreline and inland, instead of
-	 * following the profile's continentalness, so coastal mountains do not break off as walls. Details: docs/agents/island-shape.md.
+	 * Blends the terrain's height or factor over the land rise instead of following the profile's continentalness, so coastal mountains do
+	 * not break off as walls. Details: docs/agents/island-shape.md.
 	 */
 	@FunctionalInterface
 	private interface RiseBlend {

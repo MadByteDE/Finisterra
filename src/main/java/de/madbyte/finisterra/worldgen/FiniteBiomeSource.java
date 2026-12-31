@@ -54,9 +54,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 //?}
 
 /**
- * Overworld biome source of a finite world. It carries the {@link FiniteWorldSettings}, which makes them part of the
- * saved world, and the world's layout, which the terrain shares; biomes come from vanilla's multi-noise parameter list
- * with the climate the layout gives.
+ * Overworld biome source of a finite world. It stores the settings with the world and holds the layout, which the terrain shares;
+ * biomes come from vanilla's parameter list with the climate the layout gives.
  */
 public final class FiniteBiomeSource extends BiomeSource {
 	public static final Identifier ID = Finisterra.id("finite_island");
@@ -77,7 +76,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	// Lazy like the regions, and apart from them: these read biome tags, which are bound later.
 	private final Supplier<SingleBiome> singleBiome;
 	private final Supplier<ModOceans> modOceans;
-	/** The enabled biomes after a single one takes over the land; the layout keeps the lists before that. */
+	/** After a single biome takes over the land; the layout keeps the lists before that. */
 	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> worldParameters;
 	/** By the biomes an island leaves out; one entry per world in practice. */
 	private final Map<Set<String>, IslandParameters> islandParameters = new ConcurrentHashMap<>();
@@ -86,7 +85,6 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
-	/** The structures of sets with a woodland mansion, see {@link MansionFoundation#mansionSetStructures}. */
 	private volatile Set<Structure> mansionStructures = Set.of();
 
 	private FiniteBiomeSource(FiniteWorldSettings settings, BiomeRegions regions) {
@@ -120,7 +118,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return new FiniteBiomeSource(settings, new BiomeRegions(settings, parameters, storedRegions, storedWindswept, biomes));
 	}
 
-	/** The biome source of the server's overworld, if it is a finite world. */
+	/** Empty if the overworld is no finite world. */
 	public static Optional<FiniteBiomeSource> of(MinecraftServer server) {
 		return server.overworld().getChunkSource().getGenerator().getBiomeSource() instanceof FiniteBiomeSource source
 				? Optional.of(source)
@@ -135,12 +133,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return settings;
 	}
 
-	/** The same biomes with other settings, for a world about to be created. */
+	/** For a world about to be created. */
 	public FiniteBiomeSource withSettings(FiniteWorldSettings newSettings) {
 		return new FiniteBiomeSource(newSettings, regions.withSettings(newSettings));
 	}
 
-	/** For a world created anew from a saved one ("Re-Create"): the biome mods installed now, as in any new world. */
+	/** For "Re-Create": the biome mods installed now, as in any new world. */
 	public Optional<FiniteBiomeSource> withInstalledBiomeMods() {
 		return regions.isStored() ? Optional.of(new FiniteBiomeSource(settings, regions.asNewWorld())) : Optional.empty();
 	}
@@ -157,21 +155,17 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return singleBiome.get().biome();
 	}
 
-	/** Whether the settings name a single biome that is no land biome with cells, so that the island keeps its biomes. */
+	/** Whether the single biome is no land biome with cells, so that the island keeps its biomes. */
 	public boolean singleBiomeIgnored() {
 		return !settings.singleBiome().isEmpty() && singleBiome().isEmpty();
 	}
 
-	/** The biome a biome of the layout becomes in the world: the single biome for land biomes with cells. */
+	/** Differs from the layout with a single biome. */
 	public String biomeInWorld(String layoutBiome) {
 		return singleBiome.get().inWorld(layoutBiome);
 	}
 
-	/**
-	 * The world's lists for an island: the biomes it leaves out hand their climate to others, like disabled ones.
-	 *
-	 * @param outsideWindswept also without the windswept biomes, for outside their cells
-	 */
+	/** The biomes an island leaves out hand their climate to others; {@code outsideWindswept} applies outside the windswept cells. */
 	private record IslandParameters(List<Climate.ParameterList<Holder<Biome>>> all, List<Climate.ParameterList<Holder<Biome>>> outsideWindswept) {
 	}
 
@@ -189,7 +183,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return singleBiome.get().inWorld(regions.without(biomes));
 	}
 
-	/** Whether the structure may only generate above a low foundation, see {@link MansionFoundation}. */
+	/** See {@link MansionFoundation}. */
 	public boolean needsLowFoundation(Structure structure) {
 		return !steepMansionsAllowed && mansionStructures.contains(structure);
 	}
@@ -221,7 +215,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		return (quartX, quartY, quartZ) -> biomeAt(layout, quartX, quartY, quartZ, sampler.sample(quartX, quartY, quartZ));
 	}
 
-	/** Samples the climate of the whole chunk as one volume, like vanilla's multi-noise source. */
+	/** Samples the whole chunk as one volume, like vanilla's multi-noise source. */
 	@Override
 	public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ,
 			int quartSizeX, int quartSizeY, int quartSizeZ) {
@@ -250,12 +244,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 	*///?}
 
-	/** The biome at a climate already sampled there, for callers that also read the climate. */
+	/** For callers that already sampled the climate. */
 	public Holder<Biome> biomeAt(int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		return biomeAt(layouts.current().orElse(null), quartX, quartY, quartZ, point);
 	}
 
-	/** The biome for the terrain's climate, which biomes are not chosen with as it is, see {@link LookupClimate}. */
+	/** Biomes are not chosen with the terrain's climate as it is, see {@link LookupClimate}. */
 	private Holder<Biome> biomeAt(@Nullable BiomeLayout layout, int quartX, int quartY, int quartZ, Climate.TargetPoint point) {
 		if (layout == null) {
 			return regions.find(worldParameters.get(), TargetBox.VANILLA_REGION, point);
@@ -285,7 +279,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	}
 	*///?}
 
-	/** The island's own F3 lines, see {@link DebugFacts}; none before the layout exists. */
+	/** None before the layout exists. */
 	private Map<String, String> islandFacts(BlockPos feetPos, Climate.Sampler sampler) {
 		return layouts.current().map(layout -> {
 			int quartX = QuartPos.fromBlock(feetPos.getX());
@@ -296,7 +290,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		}).orElse(Map.of());
 	}
 
-	/** For F3, as vanilla's multi-noise source, but with the climate the island chooses biomes with. */
+	/** As vanilla's multi-noise source, but with the climate the island chooses biomes with. */
 	private Map<String, String> builderFacts(BlockPos feetPos, Climate.Sampler sampler) {
 		int quartX = QuartPos.fromBlock(feetPos.getX());
 		int quartY = QuartPos.fromBlock(feetPos.getY());

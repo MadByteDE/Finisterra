@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Canyons on the island start low, see {@link SubsurfaceCanyons}; 1.21.1's counterpart of the wrap in {@code NoiseBasedChunkGeneratorMixin}. */
+/** Canyons on the island start low, see {@link SubsurfaceCanyons}; newer versions: {@code NoiseBasedChunkGeneratorMixin}. */
 @Mixin(NoiseBasedChunkGenerator.class)
 abstract class CanyonCarverMixin {
 	@WrapOperation(

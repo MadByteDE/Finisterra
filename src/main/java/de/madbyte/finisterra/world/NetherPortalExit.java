@@ -3,9 +3,8 @@ package de.madbyte.finisterra.world;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 /**
- * Where a nether portal leads in a finite overworld. Vanilla would lead most of the nether into the ocean margin or beyond
- * the edge. With wrapping, the scaled position is wrapped; then it moves towards the island center until it lies on land
- * that the coast leaves alone.
+ * Vanilla would lead most of the Nether into the ocean margin or beyond the edge. The scaled position is wrapped, then moved towards
+ * the center until it lies on land clear of the coast.
  */
 public final class NetherPortalExit {
 	private static final double STEP_BLOCKS = 16.0;

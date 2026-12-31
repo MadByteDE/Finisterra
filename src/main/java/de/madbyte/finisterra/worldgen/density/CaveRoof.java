@@ -8,10 +8,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 /**
- * Keeps cheese caves below a roof of solid ground, narrows big cave entrances near the surface and closes entrances high
- * above it. Vanilla opens cheese caves where {@code sloped_cheese} exceeds the surface threshold, in density that grows
- * with depth × factor, so under the island's flat land they reach up close to the surface. Details:
- * docs/agents/island-shape.md.
+ * Keeps cheese caves below a roof of solid ground, which vanilla's density does not do under the island's flat land, narrows big
+ * entrances near the surface and closes those high above it. Details: docs/agents/island-shape.md.
  */
 public final class CaveRoof {
 	static final float MIN_ROOF_BLOCKS = 12.0F;
@@ -36,10 +34,10 @@ public final class CaveRoof {
 	}
 
 	/**
-	 * The final density with the roof and the narrowed entrances; unchanged, with a warning, if it has no vanilla cave
-	 * choice. Runs on vanilla's references, before the climate functions are replaced, which resolves them.
+	 * Runs on vanilla's references, before the climate functions are replaced. Unchanged, with a warning, without a vanilla cave choice.
 	 *
-	 * @param depth the router's depth, 0 at the base surface and growing by 1/128 per block downwards
+	 * @param finalDensity the router's final density
+	 * @param depth        0 at the base surface, growing by 1/128 per block downwards
 	 */
 	public static DensityFunction apply(DensityFunction finalDensity, DensityFunction depth) {
 		DensityFunction target = finalDensity;
@@ -80,10 +78,7 @@ public final class CaveRoof {
 				&& choice.input() instanceof DensityFunctions.HolderHolder reference && DensityKeys.isOneOf(reference, DensityKeys.SLOPED_CHEESE);
 	}
 
-	/**
-	 * Vanilla's entrances, {@code min(big, spaghetti)}, changed by height (docs/agents/island-shape.md). One instance replaces
-	 * every use, so they share one cache.
-	 */
+	/** Vanilla's entrances, {@code min(big, spaghetti)}, changed by height. One instance replaces every use, so they share one cache. */
 	private static final class Entrances {
 		private final DensityFunction depth;
 		private DensityFunction narrowed;
@@ -117,7 +112,7 @@ public final class CaveRoof {
 			return DensityFunctions.add(DensityFunctions.min(DensityFunctions.add(big, lift), DensityFunctions.add(spaghetti, highLift)), close);
 		}
 
-		/** 0 at {@code zeroBlocks} below the base surface, 1 at {@code fullBlocks}, linear and clamped; negative blocks lie above it. */
+		/** Linear and clamped; negative blocks lie above the base surface. */
 		private DensityFunction blocksBelowSurfaceShare(float zeroBlocks, float fullBlocks) {
 			float scale = 1.0F / (fullBlocks - zeroBlocks);
 			return DensityFunctions.add(DensityFunctions.constant(-zeroBlocks * scale),

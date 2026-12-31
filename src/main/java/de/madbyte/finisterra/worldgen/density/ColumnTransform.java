@@ -1,8 +1,8 @@
 package de.madbyte.finisterra.worldgen.density;
 
-/** Changes density values by a function that only depends on the column; free of Minecraft, so every version shares it. */
+/** Changes density values by column; free of Minecraft, so every version shares it. */
 public interface ColumnTransform {
-	/** The function for all values of a column, computed once per column. */
+	/** Computed once per column. */
 	ValueFunction column(int blockX, int blockZ);
 
 	default float apply(float value, int blockX, int blockZ) {

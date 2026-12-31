@@ -39,9 +39,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Leaves out the rock formations where they are off or scales their frequency, lets swamp huts into mangrove swamps, plans the
- * structure guarantee before vanilla derives its placements, and gives concentric ring sets (strongholds) a single start inside
- * the world, see {@link StrongholdRings}.
+ * Adjusts the structure sets of a finite world (rock formations, swamp huts), plans the structure guarantee before vanilla derives its
+ * placements, and gives strongholds a single start, see {@link StrongholdRings}.
  */
 @Mixin(ChunkGeneratorStructureState.class)
 abstract class ChunkGeneratorStructureStateMixin implements StructureGuaranteeAccess {

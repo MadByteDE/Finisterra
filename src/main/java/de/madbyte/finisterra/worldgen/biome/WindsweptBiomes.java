@@ -3,9 +3,8 @@ package de.madbyte.finisterra.worldgen.biome;
 import java.util.Set;
 
 /**
- * Windswept biomes, those whose surface lies wholly in erosion band 5: only their own cells keep rugged terrain, elsewhere
- * they hand their climate to other biomes. A world stores them when it is created, so that mods changed later cannot move its
- * layout. Details: docs/agents/biome-layout.md.
+ * Biomes whose surface lies wholly in erosion band 5: only their own cells keep rugged terrain. A world stores them when it is
+ * created, so that mods changed later cannot move its layout. Details: docs/agents/biome-layout.md.
  */
 public final class WindsweptBiomes {
 	public static final int SINCE_WORLDGEN_VERSION = 3;

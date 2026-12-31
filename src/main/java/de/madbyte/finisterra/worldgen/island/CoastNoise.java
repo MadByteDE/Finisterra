@@ -4,10 +4,7 @@ import de.madbyte.finisterra.worldgen.TileableNoise;
 
 import java.util.Random;
 
-/**
- * The noise that forms bays (high values) and headlands (low values) along the coast: warped and with finer detail, so
- * the shoreline has no regular waves.
- */
+/** Forms bays (high values) and headlands (low values); warped and with finer detail, so the shoreline has no regular waves. */
 record CoastNoise(TileableNoise bays, TileableNoise detail, TileableNoise warpX, TileableNoise warpZ, double warpBlocks) {
 	/** The warp shifts the noise by up to this share of the bay wavelength. */
 	private static final double WARP_SHARE = 0.5;

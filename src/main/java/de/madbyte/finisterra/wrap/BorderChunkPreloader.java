@@ -20,8 +20,8 @@ import org.jspecify.annotations.Nullable;
 /*import java.util.Comparator;*/
 
 /**
- * Keeps the chunks on the opposite side loaded while a player is close to an edge, so that wrapping does not wait for chunk generation,
- * and ticking within the simulation distance, so that minecarts and boats keep moving after they wrap.
+ * Keeps the chunks on the opposite side loaded while a player is close to an edge, so that wrapping does not wait for them, and
+ * ticking near the landing point, so that minecarts and boats keep moving.
  */
 public final class BorderChunkPreloader {
 	public static final Identifier TICKET_ID = Finisterra.id("wrap_preload");
@@ -42,7 +42,6 @@ public final class BorderChunkPreloader {
 	private static final int PASSING_RADIUS = 2;
 	/** Moving fewer blocks between two refreshes counts as staying, e.g. building at the edge. */
 	private static final double STAYING_BLOCKS = 4.0;
-	/** Where each player was at the previous refresh. */
 	private static final Map<ServerPlayer, Vec3> LAST_POSITIONS = new WeakHashMap<>();
 	/** A ticket of radius r lets entities tick up to r - 2 chunks away, like a player's simulation distance. */
 	private static final int ENTITY_TICKING_MARGIN = 2;
@@ -76,10 +75,7 @@ public final class BorderChunkPreloader {
 		}
 	}
 
-	/**
-	 * Grows by a chunk for every chunk closer to the edge while the player approaches it or stays: the whole view at once stalled
-	 * the loading around the player, and right after a wrap a full ticket would load the chunks left behind first.
-	 */
+	/** Grows while the player approaches the edge or stays: the whole view at once stalled the loading around the player. */
 	private static int radius(WorldBounds bounds, ServerPlayer player, @Nullable Vec3 previous, WorldBounds.Position target, int maxRadius) {
 		double distance = edgeDistance(bounds, player.getX(), player.getZ(), player, target);
 		int chunksToEdge = Math.max(0, (int) (distance / 16.0));
@@ -91,7 +87,7 @@ public final class BorderChunkPreloader {
 		return approaching ? radius : Math.min(radius, PASSING_RADIUS);
 	}
 
-	/** Distance from x, z to the edge (or the corner) the target lies beyond. */
+	/** To the edge or corner the target lies beyond. */
 	private static double edgeDistance(WorldBounds bounds, double x, double z, ServerPlayer player, WorldBounds.Position target) {
 		double distance = 0.0;
 		if (target.x() != player.getX()) {

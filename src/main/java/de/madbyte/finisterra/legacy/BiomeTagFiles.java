@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
 
-/** The biome tags of the data packs, read from their files: 1.21.1 binds them only after the dimensions are created. */
+/** Reads biome tags from the data pack files: 1.21.1 binds them only after the dimensions are created. */
 public final class BiomeTagFiles {
 	private BiomeTagFiles() {
 	}

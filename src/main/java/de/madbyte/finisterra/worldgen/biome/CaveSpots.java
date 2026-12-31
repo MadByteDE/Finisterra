@@ -12,28 +12,28 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Guaranteed cave biomes that vanilla would not form enough of under the island: where one covers too little of the land, spots
- * get its climate below the surface, for choosing biomes only. Details: docs/agents/biome-layout.md.
+ * Spots that get the climate of a guaranteed cave biome where vanilla forms too little of it, for choosing biomes only. Details:
+ * docs/agents/biome-layout.md.
  */
 public final class CaveSpots {
 	public static final CaveSpots NONE = new CaveSpots(List.of(), Map.of());
-	/** From this {@code worldgen_version} on, a spot's temperature counts towards its cost. */
+	/** From this version on, a spot's temperature counts towards its cost. */
 	public static final int TEMPERATURE_COST_SINCE_WORLDGEN_VERSION = 1;
-	/** From this {@code worldgen_version} on, cave biomes that mods place by functions of their own get spots ({@link CaveTarget#patch}). */
+	/** From this version on, cave biomes that mods place by functions of their own get spots ({@link CaveTarget#patch}). */
 	public static final int PATCHES_SINCE_WORLDGEN_VERSION = 5;
 	/** Vanilla's cave biomes begin at this depth; the surface lies around 0. */
 	public static final float CAVE_DEPTH = 0.2F;
 	/** Vanilla's depth of the bottom biomes (deep dark). */
 	public static final float BOTTOM_DEPTH = 1.1F;
-	/** Spots of bottom biomes reach up to this height: higher, they formed wherever the natural depth nearly reached vanilla's. */
+	/** Higher, bottom biomes formed wherever the natural depth nearly reached vanilla's. */
 	private static final int BOTTOM_TOP_Y = -16;
-	/** Radius of a spot in blocks, so that it has room for the biome's features and mobs. */
+	/** In blocks, with room for the biome's features and mobs. */
 	private static final double SPOT_RADIUS = 64.0;
-	/** Share of the land a guaranteed cave biome of default weight covers at least; below it, spots make up the difference (one at least). */
+	/** Of the land, for a cave biome of default weight; below it, spots make up the difference (one at least). */
 	private static final double MIN_LAND_SHARE = 0.015;
 	/**
-	 * The same for biomes that their mod sets in rare patches ({@link CaveTarget#patch}): one spot up to about island size 128. Above
-	 * {@link #PATCH_GROWTH_LAND} (about island size 96) they grow with the island, up to {@link #SPOT_RADIUS}.
+	 * For biomes that mods set in rare patches: one spot up to about island size 128. Above {@link #PATCH_GROWTH_LAND} (about island size
+	 * 96) they grow with the island, up to {@link #SPOT_RADIUS}.
 	 */
 	private static final double PATCH_RADIUS = 45.0;
 	private static final double PATCH_LAND_SHARE = 0.002;
@@ -45,16 +45,24 @@ public final class CaveSpots {
 	private static final int MAX_SPOTS_PER_BIOME = 4;
 	/** Depth at which the natural cover is estimated, amid vanilla's cave biomes. */
 	private static final float ESTIMATE_DEPTH = 0.5F;
-	/** Vanilla reaches the bottom biomes only below high ground, which continentalness from here on stands for in the estimate. */
+	/** Stands for high ground in the estimate, below which alone vanilla reaches the bottom biomes. */
 	private static final float HIGHLAND_CONTINENTALNESS = 0.3F;
-	/** Candidate centers lie this far inland at least (see {@link IslandShape#inlandShare}), so little of a spot is flooded. */
+	/** Of {@link IslandShape#inlandShare}, so little of a spot is flooded. */
 	private static final double MIN_INLAND_SHARE = 0.5;
-	/** The outline varies by up to this share of the radius, so spots are no circles. */
+	/** The radius varies by up to this share, so spots are no circles. */
 	private static final double IRREGULARITY = 0.3;
 	private static final int[] HARMONICS = {2, 3, 4};
 	private static final long SEED_SALT = 0x2545F4914F6CDD1DL;
 
-	/** A spot with the climate box it takes the cave into and the shift of the terrain-shaping parameters (by ordinal) at its center. */
+	/**
+	 * @param target  the cave biome
+	 * @param box     the climate the spot takes the cave into
+	 * @param x       center in world coordinates
+	 * @param z       likewise
+	 * @param radius  mean radius in blocks
+	 * @param shift   of the terrain-shaping parameters at the center, by ordinal
+	 * @param phases  shape of the outline
+	 */
 	public record Spot(CaveTarget target, TargetBox box, double x, double z, double radius, float[] shift, double[] phases) {
 		boolean contains(double px, double pz) {
 			double dx = px - x;
@@ -73,7 +81,7 @@ public final class CaveSpots {
 			return Math.hypot(dx, dz) <= radius * (1.0 + IRREGULARITY * sum / total);
 		}
 
-		/** Whether the spot decides the biome at a block: deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
+		/** Deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
 		public boolean appliesAt(float depth, int blockY) {
 			boolean bottom = target.bottom();
 			if (bottom && blockY > BOTTOM_TOP_Y) {
@@ -83,9 +91,11 @@ public final class CaveSpots {
 		}
 
 		/**
-		 * The climate for choosing biomes at a block where the spot {@link #appliesAt}, by {@link ClimateParameter} ordinal,
-		 * changed in place: terrain-shaping parameters shifted, temperature and humidity clamped into the spot's box. Returns
-		 * the depth to choose with: bottom spots lift it to {@link #BOTTOM_DEPTH}, so their biome also forms under low land.
+		 * Moves the climate of a block where the spot {@link #appliesAt} into its box, for choosing biomes.
+		 *
+		 * @param climate by {@link ClimateParameter} ordinal, changed in place
+		 * @param depth   the terrain's depth
+		 * @return the depth to choose with; bottom spots lift it, so their biome also forms under low land
 		 */
 		public float apply(float[] climate, float depth) {
 			for (ClimateParameter parameter : ClimateParameter.values()) {
@@ -95,13 +105,13 @@ public final class CaveSpots {
 			return target.bottom() ? Math.max(depth, BOTTOM_DEPTH) : depth;
 		}
 
-		/** Whether a block lies in the bottom biome of the spot, where aquifers stay dry as in vanilla's deep dark. */
+		/** Aquifers stay dry there, as in vanilla's deep dark. */
 		public boolean isDryBottom(int blockY) {
 			return target.bottom() && blockY <= BOTTOM_TOP_Y;
 		}
 	}
 
-	/** The radius of a cave biome's spots and the share of the land it covers at least with the default weight. */
+	/** Of the spots of a cave biome: their radius and the share of the land they cover at least with the default weight. */
 	private record Extent(double radius, double landShare) {
 		static Extent of(CaveTarget cave, double landBlocks) {
 			if (!cave.patch()) {
@@ -126,11 +136,7 @@ public final class CaveSpots {
 		this.naturalShares = Map.copyOf(naturalShares);
 	}
 
-	/**
-	 * @param caves      cave targets; those of the random tier never get spots, except bottom ones with {@code bottomSpot}
-	 * @param terrain    the vanilla climate read at the layout's terrain window, as {@link BiomeLayout#climate} takes it
-	 * @param config     whether bottom biomes always get a spot, reaching up to {@link #BOTTOM_TOP_Y}, and the worldgen version
-	 */
+	/** Caves of the random tier never get spots, except bottom ones with {@link BiomeLayout.Config#bottomCaveSpot}. */
 	static CaveSpots place(List<CaveTarget> caves, BiomeLayout layout, TerrainSampler terrain, BiomeLookup lookup, BiomeLayout.Config config,
 			long seed) {
 		boolean bottomSpot = config.bottomCaveSpot();
@@ -148,7 +154,7 @@ public final class CaveSpots {
 		return assignSpots(guaranteed, samples, natural, spacing, lookup, bottomSpot, temperatureCost, seed);
 	}
 
-	/** Samples on a grid over the land, without the shore. */
+	/** On a grid, without the shore. */
 	private static List<Sample> landSamples(BiomeLayout layout, TerrainSampler terrain, double spacing) {
 		IslandShape shape = layout.shape();
 		double halfSize = shape.geometry().halfSize();
@@ -165,7 +171,7 @@ public final class CaveSpots {
 		return samples;
 	}
 
-	/** Samples per biome as vanilla forms it amid the caves, plus the guaranteed bottom biomes below high ground. */
+	/** Samples per biome amid the caves, plus the guaranteed bottom biomes below high ground. */
 	private static Map<String, Integer> naturalCover(List<Sample> samples, List<CaveTarget> guaranteed, BiomeLookup lookup) {
 		Map<String, Integer> natural = new HashMap<>();
 		for (Sample sample : samples) {
@@ -180,10 +186,7 @@ public final class CaveSpots {
 		return natural;
 	}
 
-	/**
-	 * Spots for each guaranteed cave biome that covers too little of the land; bottom biomes get one with {@code bottomSpot}. What
-	 * weights above the default add comes last, so it takes no room from the other caves and leaves the usual spots in place.
-	 */
+	/** What weights above the default add comes last, so it takes no room from the other caves and leaves the usual spots in place. */
 	private static CaveSpots assignSpots(List<CaveTarget> guaranteed, List<Sample> samples, Map<String, Integer> natural, double spacing,
 			BiomeLookup lookup, boolean bottomSpot, boolean temperatureCost, long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
@@ -211,7 +214,7 @@ public final class CaveSpots {
 		return new CaveSpots(spots, naturalShares);
 	}
 
-	/** Spots that bring a cave biome from the samples found to its share of the land, times the abundance; negative if it has enough. */
+	/** Negative if the biome has enough. */
 	private static int missingSpots(Extent extent, double abundance, int found, int landSamples, double spacing) {
 		double spotSamples = Math.PI * extent.radius() * extent.radius() / (spacing * spacing);
 		double usualSamples = Math.max(spotSamples, extent.landShare() * landSamples);
@@ -219,7 +222,7 @@ public final class CaveSpots {
 		return (int) Math.min(MAX_SPOTS_PER_BIOME * Math.max(1.0, abundance), Math.ceil((wantedSamples - found) / spotSamples));
 	}
 
-	/** Adds up to {@code count} spots of a cave biome, as many as find a place. */
+	/** Fewer if they find no place. */
 	private static void addSpots(CaveTarget cave, double radius, int count, List<Sample> samples, List<Spot> spots, BiomeLookup lookup,
 			boolean temperatureCost, Random random) {
 		List<Sample> candidates = new ArrayList<>(samples);
@@ -237,7 +240,7 @@ public final class CaveSpots {
 		}
 	}
 
-	/** The climate the biome source chooses biomes with at a position, before caves. */
+	/** As the biome source chooses with it, before caves. */
 	private static float[] climateAt(BiomeLayout layout, BiomeLayout.CellLookup cell, TerrainSampler terrain, double x, double z) {
 		float[] climate = new float[ClimateParameter.COUNT];
 		for (ClimateParameter parameter : ClimateParameter.values()) {
@@ -254,9 +257,8 @@ public final class CaveSpots {
 	}
 
 	/**
-	 * The inland sample whose climate needs the least shift into one of the cave's boxes and then gives the cave, at least
-	 * two full radii from all spots so far; without inland samples any land sample. With {@code temperatureCost} temperature counts
-	 * too. Cave boxes can overlap, so the lookup checks the result.
+	 * The inland sample that needs the least shift, two full radii from all other spots; any land sample without inland ones. Cave boxes
+	 * can overlap, so the lookup checks the result.
 	 */
 	private static Spot bestSpot(CaveTarget cave, double radius, List<Sample> samples, List<Spot> spots, BiomeLookup lookup,
 			double[] phases, boolean temperatureCost) {
@@ -297,7 +299,7 @@ public final class CaveSpots {
 		return best;
 	}
 
-	/** The spot at a position, or null. */
+	/** Null outside the spots. */
 	public Spot spotAt(double x, double z) {
 		for (Spot spot : spots) {
 			if (spot.contains(x, z)) {
@@ -311,7 +313,7 @@ public final class CaveSpots {
 		return spots;
 	}
 
-	/** Estimated share of the land per guaranteed cave biome as vanilla forms it, before spots. */
+	/** Estimated share of the land per guaranteed cave biome, before spots. */
 	public Map<String, Double> naturalShares() {
 		return naturalShares;
 	}

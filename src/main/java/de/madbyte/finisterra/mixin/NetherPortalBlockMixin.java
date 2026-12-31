@@ -20,7 +20,7 @@ import net.minecraft.world.level.border.WorldBorder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Moves the Nether portal exit onto the island; vanilla only clamps it to the world border far outside a wrapping world. */
+/** Moves the Nether portal exit onto the island; vanilla only clamps it to the far border. */
 @Mixin(NetherPortalBlock.class)
 abstract class NetherPortalBlockMixin {
 	@WrapOperation(

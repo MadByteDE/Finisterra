@@ -22,12 +22,13 @@ import java.util.List;
 *///?}
 
 /**
- * A climate parameter of the terrain after the biome layout and the island (see {@link ClimateTransform}). The layout is
- * created when the function is compiled with the world seed.
+ * A climate parameter of the terrain after the biome layout and the island, see {@link ClimateTransform}.
  *
- * @param input   the vanilla function, read at the layout's terrain window
- * @param role    what the function gives, the climate the world sees unless it serves the land rise
- * @param terrain the vanilla climate, which the layout samples when it is created
+ * @param input     vanilla function, read at the layout's terrain window
+ * @param parameter the parameter it gives
+ * @param role      the climate the world sees unless it serves the land rise
+ * @param layouts   creates the layout when the function is compiled with the world seed
+ * @param terrain   vanilla climate, which the layout samples when it is created
  */
 public record ClimateFunction(DensityFunction input, ClimateParameter parameter, ClimateTransform.Role role, LayoutProvider layouts,
 		VanillaTerrain terrain) implements RuntimeFunction {
@@ -40,7 +41,7 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 		this(input, parameter, ClimateTransform.Role.PROFILE, layouts, terrain);
 	}
 
-	/** The coast seed of a world, as its terrain derives it from the world seed, for a preview before the world exists. */
+	/** As the terrain derives it from the world seed, for a preview before the world exists. */
 	public static long coastSeed(long worldSeed) {
 		return WorldgenRandom.Algorithm.XOROSHIRO.newInstance(worldSeed).forkPositional().fromHashOf(COAST_RANDOM).nextLong();
 	}
@@ -58,7 +59,7 @@ public record ClimateFunction(DensityFunction input, ClimateParameter parameter,
 		return rewritten == input ? this : new ClimateFunction(rewritten, parameter, role, layouts, terrain);
 	}
 
-	/** The layout of the world being compiled, the same for every function compiled with its seeds. */
+	/** The same for every function compiled with the seeds of a world. */
 	static BiomeLayout layout(LayoutProvider layouts, VanillaTerrain terrain, CompileContext context) {
 		return layouts.layoutFor(context.createRandom(LAYOUT_RANDOM).nextLong(), context.createRandom(COAST_RANDOM).nextLong(),
 				() -> terrain.compile(context));

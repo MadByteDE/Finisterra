@@ -15,10 +15,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
-/**
- * Translatable texts that the server sends to players. Clients without the mod lack its language files and would show
- * the bare key, so every text carries the English one from the mod's own {@code en_us.json} as fallback.
- */
+/** Texts that the server sends to players, with the English one as fallback: clients without the mod would show the bare key. */
 public final class ServerTexts {
 	private static final String ENGLISH = "/assets/" + Finisterra.MOD_ID + "/lang/en_us.json";
 

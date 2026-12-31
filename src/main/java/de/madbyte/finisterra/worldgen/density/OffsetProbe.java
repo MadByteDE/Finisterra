@@ -13,13 +13,13 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The surface height of the terrain from vanilla's offset plus its jaggedness, the surface at jagged peaks (surface y ≈
- * 128 · (offset + jaggedness) + 128), with {@link ProbeInput}s in place of the climate functions.
+ * The surface height from vanilla's offset plus its jaggedness (surface y ≈ 128 · (offset + jaggedness) + 128), with {@link
+ * ProbeInput}s in place of the climate functions.
  */
 public final class OffsetProbe {
 	private static final float SEA_SURFACE = 63.0F;
 
-	/** A compiled probe function, sampled at a block of the probe inputs. */
+	/** Samples the compiled probe at a block of the probe inputs. */
 	@FunctionalInterface
 	public interface BlockSampler {
 		float sample(int blockX, int blockZ);
@@ -28,7 +28,7 @@ public final class OffsetProbe {
 	private OffsetProbe() {
 	}
 
-	/** The probe function of the terrain the final density builds; zero if it has no vanilla offset. */
+	/** Zero if the final density has no vanilla offset. */
 	public static DensityFunction of(DensityFunction finalDensity) {
 		DensityFunction offset = find(finalDensity, DensityKeys.OFFSET);
 		if (offset == null) {
@@ -58,7 +58,7 @@ public final class OffsetProbe {
 		return key.get().equals(DensityKeys.RIDGES) ? new ProbeInput(ClimateParameter.WEIRDNESS) : null;
 	}
 
-	/** The first reference with one of the keys; the search does not look inside it or any later reference. */
+	/** Does not look inside the reference found or any later one. */
 	private static @Nullable DensityFunction find(DensityFunction function, Set<ResourceKey<DensityFunction>> keys) {
 		DensityFunction[] found = new DensityFunction[1];
 		DensityCompat.rewriteReferences(function, reference -> {

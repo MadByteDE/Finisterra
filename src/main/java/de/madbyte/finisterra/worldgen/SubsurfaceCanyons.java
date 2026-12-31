@@ -20,8 +20,8 @@ import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 *///?}
 
 /**
- * Canyons on the island start low enough to stay below flat land near sea level, where the aquifer would flood them into
- * long water channels. Starts above {@link #MAX_START_Y} are mirrored below it, so there are as many canyons as in vanilla.
+ * Mirrors high canyon starts below {@link #MAX_START_Y}: near sea level the aquifer would flood them into long water channels. There
+ * are as many canyons as in vanilla.
  */
 public final class SubsurfaceCanyons {
 	public static final int MAX_START_Y = 45;
@@ -54,7 +54,7 @@ public final class SubsurfaceCanyons {
 	}
 	*///?}
 
-	/** Mirrors samples above {@link #MAX_START_Y} below it; runtime-only, never encoded. */
+	/** Runtime-only, never encoded. */
 	private static final class MirroredBelow extends HeightProvider {
 		private final HeightProvider original;
 

@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 /*import net.minecraft.util.KeyDispatchDataCodec;
 *///?}
 
-/** A function that only exists in the router of a running world and is never stored, so it has no codec. */
+/** Only exists in the router of a running world and is never stored, so it has no codec. */
 public interface RuntimeFunction extends DensityFunction {
 	@Override
 	//? if >=26.1 {

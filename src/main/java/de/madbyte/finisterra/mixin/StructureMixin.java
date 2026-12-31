@@ -14,10 +14,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Turns down structures on the wrong side of the waterline (see {@link ShoreSide}) and woodland mansions (and the structures
- * of their set) on steep ground or sunk into a slope (see {@link MansionFoundation}).
- */
+/** Turns down structures on the wrong side of the waterline ({@link ShoreSide}) and mansions on unsuitable ground ({@link MansionFoundation}). */
 @Mixin(Structure.class)
 abstract class StructureMixin {
 	@ModifyReturnValue(method = "findValidGenerationPoint", at = @At("RETURN"))

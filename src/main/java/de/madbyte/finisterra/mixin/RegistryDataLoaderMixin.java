@@ -18,7 +18,7 @@ import de.madbyte.finisterra.legacy.BiomeTagFiles;
 import net.minecraft.server.packs.resources.ResourceManager;
 *///?}
 
-/** Hands the loaded worldgen registries and their biome tags to the biome mods and rules, before any biome source is decoded with them. */
+/** Hands the worldgen registries and biome tags to the biome mods and rules before any biome source is decoded with them. */
 @Mixin(RegistryDataLoader.class)
 abstract class RegistryDataLoaderMixin {
 	//? if >=26.1 {

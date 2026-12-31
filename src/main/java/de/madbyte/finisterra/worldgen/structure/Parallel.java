@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 import net.minecraft.util.Util;
 
-/** Runs independent work items on Minecraft's worker threads (one core stays free) and waits for all of them. */
+/** Runs independent work items on Minecraft's worker threads and waits for all of them; one core stays free. */
 final class Parallel {
 	private Parallel() {
 	}

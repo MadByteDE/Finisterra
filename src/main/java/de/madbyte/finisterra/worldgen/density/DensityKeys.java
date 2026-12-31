@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
-/** Keys of vanilla's overworld density functions, normal and large biomes; the names are the same in every Minecraft version. */
+/** Vanilla's overworld density functions, normal and large biomes; the names are the same in every Minecraft version. */
 public final class DensityKeys {
 	public static final Set<ResourceKey<DensityFunction>> CONTINENTS = overworld("continents");
 	public static final Set<ResourceKey<DensityFunction>> EROSION = overworld("erosion");

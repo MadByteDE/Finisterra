@@ -7,9 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.border.WorldBorder;
 
 /**
- * Manages the vanilla world border of a finite world: with wrapping far outside the world, only against runaway chunk
- * generation; without wrapping the vanilla default, with endless deep ocean beyond the edge. A border set by an operator
- * is left alone.
+ * Sets the vanilla border far outside a wrapping world, against runaway chunk generation, and to vanilla's default without wrapping. A
+ * border set by an operator is left alone.
  */
 public final class FiniteWorldBorder {
 	private FiniteWorldBorder() {
@@ -41,7 +40,7 @@ public final class FiniteWorldBorder {
 		*///?}
 	}
 
-	/** The vanilla default or one of the borders this class sets. */
+	/** Vanilla's default or a border this class sets. */
 	private static boolean isManaged(double size, double centerX, double centerZ, FiniteWorldSettings settings) {
 		return size >= WorldBorder.MAX_SIZE || size == sizeFor(settings, true) && centerX == 0.0 && centerZ == 0.0;
 	}

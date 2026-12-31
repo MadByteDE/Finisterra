@@ -2,7 +2,7 @@ package de.madbyte.finisterra.worldgen.biome;
 
 import java.util.Optional;
 
-/** Climate ranges in which the multi-noise lookup selects a biome. */
+/** Climate ranges in which the lookup selects a biome. */
 public record ClimateBox(ClimateRange temperature, ClimateRange humidity, ClimateRange continentalness, ClimateRange erosion,
 		ClimateRange weirdness) {
 	public static final ClimateBox UNCONSTRAINED = new ClimateBox(ClimateRange.FULL, ClimateRange.FULL, ClimateRange.FULL, ClimateRange.FULL,
@@ -27,10 +27,7 @@ public record ClimateBox(ClimateRange temperature, ClimateRange humidity, Climat
 				parameter == ClimateParameter.WEIRDNESS ? range : weirdness);
 	}
 
-	/**
-	 * The union of both boxes if it is a box itself: they differ in at most one parameter, where their ranges touch or
-	 * overlap. Vanilla splits the climate space finely, so merging makes placing a biome much cheaper.
-	 */
+	/** Empty unless the union is a box itself. Vanilla splits the climate space finely, so merging makes placing a biome much cheaper. */
 	public Optional<ClimateBox> mergedWith(ClimateBox other) {
 		ClimateParameter differing = null;
 		for (ClimateParameter parameter : ClimateParameter.values()) {
@@ -52,7 +49,7 @@ public record ClimateBox(ClimateRange temperature, ClimateRange humidity, Climat
 		return Optional.of(with(differing, new ClimateRange(Math.min(own.min(), theirs.min()), Math.max(own.max(), theirs.max()))));
 	}
 
-	/** How much terrain variety the box allows; larger means more vanilla terrain fits into it. */
+	/** Larger means more vanilla terrain fits into the box. */
 	public double terrainFreedom() {
 		return (double) continentalness.width() * erosion.width() * weirdness.width();
 	}

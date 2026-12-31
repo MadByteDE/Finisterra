@@ -1,9 +1,8 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 /**
- * Moves the terrain-shaping parameters of the island to the mean of a whole vanilla world, so that an island is neither
- * all mountains nor all flat; the variety comes from the {@link TerrainWindow}. The same everywhere, so it creates no
- * edges and matches at the seam.
+ * Moves the terrain-shaping parameters to the mean of a whole vanilla world, so that an island is neither all mountains nor all flat.
+ * The same everywhere, so it creates no edges and matches at the seam.
  */
 final class TerrainNormalization {
 	private final float[] offsets;
@@ -12,10 +11,7 @@ final class TerrainNormalization {
 		this.offsets = offsets;
 	}
 
-	/**
-	 * @param islandHalfSize half the width of the land whose distribution is corrected
-	 * @param erosionShift   added to the world's mean erosion, see {@link de.madbyte.finisterra.config.Mountains}
-	 */
+	/** {@code erosionShift} is added to the world's mean erosion, see {@link de.madbyte.finisterra.config.Mountains}. */
 	static TerrainNormalization measure(TerrainSampler terrain, double islandHalfSize, float erosionShift) {
 		float[] offsets = new float[ClimateParameter.COUNT];
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {

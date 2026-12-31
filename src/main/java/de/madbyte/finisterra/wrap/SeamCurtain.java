@@ -10,9 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Marks the seam for players close to it with a thin curtain of particles on the edge plane, densest in front of them.
- * Plain particle packets, so vanilla clients see it too. Players approaching fast (elytra) see it earlier, in larger
- * particles; otherwise only within the 32 blocks in which clients draw particles anyway.
+ * Marks the seam with a thin curtain of particles, plain packets that vanilla clients see too. Players approaching fast (elytra) see
+ * it earlier and in larger particles.
  */
 final class SeamCurtain {
 	static final int INTERVAL_TICKS = 2;
@@ -20,7 +19,7 @@ final class SeamCurtain {
 	/** Beyond this, clients would skip the particles unless told otherwise. */
 	private static final double CLIENT_PARTICLE_RANGE = 32.0;
 	private static final double MAX_DISTANCE = 96.0;
-	/** How far ahead an approaching player sees the curtain, in ticks of their current approach speed. */
+	/** In ticks of the player's approach speed. */
 	private static final double LEAD_TICKS = 60.0;
 	private static final ParticleOptions NEAR = VersionCompat.dust(ChatMessages.LOGO_LIGHT, ChatMessages.LOGO_DARK, 1.5F);
 	private static final ParticleOptions FAR = VersionCompat.dust(ChatMessages.LOGO_LIGHT, ChatMessages.LOGO_DARK, 4.0F);
@@ -47,7 +46,7 @@ final class SeamCurtain {
 		}
 	}
 
-	/** {@code approachSpeed}: blocks per tick towards the edge, negative when moving away. */
+	/** {@code approachSpeed} in blocks per tick, negative when moving away. */
 	private static double visibleDistance(double approachSpeed) {
 		return Math.clamp(approachSpeed * LEAD_TICKS, NEAR_DISTANCE, MAX_DISTANCE);
 	}

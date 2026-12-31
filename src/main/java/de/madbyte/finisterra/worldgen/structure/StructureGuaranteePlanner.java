@@ -47,38 +47,39 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import net.minecraft.world.level.Level;
 
 /**
- * Plans the starts of the guaranteed structure sets of a finite world (see {@link StructureGuarantee}) and replaces the
- * placement of every set that needs added starts with a {@link GuaranteedPlacement}. Sets whose vanilla attempts already
- * generate keep their placement, so they stay exactly vanilla. Details: docs/agents/structures.md.
+ * Plans the starts of the guaranteed structure sets and gives those that need added starts a {@link GuaranteedPlacement}; the others
+ * keep their placement and stay exactly vanilla. Details: docs/agents/structures.md.
  */
 public final class StructureGuaranteePlanner {
 	public static final String ANCIENT_CITIES = "minecraft:ancient_cities";
 	public static final TagKey<StructureSet> GUARANTEED = TagKey.create(Registries.STRUCTURE_SET, Finisterra.id("guaranteed"));
-	/** Structures that may also generate below the sea, but are meant to be found below the island; starts below the sea do not count. */
+	/** They may also generate below the sea, but are meant to be found below the island; only starts there count. */
 	private static final TagKey<StructureSet> GUARANTEED_UNDER_LAND = TagKey.create(Registries.STRUCTURE_SET, Finisterra.id("guaranteed_under_land"));
 	/**
-	 * Guaranteed structures that the uniform deep ocean around the island would otherwise get at almost every vanilla
-	 * attempt (ocean monuments): at most one per {@link #LIMITED_CHUNKS_PER_START} chunks of world size.
+	 * Structures the uniform deep ocean would get at almost every vanilla attempt (ocean monuments): at most one per {@link
+	 * #LIMITED_CHUNKS_PER_START} chunks of world size.
 	 */
 	private static final TagKey<StructureSet> LIMITED_BY_WORLD_SIZE = TagKey.create(Registries.STRUCTURE_SET, Finisterra.id("limited_by_world_size"));
 	private static final int MINIMUM_STARTS = 1;
-	/** The ocean ring grows with the world size, not with its area, so limited structures grow linearly. */
+	/** The ocean ring grows with the world size, not with its area. */
 	private static final int LIMITED_CHUNKS_PER_START = 64;
-	/** Each check runs the vanilla generation of the structure, which can take some milliseconds for jigsaw structures. */
+	/** Each check runs the structure's generation, some milliseconds for jigsaw structures. */
 	private static final int MAX_CHECKS = 64;
-	/** About this many samples per axis, whatever the world size: one per chunk on the smallest worlds, where beaches are thin. */
+	/** One sample per chunk on the smallest worlds, where beaches are thin. */
 	private static final int SAMPLES_PER_AXIS = 64;
 	private static final int CELL_CORE_TIER = 0;
 	private static final int SAMPLE_TIER = 1;
 
 	/**
+	 * @param structureSet  id of the set
+	 * @param possible      whether the world has a biome for it
 	 * @param vanillaStarts vanilla attempts on the island, whether or not they generate
 	 * @param added         starts added to reach the minimum
 	 * @param satisfied     whether at least one start is known to generate
 	 * @param removed       vanilla attempts dropped to stay within the limit of the world size
 	 */
 	public record Outcome(String structureSet, boolean possible, int vanillaStarts, int added, boolean satisfied, int removed) {
-		/** A set none of whose structures can start in the world, as none of their biomes is enabled. */
+		/** None of the biomes of its structures is enabled. */
 		static Outcome impossible(String structureSet) {
 			return new Outcome(structureSet, false, 0, 0, false, 0);
 		}
@@ -90,8 +91,9 @@ public final class StructureGuaranteePlanner {
 	}
 
 	/**
-	 * @param structureSets the possible structure sets of the level, with replaced placements where starts were added
-	 * @param replacements  replaced sets by their registry key, for lookups that go through the registry holder
+	 * @param structureSets the possible sets of the level, with replaced placements where starts were added
+	 * @param replacements  replaced sets by key, for lookups that go through the registry holder
+	 * @param outcomes      what was planned per set
 	 */
 	public record Plan(List<Holder<StructureSet>> structureSets, Map<ResourceKey<StructureSet>, Holder<StructureSet>> replacements,
 			List<Outcome> outcomes) {
@@ -107,7 +109,7 @@ public final class StructureGuaranteePlanner {
 	private final Set<Holder<Biome>> possibleBiomes;
 	private final int minChunk;
 	private final int maxChunk;
-	/** All starts per planned set, so that later sets can keep away from them (exclusion zones). */
+	/** So that later sets can keep away from them (exclusion zones). */
 	private final Map<ResourceKey<StructureSet>, List<Spot>> plannedStarts = new HashMap<>();
 
 	public StructureGuaranteePlanner(ChunkGeneratorStructureState state, FiniteBiomeSource biomeSource, StructureGuaranteeContext context) {
@@ -172,16 +174,13 @@ public final class StructureGuaranteePlanner {
 		return new Plan(List.copyOf(result), replacements, outcomes);
 	}
 
-	/**
-	 * Strongholds of mods with a placement of their own, which may start only far beyond the world edge. They are needed to reach the
-	 * End, so they start whatever the settings say, like vanilla's (see {@code StrongholdRings}).
-	 */
+	/** Strongholds of mods may start only far beyond the world edge. They are needed to reach the End, so they start whatever the settings say. */
 	private static boolean isSpreadStronghold(Holder<StructureSet> set) {
 		return set.value().placement() instanceof RandomSpreadStructurePlacement
 				&& set.value().structures().stream().anyMatch(entry -> entry.structure().is(StructureTags.EYE_OF_ENDER_LOCATED));
 	}
 
-	/** The starts of one set: vanilla's, plus added ones until it is satisfied, minus the ones over its limit. */
+	/** Vanilla's starts, plus added ones until the set is satisfied, minus the ones over its limit. */
 	private PlannedSet planSet(StructureSet set, String id, RandomSpreadStructurePlacement placement, boolean underLand, boolean limited) {
 		List<Spot> vanillaStarts = vanillaStarts(placement);
 		Set<Holder<Biome>> setBiomes = biomesOf(set);
@@ -249,8 +248,8 @@ public final class StructureGuaranteePlanner {
 	}
 
 	/**
-	 * Every chunk where vanilla attempts the set within the world, outside the seam. Vanilla's exclusion zones are left to
-	 * {@link StructureGuarantee}, since checking them here would ask the structure state for positions being planned.
+	 * Every attempt within the world, outside the seam. Exclusion zones are left to {@link StructureGuarantee}: checking them here would
+	 * ask for positions being planned.
 	 */
 	private List<Spot> vanillaStarts(RandomSpreadStructurePlacement placement) {
 		long seed = state.getLevelSeed();
@@ -270,7 +269,7 @@ public final class StructureGuaranteePlanner {
 		return starts;
 	}
 
-	/** Planned starts of a guaranteed set, otherwise the vanilla attempts of the set. */
+	/** Planned starts of a guaranteed set, otherwise its vanilla attempts. */
 	private List<Spot> startsOf(Holder<StructureSet> set) {
 		Optional<ResourceKey<StructureSet>> key = set.unwrapKey();
 		if (key.isPresent() && plannedStarts.containsKey(key.get())) {
@@ -279,7 +278,7 @@ public final class StructureGuaranteePlanner {
 		return set.value().placement() instanceof RandomSpreadStructurePlacement placement ? vanillaStarts(placement) : List.of();
 	}
 
-	/** A grid of spots over the world; the biome filter in {@link StructureGuarantee#plan} sorts out most of them. */
+	/** A grid over the world; the biome filter sorts out most of the spots. */
 	private List<Candidate> samples() {
 		int spacing = Math.max(1, settings.worldChunks() / SAMPLES_PER_AXIS);
 		List<Candidate> samples = new ArrayList<>();
@@ -302,10 +301,7 @@ public final class StructureGuaranteePlanner {
 		return VersionCompat.surfaceHeight(context.chunkGenerator(), blockX, blockZ, context.heightAccessor(), state.randomState());
 	}
 
-	/**
-	 * Runs the vanilla generation of the set's structures at the spot, the same as when the chunk is generated. Vanilla
-	 * tries every structure of a set until one generates, so one is enough.
-	 */
+	/** The same generation as when the chunk is generated. Vanilla tries every structure of a set until one generates, so one is enough. */
 	private boolean generates(StructureSet set, Spot spot) {
 		ChunkPos chunk = new ChunkPos(spot.chunkX(), spot.chunkZ());
 		RandomState randomState = state.randomState();
@@ -341,8 +337,8 @@ public final class StructureGuaranteePlanner {
 	}
 
 	/**
-	 * A single jigsaw block: how data packs remove a structure (an empty jigsaw piece in its place), which then exists
-	 * without any building. Other structures can be that small (buried treasure).
+	 * A single jigsaw block is how data packs remove a structure, which then exists without any building. Other structures can be that
+	 * small (buried treasure).
 	 */
 	private static boolean isPlaceholder(StructureStart start) {
 		BoundingBox box = start.getBoundingBox();
@@ -354,7 +350,7 @@ public final class StructureGuaranteePlanner {
 		return structure.biomes().stream().anyMatch(possibleBiomes::contains);
 	}
 
-	/** On the land side of the shoreline; bays can still reach in there. Without a layout every spot counts. */
+	/** Bays can still reach in there. Without a layout every spot counts. */
 	private boolean isUnderLand(Spot spot) {
 		return layout.map(cells -> cells.shape().shoreSeaShare(spot.centerX(), spot.centerZ()) <= 0.0).orElse(true);
 	}
@@ -364,7 +360,7 @@ public final class StructureGuaranteePlanner {
 				&& SeamFilter.allowsStructureStart(settings, spot.centerX(), spot.centerZ());
 	}
 
-	/** Guaranteed sets in the order of the possible sets, except that sets others keep away from come first (villages before outposts). */
+	/** Sets others keep away from come first (villages before outposts). */
 	private static List<Holder<StructureSet>> inPlanningOrder(List<Holder<StructureSet>> possibleSets, Set<ResourceKey<StructureSet>> guaranteed) {
 		List<Holder<StructureSet>> sets = possibleSets.stream().filter(set -> set.unwrapKey().filter(guaranteed::contains).isPresent()).toList();
 		Set<ResourceKey<StructureSet>> excluded = new HashSet<>();

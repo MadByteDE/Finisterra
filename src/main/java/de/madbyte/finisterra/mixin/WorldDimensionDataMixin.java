@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.WorldDimensions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** A dedicated server creates its world from {@code level-type}; a finite world takes its settings from the server config. */
+/** Gives a dedicated server's finite world ({@code level-type}) the settings of the server config. */
 @Mixin(targets = "net.minecraft.server.dedicated.DedicatedServerProperties$WorldDimensionData")
 abstract class WorldDimensionDataMixin {
 	@ModifyReturnValue(method = "create", at = @At("RETURN"))

@@ -1,9 +1,9 @@
 package de.madbyte.finisterra.worldgen.biome;
 
-/** Mean and standard deviation of a climate parameter over a square sampled on a regular grid. */
+/** Over a square sampled on a regular grid. */
 record Distribution(double mean, double deviation) {
 	private static final int SAMPLES_PER_AXIS = 41;
-	/** Large against the scale of the climate noises, so the samples represent the whole world. */
+	/** Large against the climate noises, so the samples represent the whole world. */
 	private static final double WORLD_HALF_SIZE = 32768.0;
 
 	static Distribution world(TerrainSampler terrain, ClimateParameter parameter) {

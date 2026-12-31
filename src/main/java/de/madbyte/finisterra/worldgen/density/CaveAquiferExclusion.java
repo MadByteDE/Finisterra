@@ -12,9 +12,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
- * Vanilla keeps aquifers out of its deep dark (no water or lava, ancient cities stay dry) by the terrain's erosion and
- * depth. Spots of bottom biomes (see {@link CaveSpots}) change only the climate biomes are chosen with, so they are
- * excluded here as well. 26.x only; 1.21.1 decides this inside its aquifer.
+ * Keeps water and lava out of spots of bottom biomes, as vanilla does in its deep dark by the terrain's climate, which spots do not
+ * change. 26.x only; 1.21.1 decides this inside its aquifer.
  */
 record CaveAquiferExclusion(DensityFunction input, LayoutProvider layouts, VanillaTerrain terrain) implements RuntimeFunction {
 	/** Any positive value excludes the aquifer. */

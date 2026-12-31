@@ -30,10 +30,7 @@ import org.jspecify.annotations.Nullable;
 /*import net.minecraft.world.level.levelgen.SurfaceRules;
 *///?}
 
-/**
- * The biomes of biome mods, which only hook into vanilla's multi-noise biome source. Without TerraBlender, Biolith or Lithostitched the
- * island has only the vanilla region; the TerraBlender adapter class is only loaded when TerraBlender is there.
- */
+/** The biomes of biome mods, which only hook into vanilla's own biome source. The TerraBlender adapter class is only loaded when TerraBlender is there. */
 public final class BiomeMods {
 	private static final boolean TERRABLENDER = Platform.INSTANCE.isModLoaded("terrablender");
 	private static final boolean BIOLITH = Platform.INSTANCE.isModLoaded("biolith");
@@ -45,7 +42,12 @@ public final class BiomeMods {
 	private BiomeMods() {
 	}
 
-	/** @param biomeTags the biome ids of every biome tag of these registries, by tag id, see {@link BiomeRuleTags} */
+	/**
+	 * Remembers the worldgen registries and reads the biome rules from their tags.
+	 *
+	 * @param loaded    the registries
+	 * @param biomeTags the biome ids of every biome tag, by tag id
+	 */
 	public static <T extends RegistryAccess> T useRegistries(T loaded, Supplier<Map<String, List<String>>> biomeTags) {
 		if (loaded.lookup(Registries.BIOME).isPresent()) {
 			registries = loaded;
@@ -54,12 +56,18 @@ public final class BiomeMods {
 		return loaded;
 	}
 
-	/** {@link #useRegistries} for registries whose tags are bound on loading (26.x). */
+	/** For registries whose tags are bound on loading (26.x). */
 	public static <T extends RegistryAccess> T useRegistries(T loaded) {
 		return useRegistries(loaded, () -> BiomeRuleTags.tagsOf(loaded));
 	}
 
-	/** The regions of the loaded biome mods, without vanilla's list, which the regions of Biolith and Lithostitched build on. */
+	/**
+	 * The regions of the loaded biome mods, without vanilla's list.
+	 *
+	 * @param biomes          the biome lookup
+	 * @param vanilla         vanilla's list, which the regions of Biolith and Lithostitched build on
+	 * @param worldgenVersion the world's {@code worldgen_version}
+	 */
 	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, int worldgenVersion) {
 		List<BiomeRegion> regions = new ArrayList<>();
 		if (TERRABLENDER) {
@@ -74,7 +82,7 @@ public final class BiomeMods {
 		return regions;
 	}
 
-	/** The replacements of every target as the world's biomes, sorted by id; missing ones are left out. */
+	/** Sorted by id; missing biomes are left out. */
 	static Map<ResourceKey<Biome>, List<Holder<Biome>>> sortedReplacements(HolderGetter<Biome> biomes,
 			Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> replaced) {
 		Map<ResourceKey<Biome>, List<Holder<Biome>>> sorted = new TreeMap<>(BY_ID);
@@ -84,8 +92,8 @@ public final class BiomeMods {
 	}
 
 	/**
-	 * Regions for mods that replace vanilla's biomes by their own: region n is vanilla's list without the removed biomes, with
-	 * the n-th replacement of every replaced biome and with all placed entries.
+	 * For mods that replace vanilla's biomes: region n is vanilla's list without the removed biomes, with the n-th replacement of every
+	 * replaced biome and all placed entries.
 	 */
 	static List<BiomeRegion> replacementRegions(String idPrefix, Climate.ParameterList<Holder<Biome>> vanilla, Set<ResourceKey<Biome>> removed,
 			List<Pair<Climate.ParameterPoint, Holder<Biome>>> placed, Map<ResourceKey<Biome>, List<Holder<Biome>>> replaced) {
@@ -107,7 +115,7 @@ public final class BiomeMods {
 		return regions;
 	}
 
-	/** Like TerraBlender, which skips biomes missing from the registry; a registration lookup throws for them instead. */
+	/** Empty for missing biomes, for which a registration lookup throws. */
 	static Optional<Holder<Biome>> holder(HolderGetter<Biome> biomes, ResourceKey<Biome> key) {
 		try {
 			return biomes.get(key).map(biome -> biome);
@@ -116,7 +124,7 @@ public final class BiomeMods {
 		}
 	}
 
-	/** Reads a field of a biome mod that has no API for its requests, with no compile dependency on it. */
+	/** For mods without an API for their requests; no compile dependency on them. */
 	static Object field(Class<?> owner, String name, Object instance) throws ReflectiveOperationException {
 		Field field = owner.getDeclaredField(name);
 		field.setAccessible(true);
@@ -144,7 +152,7 @@ public final class BiomeMods {
 	}
 	*///?}
 
-	/** Biomes a region holds where it leaves the choice to vanilla. */
+	/** Stand for a region's choice of vanilla. */
 	public static Set<String> placeholders() {
 		return TERRABLENDER ? Set.of(TerraBlenderAdapter.placeholder()) : Set.of();
 	}

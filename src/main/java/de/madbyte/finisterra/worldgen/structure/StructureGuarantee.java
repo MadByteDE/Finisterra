@@ -11,18 +11,15 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Decides where a guaranteed structure starts: every vanilla attempt on the island stays, and only if fewer than the
- * minimum of them would generate, more starts are added at candidate spots. Pure logic; checking whether a structure
- * really generates at a spot is up to the caller.
+ * Decides where a guaranteed structure starts: every vanilla attempt stays, and more starts are added only if fewer than the minimum
+ * would generate. Pure logic; the caller checks whether a structure generates at a spot.
  */
 public final class StructureGuarantee {
-	/** The start chunk of a structure. */
 	public record Spot(int chunkX, int chunkZ) {
 		static Spot ofBlock(double x, double z) {
 			return new Spot(Math.floorDiv((int) Math.floor(x), 16), Math.floorDiv((int) Math.floor(z), 16));
 		}
 
-		/** Block coordinates of the chunk's center. */
 		int centerX() {
 			return chunkX * 16 + 8;
 		}
@@ -31,7 +28,7 @@ public final class StructureGuarantee {
 			return chunkZ * 16 + 8;
 		}
 
-		/** Block coordinates of the chunk's corner, where jigsaw structures check their biome. */
+		/** Where jigsaw structures check their biome. */
 		int cornerX() {
 			return chunkX * 16;
 		}
@@ -51,25 +48,27 @@ public final class StructureGuarantee {
 		}
 	}
 
-	/** A spot where a start may be added. Lower tiers are tried first, e.g. the cores of fitting biome cells before samples. */
+	/** Lower tiers are tried first, e.g. the cores of fitting biome cells before samples. */
 	public record Candidate(Spot spot, int tier) {
 	}
 
 	/**
-	 * @param vanillaStarts    where vanilla would start the structure on the island
-	 * @param candidates       spots for additional starts
-	 * @param minSpacingChunks additional starts keep at least this distance to other starts of the structure
-	 * @param exclusions       starts of other structures to keep away from (e.g. villages for pillager outposts)
-	 * @param maxChecks        how many candidates may be checked at most, since each check can be expensive
+	 * @param vanillaStarts        where vanilla would start the structure on the island
+	 * @param candidates           spots for additional starts
+	 * @param minimum              starts that must generate
+	 * @param minSpacingChunks     distance of additional starts to the others
+	 * @param exclusions           starts of other structures to keep away from, e.g. villages for outposts
+	 * @param exclusionRangeChunks distance to those
+	 * @param maxChecks            limit of the checks, which can be expensive
 	 */
 	public record Request(List<Spot> vanillaStarts, List<Candidate> candidates, int minimum, int minSpacingChunks, List<Spot> exclusions,
 			int exclusionRangeChunks, int maxChecks) {
 	}
 
 	/**
-	 * @param starts    all starts, vanilla ones first; vanilla attempts that would not generate stay and fail as in vanilla
+	 * @param starts    vanilla ones first; those that would not generate stay and fail as in vanilla
 	 * @param added     how many of them were added
-	 * @param satisfied whether at least the minimum of starts is known to generate
+	 * @param satisfied whether the minimum is known to generate
 	 */
 	public record Result(List<Spot> starts, int added, boolean satisfied) {
 	}
@@ -78,12 +77,13 @@ public final class StructureGuarantee {
 	}
 
 	/**
-	 * Keeps the vanilla starts outside exclusion zones and checks them until the minimum is known to generate. If it is
-	 * not, starts are added, lowest tier first and farthest from the starts so far, within {@link Request#maxChecks()}.
+	 * Checks the vanilla starts until the minimum is known to generate; if it is not, adds starts, lowest tier first and farthest from the
+	 * others.
 	 *
-	 * @param mightGenerate a quick filter (e.g. by biome) that costs no checks; vanilla attempts only go through it if there
-	 *                      are more of them than checks, because a missed vanilla start would lead to an unnecessary added one
+	 * @param request       starts, candidates and limits
+	 * @param mightGenerate a quick filter that costs no checks; vanilla attempts only go through it if there are more than checks
 	 * @param generates     whether the structure would really generate at a spot
+	 * @param random        order of the checks
 	 */
 	public static Result plan(Request request, Predicate<Spot> mightGenerate, Predicate<Spot> generates, Random random) {
 		List<Spot> starts = new ArrayList<>(request.vanillaStarts().stream().filter(spot -> !isExcluded(spot, request)).toList());
@@ -126,9 +126,14 @@ public final class StructureGuarantee {
 	}
 
 	/**
-	 * Keeps at most {@code maximum} starts, all known to generate and spread out: the first valid one in random order, then
-	 * each time the valid one farthest from those kept. Starts the quick filter rejects are dropped without a check. If no
-	 * start is found within {@code maxChecks}, all starts stay.
+	 * Drops starts until at most the maximum is left, all known to generate and spread out. All stay if none is found within the checks.
+	 *
+	 * @param starts        the starts to choose from
+	 * @param maximum       how many may stay
+	 * @param mightGenerate a quick filter; starts it rejects are dropped without a check
+	 * @param generates     whether the structure would really generate at a spot
+	 * @param maxChecks     limit of the checks, which can be expensive
+	 * @param random        picks the first start
 	 */
 	public static List<Spot> limit(List<Spot> starts, int maximum, Predicate<Spot> mightGenerate, Predicate<Spot> generates, int maxChecks,
 			Random random) {
@@ -154,7 +159,7 @@ public final class StructureGuarantee {
 		return kept.isEmpty() ? starts : List.copyOf(kept);
 	}
 
-	/** The feature points of the island cells whose target biome is one of the structure's biomes; their terrain is shifted until it is certain. */
+	/** The feature points of cells whose target is one of the biomes: their terrain is shifted until the biome is certain. */
 	public static List<Candidate> cellCores(List<BiomeLayout.Placement> placements, Set<String> biomes, int tier) {
 		return placements.stream()
 				.filter(placement -> biomes.contains(placement.biome()))
@@ -176,8 +181,8 @@ public final class StructureGuarantee {
 	}
 
 	/**
-	 * Takes spots one by one, each time the one farthest from the starts so far (the first one on ties, so without starts the
-	 * first spot). Keeps each spot's distance to the nearest start, instead of comparing all pairs again.
+	 * Takes the spot farthest from the starts so far, the first one on ties. Keeps each spot's distance to the nearest start instead of
+	 * comparing all pairs again.
 	 */
 	private static final class FarthestFirst {
 		private final List<Spot> spots;

@@ -40,14 +40,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/**
- * The biome tab: per mod a collapsed group with a summary, a toggle and per biome a switch, its tier and its weight. Group
- * summaries and the frequency words follow the values set so far.
- */
+/** The biome tab: per mod a collapsed group with a summary, a toggle and per biome a switch, tier and weight. */
 final class BiomeOptions {
-	/** The weights the slider moves over; every default weight is one of them. */
+	/** Every default weight is one of them. */
 	private static final int[] WEIGHT_STEPS = {1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100};
-	/** Roughly half of (island size / cell size)² are island cells. */
+	/** Of (island size / cell size)², roughly. */
 	private static final double ISLAND_CELL_SHARE = 0.5;
 	/** Cells a weight asks for, as bounds between the words very rare … very common. */
 	private static final double[] FREQUENCY_BOUNDS = {0.2, 0.6, 1.5, 4.0};
@@ -61,26 +58,21 @@ final class BiomeOptions {
 	private final IntSupplier cellChunks;
 	private final IslandPreview preview;
 	private final Function<String, Optional<BiomeLook>> looks;
-	/** The single-biome option and its values, for the list that picks one. */
+	/** Shared by the option and the list that picks a biome. */
 	private Option<String> singleBiome;
 	private List<String> singleBiomeValues = List.of();
 	private final Map<String, Option<Boolean>> enabledOptions = new HashMap<>();
 	private final Map<String, Option<BiomeTier>> tierOptions = new HashMap<>();
 	private final Map<String, Option<Integer>> weightOptions = new HashMap<>();
 	private final Map<String, Label> summaries = new HashMap<>();
-	/** The summary as the last line of a group's description, which the description box reads anew while it shows. */
+	/** The last line of a group's description, which the description box reads anew while it shows. */
 	private final Map<String, MutableComponent> groupDescriptions = new HashMap<>();
 	private boolean ready;
-	/** Weights of the biomes with cells, the enabled ones and all, from the values set so far. */
+	/** Of the biomes with cells, from the values set so far. */
 	private int enabledWeight;
 	private int allWeight;
 
-	/**
-	 * @param islandChunks the island size set so far
-	 * @param cellChunks   the cell size set so far, automatic resolved
-	 * @param preview      the island preview, above every description
-	 * @param looks        weather and colours of a biome, for its description
-	 */
+	/** The suppliers give the values set so far, an automatic cell size resolved. */
 	BiomeOptions(Drafts drafts, BiomeCatalog catalog, IntSupplier islandChunks, IntSupplier cellChunks, IslandPreview preview,
 			Function<String, Optional<BiomeLook>> looks) {
 		this.drafts = drafts;
@@ -118,7 +110,7 @@ final class BiomeOptions {
 		return category.build();
 	}
 
-	/** "Off", then the land biomes with cells by name; a biome from the config that is none of them stays selectable. */
+	/** "Off", then the land biomes with cells by name; any other biome from the config stays selectable. */
 	private Option<String> singleBiomeOption() {
 		singleBiomeValues = new ArrayList<>();
 		singleBiomeValues.add("");
@@ -137,7 +129,7 @@ final class BiomeOptions {
 		return singleBiome;
 	}
 
-	/** A list of its own with YACL's search, as a cycling list is too long; a click takes the biome back to the screen. */
+	/** A list with YACL's search, as a cycling list is too long; a click takes the biome back to the screen. */
 	private ButtonOption singleBiomePicker() {
 		return ScreenOptions.button("single_biome.choose", Component.empty(), (screen, button) -> ScreenOptions.show(singleBiomeScreen(screen)), preview);
 	}
@@ -158,7 +150,6 @@ final class BiomeOptions {
 		return ScreenOptions.subScreen(Component.translatable(KEY + "single_biome"), buttons, parent);
 	}
 
-	/** A collapsed group whose description starts with the summary of the mod's biomes. */
 	private OptionGroup.Builder modGroup(String namespace) {
 		MutableComponent summary = Component.empty();
 		groupDescriptions.put(namespace, summary);
@@ -171,7 +162,7 @@ final class BiomeOptions {
 				.collapsed(true);
 	}
 
-	/** A biome's switch, then its tier and its weight if it has them. */
+	/** Tier and weight only for biomes that have them. */
 	private List<Option<?>> biomeOptions(String biome) {
 		List<Option<?>> options = new ArrayList<>();
 		options.add(tabOption(enabledOptions, biome, enabledBuilder(biome), BiomeRule::enabled, BiomeRule::withEnabled));
@@ -184,8 +175,8 @@ final class BiomeOptions {
 	}
 
 	/**
-	 * The options of a biome from the biome tab in a screen of their own, for a click on the island preview. They set the
-	 * options of the biome tab at once, which keep the values, so the screen needs no save of its own.
+	 * The options of one biome in a screen of their own, for a click on the island preview. They set those of the biome tab at once, so
+	 * the screen needs no save.
 	 */
 	Optional<Screen> biomeScreen(Screen parent, String biome) {
 		Option<Boolean> enabled = enabledOptions.get(biome);
@@ -204,14 +195,14 @@ final class BiomeOptions {
 		return Optional.of(ScreenOptions.subScreen(biomeName(biome), options, parent));
 	}
 
-	/** An option of the biome screen that reads and sets the option of the biome tab. */
+	/** Reads and sets the option of the biome tab. */
 	private static <T> Option<T> linked(Option.Builder<T> builder, Option<T> tabOption) {
 		return builder.binding(Binding.generic(tabOption.binding().defaultValue(), tabOption::pendingValue, tabOption::requestSet))
 				.instant(true)
 				.build();
 	}
 
-	/** An option of the biome tab, bound to a part of the biome's rule and kept for the summaries and the biome screen. */
+	/** Bound to a part of the biome's rule and kept for the summaries and the biome screen. */
 	private <T> Option<T> tabOption(Map<String, Option<T>> kept, String biome, Option.Builder<T> builder, Function<BiomeRule, T> get,
 			BiFunction<BiomeRule, T, BiomeRule> set) {
 		Option<T> option = builder.binding(drafts.bind(draft -> get.apply(draft.biomeRules.get(biome)),
@@ -220,7 +211,7 @@ final class BiomeOptions {
 		return option;
 	}
 
-	/** The options without a binding, shared by the biome tab and the biome screen. */
+	/** Without a binding, shared by the biome tab and the biome screen. */
 	private Option.Builder<Boolean> enabledBuilder(String biome) {
 		return Option.<Boolean>createBuilder()
 				.name(biomeName(biome))
@@ -249,7 +240,7 @@ final class BiomeOptions {
 				.addListener((self, event) -> updateSummaries());
 	}
 
-	/** Switches all biomes of the group off if any is on, otherwise all on. */
+	/** Switches all biomes off if any is on, otherwise all on. */
 	private ButtonOption groupToggle(String namespace) {
 		return ScreenOptions.button("group.toggle", Component.translatable(KEY + "group.apply"), (screen, button) -> {
 			List<Option<Boolean>> switches = table.biomesOf(namespace).stream().map(enabledOptions::get).toList();
@@ -258,7 +249,6 @@ final class BiomeOptions {
 		}, preview);
 	}
 
-	/** The rules as set so far. */
 	private Map<String, BiomeRule> pendingRules() {
 		Map<String, BiomeRule> rules = new HashMap<>();
 		drafts.saved.biomeRules.keySet().forEach(biome -> rules.put(biome, pendingRule(biome)));
@@ -273,7 +263,6 @@ final class BiomeOptions {
 				weight != null ? weightAt(weight.pendingValue(), rule.weight()) : rule.weight());
 	}
 
-	/** Enabled biomes per group and the share of the island their weights ask for. */
 	private void updateSummaries() {
 		if (!ready) {
 			return;
@@ -299,10 +288,9 @@ final class BiomeOptions {
 	}
 
 	/**
-	 * The weight with how often the biome appears, from the cells it asks for; for random biomes below one cell that is
-	 * their chance of one. Guaranteed biomes are at least "normal", as they get a cell anyway (standard ones if the island
-	 * has room). A disabled biome is compared with all biomes, so that its word stays when it is switched off. Caves have no cells
-	 * and get the number alone.
+	 * The weight with how often the biome appears, from the cells it asks for. Guaranteed biomes are at least "normal", as they get a cell
+	 * anyway. A disabled biome is compared with all biomes, so that its word stays when it is switched off. Caves have no cells and get
+	 * the number alone.
 	 */
 	private Component weightLabel(String biome, int weight) {
 		if (!ready || !catalog.hasCells(biome)) {
@@ -325,7 +313,6 @@ final class BiomeOptions {
 		return Component.translatable(KEY + "weight_frequency", weight, Component.translatable(KEY + "frequency." + FREQUENCIES[level]));
 	}
 
-	/** The biome's id, weather and colours, before a note for biomes without cells. */
 	private OptionDescription biomeDescription(String biome) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.literal(biome).withColor(ScreenOptions.MUTED));
@@ -337,12 +324,12 @@ final class BiomeOptions {
 		return ScreenOptions.description(preview, lines.toArray(Component[]::new));
 	}
 
-	/** The weight at a slider step; a weight between the steps stays as it is until the slider moves. */
+	/** A weight between the steps stays as it is until the slider moves. */
 	private static int weightAt(int step, int weight) {
 		return weightStep(weight) == step ? weight : WEIGHT_STEPS[step];
 	}
 
-	/** The step a weight lies on, or the next one above it. */
+	/** The step above for a weight between two. */
 	private static int weightStep(int weight) {
 		return IntStream.range(0, WEIGHT_STEPS.length).filter(i -> WEIGHT_STEPS[i] >= weight).findFirst().orElse(WEIGHT_STEPS.length - 1);
 	}

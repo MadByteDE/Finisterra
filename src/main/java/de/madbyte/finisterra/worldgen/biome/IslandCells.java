@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-/** The island cells within the grid of a {@link BiomePlacer}: which of them meet, and the land of the other grid cells. */
+/** Which island cells meet, and the land of the other grid cells. */
 final class IslandCells {
 	private final CellGrid grid;
 	private final List<Integer> cells;
@@ -29,9 +29,8 @@ final class IslandCells {
 	}
 
 	/**
-	 * Per island cell, the others whose areas can meet it: those in the surrounding 3×3 cells, and all cells closest to a
-	 * grid cell with land but no target. Its land takes the climate of these cells, so their areas meet there although they
-	 * can lie two cells apart, e.g. along the coast.
+	 * Per island cell, those in the surrounding 3×3 cells and all closest to a grid cell with land but no target, where their areas meet
+	 * although they can lie two cells apart.
 	 */
 	int[][] neighbours() {
 		List<Set<Integer>> around = new ArrayList<>();
@@ -63,7 +62,7 @@ final class IslandCells {
 		return grid.cellsInRing(cell, 0, ring, other -> islandIndex[other] >= 0).stream().map(other -> islandIndex[other]).toList();
 	}
 
-	/** Whether land lies anywhere in the grid cell, tested on a 5×5 grid. */
+	/** Tested on a 5×5 grid. */
 	private boolean hasLand(int cell) {
 		double minX = grid.x(cell, 0.0);
 		double minZ = grid.z(cell, 0.0);
@@ -77,10 +76,7 @@ final class IslandCells {
 		return false;
 	}
 
-	/**
-	 * Samples the land of every other grid cell, {@code perCell} times each, and hands each sample to the island cell with
-	 * the closest center, with the coast's continentalness and erosion and the narrowed weirdness.
-	 */
+	/** Samples the land of every other grid cell and hands each sample to the closest island cell. */
 	List<List<float[]>> shoreSamples(TerrainSampler terrain, ValleyNarrowing valleys, int perCell, Random random) {
 		List<List<float[]>> samples = new ArrayList<>();
 		cells.forEach(cell -> samples.add(new ArrayList<>()));
@@ -113,8 +109,8 @@ final class IslandCells {
 	}
 
 	/**
-	 * The island cell with the closest center, the first of the list on a tie. Searched ring by ring outwards: a cell in
-	 * ring r lies at least r cells away, so the search ends once r² exceeds the closest distance found.
+	 * Searched ring by ring outwards: a cell in ring r lies at least r cells away, so the search ends once r² exceeds the closest
+	 * distance. The first cell on a tie.
 	 */
 	private int nearestIslandCell(int cell) {
 		int perAxis = grid.cellsPerAxis();

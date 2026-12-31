@@ -1,6 +1,6 @@
 package de.madbyte.finisterra.worldgen.island;
 
-/** The island's outline as a picture for the settings screen: the whole world from seam to seam, north at the top. */
+/** The island's outline for the settings screen: the whole world from seam to seam, north at the top. */
 public final class IslandPicture {
 	public static final int LAND = 0xFF5D9447;
 	public static final int SHALLOWS = 0xFF4A8CC4;
@@ -11,7 +11,7 @@ public final class IslandPicture {
 	private IslandPicture() {
 	}
 
-	/** One colour (ARGB) per pixel, row by row, {@code pixels} a side. */
+	/** ARGB per pixel, row by row, {@code pixels} a side. */
 	public static int[] colors(IslandShape shape, int pixels) {
 		double size = 2.0 * shape.geometry().halfSize();
 		int[] colors = new int[pixels * pixels];

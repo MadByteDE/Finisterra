@@ -7,10 +7,11 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Small mushroom islands in the ocean margin. Each lowers the continentalness around its center through vanilla's step
- * onto its mushroom islands, so that the height rises as a dome. Details: docs/agents/island-shape.md.
+ * Mushroom islands in the ocean margin, each a dome along vanilla's step onto its mushroom islands. Details: docs/agents/island-
+ * shape.md.
  *
- * @param radius mean radius of the lowered continentalness; the outline of each islet varies by {@link #IRREGULARITY}
+ * @param islets the islets that found room
+ * @param radius mean radius, varied by {@link #IRREGULARITY}
  */
 record MushroomIslets(List<Islet> islets, double radius) {
 	static final MushroomIslets NONE = new MushroomIslets(List.of(), 0.0);
@@ -21,19 +22,18 @@ record MushroomIslets(List<Islet> islets, double radius) {
 	private static final double DOME_SHARE = 0.6;
 	/** Share over which an islet blends from the surrounding sea floor into its dome. */
 	private static final double BLEND_SHARE = 0.1;
-	/** The radius of an islet varies around it by up to this share, so that it is not round. */
+	/** The radius varies by up to this share, so that no islet is round. */
 	private static final double IRREGULARITY = 0.2;
 	private static final double MAX_RADIUS = 60.0;
 	private static final double MIN_RADIUS = 36.0;
 	/** Off the undeformed outline, where the sea floor has fallen to vanilla's deep ocean (-0.51), so islets rise from flat ground. */
 	private static final double START_BLOCKS = 64.0;
-	/** Islets end this far from the wrap seam, so that the ocean is uniform there. */
+	/** Keeps the ocean uniform at the wrap seam. */
 	private static final double SEAM_CLEARANCE_BLOCKS = 16.0;
-	/** Islets are spread evenly around the island, each shifted by up to this share of their spacing. */
+	/** Share of their even spacing around the island. */
 	private static final double ANGLE_JITTER = 0.3;
 
 	record Islet(double x, double z, Lobes outline) {
-		/** Share of the mean radius in the direction of the point. */
 		double radiusScale(double dx, double dz) {
 			return 1.0 + IRREGULARITY * (1.0 - 2.0 * outline.depth(Math.atan2(dz, dx)));
 		}
@@ -43,7 +43,7 @@ record MushroomIslets(List<Islet> islets, double radius) {
 		islets = List.copyOf(islets);
 	}
 
-	/** {@code count} islets in the margin; narrow margins get smaller ones or none. */
+	/** Narrow margins get smaller islets or none. */
 	static MushroomIslets place(IslandGeometry geometry, int count, Random random) {
 		int margin = geometry.marginBlocks();
 		double radius = Math.min(MAX_RADIUS, (margin - START_BLOCKS - SEAM_CLEARANCE_BLOCKS) / 2.0 / (1.0 + IRREGULARITY));
@@ -69,7 +69,7 @@ record MushroomIslets(List<Islet> islets, double radius) {
 		return new MushroomIslets(islets, radius);
 	}
 
-	/** How far into the closest islet a point lies: 0 on its outline and outside, 1 at its center. */
+	/** 0 outside, 1 at the center of the closest islet. */
 	double depth(double x, double z) {
 		double deepest = 0.0;
 		double extent = radius * (1.0 + IRREGULARITY);
@@ -84,7 +84,6 @@ record MushroomIslets(List<Islet> islets, double radius) {
 		return deepest;
 	}
 
-	/** The surrounding continentalness lowered by the islet at this {@link #depth}. */
 	static float continentalness(float continentalness, double depth) {
 		if (depth <= 0.0) {
 			return continentalness;
@@ -95,7 +94,7 @@ record MushroomIslets(List<Islet> islets, double radius) {
 		return (float) Math.min(continentalness, blended);
 	}
 
-	/** The inverse of the smoothstep that vanilla's spline climbs with: where along the step the given share of the height is reached. */
+	/** The inverse of the smoothstep that vanilla's spline climbs with. */
 	private static double stepShare(double height) {
 		return 0.5 - Math.sin(Math.asin(1.0 - 2.0 * height) / 3.0);
 	}

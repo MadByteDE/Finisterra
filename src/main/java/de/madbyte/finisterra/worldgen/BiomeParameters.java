@@ -31,11 +31,11 @@ import java.util.stream.Stream;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * Reads cell targets from the multi-noise parameter lists of the biome regions (index 0 vanilla, then the regions of biome
- * mods) and hands the climate of disabled biomes to enabled ones.
+ * Reads cell targets from the parameter lists of the biome regions (index 0 vanilla, then biome mods) and hands the climate of
+ * disabled biomes to enabled ones.
  */
 final class BiomeParameters {
-	/** Biomes that only exist as thin lines (valleys, coast bands); they cannot fill a cell. */
+	/** They only form thin lines (valleys, coast bands) and cannot fill a cell. */
 	static final Set<String> LINEAR_BIOMES = Set.of("minecraft:river", "minecraft:frozen_river", "minecraft:beach", "minecraft:snowy_beach",
 			"minecraft:stony_shore");
 	/** Vanilla's inland begins above this; below lie its coast, oceans and mushroom islands. */
@@ -45,18 +45,15 @@ final class BiomeParameters {
 	private static final float SEA_MAX_CONTINENTALNESS = -0.19F;
 	/** From this version on, a disabled ocean hands its climate only to another ocean, not to mushroom fields or land. */
 	static final int SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION = 3;
-	/**
-	 * From this version on, land and sea never take over from each other: disabling every ocean disables none, only land takes
-	 * over from land and beaches, and a region without enabled land uses that of the others.
-	 */
+	/** From this version on, land and sea never take over from each other, and a region without enabled land uses that of the others. */
 	static final int SEA_AND_LAND_APART_SINCE_WORLDGEN_VERSION = 4;
-	/** From this version on, a disabled ocean hands its climate to one of the same depth first, before the temperature counts. */
+	/** From this version on, a disabled ocean hands its climate to one of the same depth first. */
 	private static final int SAME_DEPTH_SINCE_WORLDGEN_VERSION = 5;
-	/** From this {@code worldgen_version} on, a cave biome of low weight gets fewer spots; before, weights had no effect on caves. */
+	/** From this version on, a cave biome of low weight gets fewer spots; before, weights had no effect on caves. */
 	private static final int CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 4;
-	/** From this one on, a cave biome of a weight above the default gets more spots. */
+	/** From this version on, a cave biome of a weight above the default gets more spots. */
 	private static final int HIGH_CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION = 5;
-	/** How much more a terrain mismatch counts than a climate mismatch when substituting a disabled biome. */
+	/** How much more a terrain mismatch counts than a climate mismatch. */
 	private static final double TERRAIN_SUBSTITUTE_WEIGHT = 100.0;
 	/** Biomes listed only from this depth on form at the bottom of the world (deep dark at 1.1). */
 	private static final float BOTTOM_DEPTH = 1.0F;
@@ -65,7 +62,7 @@ final class BiomeParameters {
 	private static final float MOUNTAIN_EROSION_MAX = -0.375F;
 	/** Share of the surface entries outside band 5 that must lie in the mountains for a mountain biome. */
 	private static final double MOUNTAIN_SHARE = 0.75;
-	/** Vanilla's full range, which a shift of the continentalness leaves as it is. */
+	/** Vanilla's full range, which a shift leaves as it is. */
 	private static final long FULL_MIN = Climate.quantizeCoord(-1.0F);
 	private static final long FULL_MAX = Climate.quantizeCoord(1.0F);
 
@@ -85,10 +82,7 @@ final class BiomeParameters {
 		return new ClimateRange(Climate.unquantizeCoord(parameter.min()), Climate.unquantizeCoord(parameter.max()));
 	}
 
-	/**
-	 * Biomes that form on their own and never get cells: linear biomes and those whose surface lies at the coast or under
-	 * the sea (oceans, mushroom fields). A cell of their own would lower the land into a lake or bay.
-	 */
+	/** Linear biomes and those whose surface lies at the coast or under the sea: a cell of their own would lower the land into a lake or bay. */
 	static <T> Set<String> withoutCells(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> linear) {
 		long coast = Climate.quantizeCoord(COAST_CONTINENTALNESS);
 		Set<String> without = new HashSet<>(linear);
@@ -96,14 +90,13 @@ final class BiomeParameters {
 		return without;
 	}
 
-	/** Biomes that cells can be assigned to: with a surface entry, and not among the biomes without cells. */
 	static <T> Set<String> cellBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, Set<String> withoutCells) {
 		Set<String> biomes = surfaceBiomes(regions, idOf);
 		biomes.removeAll(withoutCells);
 		return biomes;
 	}
 
-	/** The parameter lists with the entries of the given biomes handed to other biomes, for single-biome islands. */
+	/** For single-biome islands. */
 	static <T> List<Climate.ParameterList<T>> withBiomesHandedTo(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			Map<String, T> handover) {
 		return regions.stream().map(parameters -> new Climate.ParameterList<>(parameters.values().stream()
@@ -114,10 +107,7 @@ final class BiomeParameters {
 				.toList())).toList();
 	}
 
-	/**
-	 * Targets of the enabled surface biomes with cells, ordered by tier and priority. Their boxes are merged where possible
-	 * and sorted by terrain variety.
-	 */
+	/** Ordered by tier and priority, their boxes merged where possible and sorted by terrain variety. */
 	static <T> List<BiomeTarget> cellTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> withoutCells, Set<String> windswept) {
 		List<Set<String>> mountainBiomes = regions.stream().map(parameters -> mountainBiomes(parameters, idOf)).toList();
@@ -137,7 +127,7 @@ final class BiomeParameters {
 		return targets;
 	}
 
-	/** The points of the entries that pass {@code include}, by biome in the order of the lists, then by region. */
+	/** By biome in the order of the lists, then by region. */
 	private static <T> Map<String, Map<Integer, List<Climate.ParameterPoint>>> byBiomeAndRegion(List<Climate.ParameterList<T>> regions,
 			Function<T, String> idOf, EntryFilter include) {
 		Map<String, Map<Integer, List<Climate.ParameterPoint>>> points = new LinkedHashMap<>();
@@ -157,7 +147,6 @@ final class BiomeParameters {
 		boolean test(int region, String biome, Climate.ParameterPoint point);
 	}
 
-	/** A biome's points merged into boxes per region. */
 	private static Stream<TargetBox> targetBoxes(Map<Integer, List<Climate.ParameterPoint>> byRegion) {
 		return byRegion.entrySet().stream()
 				.flatMap(region -> merged(region.getValue().stream().map(BiomeParameters::boxOf).toList()).stream()
@@ -184,7 +173,7 @@ final class BiomeParameters {
 		return result;
 	}
 
-	/** Targets of the enabled biomes without a surface entry (caves), ordered by tier and priority. */
+	/** Enabled biomes without a surface entry, ordered by tier and priority. */
 	static <T> List<CaveTarget> caveTargets(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> excluded) {
 		Set<String> surface = surfaceBiomes(regions, idOf);
@@ -216,8 +205,8 @@ final class BiomeParameters {
 	}
 
 	/**
-	 * The parameter list with the continentalness range of every cave biome raised by {@code shift}, against the land bias;
-	 * full ranges stay. Surface ranges ending at vanilla's top reach up by the same shift, so caves do not come up in valleys.
+	 * Raises the continentalness of cave biomes against the land bias; full ranges stay. Surface ranges ending at vanilla's top reach up
+	 * by the same shift, so caves do not come up in valleys.
 	 */
 	static <T> List<Climate.ParameterList<T>> withCaveContinentalnessShift(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			float shift) {
@@ -244,7 +233,7 @@ final class BiomeParameters {
 		return new Climate.ParameterList<>(shifted);
 	}
 
-	/** Whether an enabled biome forms land: a surface entry inland of the coast, other than the excluded biomes. */
+	/** A biome forms land with a surface entry inland of the coast. */
 	static <T> boolean hasEnabledLandBiome(List<Climate.ParameterList<T>> regions, Function<T, String> idOf, FiniteWorldSettings settings,
 			Set<String> excluded) {
 		long coast = Climate.quantizeCoord(COAST_CONTINENTALNESS);
@@ -256,11 +245,8 @@ final class BiomeParameters {
 	}
 
 	/**
-	 * The parameter lists with the climate of every disabled biome handed to the closest enabled surface biome, instead of
-	 * gaps that the lookup would fill with whatever lies nearest; mountain biomes hand over their surface entries outside the
-	 * mountains the same way. Details: docs/agents/biome-layout.md.
-	 *
-	 * @param noSubstitutes biomes that never take over (linear biomes, placeholders of biome mods)
+	 * Hands the climate of disabled biomes to the closest enabled ones, as the lookup would fill gaps with whatever lies nearest; mountain
+	 * biomes hand over their entries outside the mountains too. Details: docs/agents/biome-layout.md.
 	 */
 	static <T> List<Climate.ParameterList<T>> withoutDisabledBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			FiniteWorldSettings settings, Set<String> noSubstitutes) {
@@ -316,7 +302,7 @@ final class BiomeParameters {
 		return box.continentalness().max() <= SEA_MAX_CONTINENTALNESS;
 	}
 
-	/** The substitutes of one kind: the preferred ones, else the others; all preferred ones if neither has any. */
+	/** The preferred ones of the kind, else the others; all preferred ones if neither has any. */
 	private static <T> List<Pair<ClimateBox, T>> ofKind(Predicate<ClimateBox> kind, List<Pair<ClimateBox, T>> preferred,
 			List<Pair<ClimateBox, T>> others) {
 		return Stream.of(preferred, others)
@@ -326,14 +312,14 @@ final class BiomeParameters {
 				.orElse(preferred);
 	}
 
-	/** Shallow oceans for a shallow one and deep oceans for a deep one, whatever their temperature; all if there are none. */
+	/** All if there are none. */
 	private static <T> List<Pair<ClimateBox, T>> ofSameDepth(List<Pair<ClimateBox, T>> sea, ClimateBox box) {
 		List<Pair<ClimateBox, T>> sameDepth = sea.stream()
 				.filter(candidate -> candidate.getFirst().continentalness().overlaps(box.continentalness())).toList();
 		return sameDepth.isEmpty() ? sea : sameDepth;
 	}
 
-	/** The kept entries, then those handed over, each with its closest substitute; without substitutes only the former. */
+	/** Without substitutes only the kept entries. */
 	private static <T> Climate.ParameterList<T> withHandedOver(List<Pair<Climate.ParameterPoint, T>> kept,
 			List<Pair<Climate.ParameterPoint, T>> handedOver, Function<ClimateBox, List<Pair<ClimateBox, T>>> substitutesFor) {
 		List<Pair<Climate.ParameterPoint, T>> result = new ArrayList<>(kept);
@@ -347,7 +333,7 @@ final class BiomeParameters {
 		return new Climate.ParameterList<>(result);
 	}
 
-	/** Mod biomes on land whose surface entries outside erosion band 5 lie mostly in the mountains, see docs/agents/biome-layout.md. */
+	/** Mod biomes whose surface outside erosion band 5 lies mostly in the mountains, see docs/agents/biome-layout.md. */
 	private static <T> Set<String> mountainBiomes(Climate.ParameterList<T> parameters, Function<T, String> idOf) {
 		Map<String, List<ClimateBox>> surface = new HashMap<>();
 		parameters.values().stream()
@@ -369,12 +355,12 @@ final class BiomeParameters {
 		return box.erosion().max() <= MOUNTAIN_EROSION_MAX;
 	}
 
-	/** Biomes whose surface lies wholly in erosion band 5, where vanilla puts its windswept biomes; sorted, for storing. */
+	/** Biomes wholly in erosion band 5, where vanilla puts its windswept biomes; sorted, for storing. */
 	static <T> List<String> windsweptBiomes(List<Climate.ParameterList<T>> regions, Function<T, String> idOf) {
 		return biomesWithWholeSurface(regions, idOf, point -> isShattered(boxOf(point)));
 	}
 
-	/** The biomes whose surface entries all meet the condition, sorted. */
+	/** Sorted. */
 	private static <T> List<String> biomesWithWholeSurface(List<Climate.ParameterList<T>> regions, Function<T, String> idOf,
 			Predicate<Climate.ParameterPoint> condition) {
 		Map<String, Boolean> whole = new TreeMap<>();
@@ -400,8 +386,8 @@ final class BiomeParameters {
 	}
 
 	/**
-	 * By the gap between the boxes, then by the distance of their centers. Terrain-shaping parameters count much more, so
-	 * the substitute fits the same terrain; only candidates sharing part of the temperature range take part, if any.
+	 * By the gap between the boxes, then the distance of their centers. Terrain counts much more; candidates sharing part of the
+	 * temperature range go first.
 	 */
 	private static <T> T closest(List<Pair<ClimateBox, T>> candidates, ClimateBox box) {
 		List<Pair<ClimateBox, T>> sameTemperature = candidates.stream()

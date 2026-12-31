@@ -19,7 +19,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 //? if >=26.1
 import de.madbyte.finisterra.wrap.BorderChunkPreloader;
 
-/** Fabric entry point: registers the common objects and forwards the server events. */
 public final class FinisterraFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {

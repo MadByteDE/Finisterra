@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The seed field follows the seed the island preview rolls; vanilla builds the tab once and fills the field only then. */
+/** Lets the seed field follow the seed the island preview rolls; vanilla fills it only when it builds the tab. */
 @Mixin(targets = "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen$WorldTab")
 abstract class WorldTabMixin {
 	@Shadow

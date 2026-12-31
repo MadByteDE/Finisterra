@@ -36,16 +36,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 *///?}
 
-/**
- * Version differences of the density functions, for rewriting vanilla's noise router; small API differences elsewhere go
- * into {@code VersionCompat}.
- */
+/** Version differences of the density functions; other API differences go into {@code VersionCompat}. */
 public final class DensityCompat {
 	//? if <26.1 {
 	/*private static final ResourceLocation MIN = ResourceLocation.withDefaultNamespace("min");
 	*///?}
 
-	/** Vanilla's {@code range_choice}: {@code whenInRange} where the input lies in [min, max), otherwise {@code whenOutOfRange}. */
+	/** Vanilla's {@code range_choice}: in range means [min, max). */
 	public record RangeChoice(DensityFunction input, float minInclusive, float maxExclusive, DensityFunction whenInRange,
 			DensityFunction whenOutOfRange) {
 		public DensityFunction create() {
@@ -56,7 +53,7 @@ public final class DensityCompat {
 	private DensityCompat() {
 	}
 
-	/** The aquifer exclusion with spots of bottom cave biomes kept dry; 1.21.1 decides the exclusion inside its aquifer. */
+	/** Keeps spots of bottom cave biomes dry; 1.21.1 decides the exclusion inside its aquifer. */
 	public static DensityFunction withDryCaveSpots(DensityFunction exclusion, LayoutProvider layouts, VanillaTerrain terrain) {
 		//? if >=26.1 {
 		return new CaveAquiferExclusion(exclusion, layouts, terrain);
@@ -65,7 +62,7 @@ public final class DensityCompat {
 		*///?}
 	}
 
-	/** Shares one value per position among all users of the function. */
+	/** One value per position for all users of the function. */
 	public static DensityFunction cache(DensityFunction function) {
 		//? if >=26.1 {
 		return DensityFunctions.cache(function);
@@ -74,7 +71,7 @@ public final class DensityCompat {
 		*///?}
 	}
 
-	/** Shares one value per column among all users of the function. */
+	/** One value per column for all users of the function. */
 	public static DensityFunction cachePerColumn(DensityFunction function) {
 		//? if >=26.1 {
 		return DensityFunctions.cache(function);
@@ -83,10 +80,7 @@ public final class DensityCompat {
 		*///?}
 	}
 
-	/**
-	 * Replaces registry references in a function and everything it contains. References without a replacement are
-	 * followed; a replacement itself is not rewritten further.
-	 */
+	/** Replaces registry references at any depth. Those without a replacement are followed; a replacement itself is not rewritten further. */
 	public static DensityFunction rewriteReferences(DensityFunction function,
 			Function<DensityFunctions.HolderHolder, @Nullable DensityFunction> replacement) {
 		//? if >=26.1 {
@@ -104,8 +98,8 @@ public final class DensityCompat {
 	}
 
 	/**
-	 * A function put where vanilla had a registry reference, which on 26.x hashes as cheaply as one. 1.21.1 copies and
-	 * hashes the router for every chunk, at each use of a shared function again; there it is wired once per chunk.
+	 * Hashes as cheaply as a registry reference on 26.x. 1.21.1 hashes the router for every chunk, a shared function at each use; there it
+	 * is wired once per chunk.
 	 */
 	public static DensityFunction replacedReference(DensityFunction function) {
 		//? if >=26.1 {
@@ -115,18 +109,12 @@ public final class DensityCompat {
 		*///?}
 	}
 
-	/**
-	 * For {@link #rewriteReferences}: keeps a registry reference as it is, but follows the inline holders that 1.21.1 wraps
-	 * functions defined in data in.
-	 */
+	/** For {@link #rewriteReferences}: follows only the inline holders that 1.21.1 wraps functions defined in data in. */
 	public static @Nullable DensityFunction keepRegistryReference(DensityFunctions.HolderHolder reference) {
 		return reference.function().unwrapKey().isPresent() ? reference : null;
 	}
 
-	/**
-	 * Replaces range choices in a function. Registry references stay as they are, and a replacement is not rewritten
-	 * further, so matches must not nest.
-	 */
+	/** Registry references stay as they are, and a replacement is not rewritten further, so matches must not nest. */
 	public static DensityFunction rewriteRangeChoices(DensityFunction function, Function<RangeChoice, @Nullable DensityFunction> replacement) {
 		//? if >=26.1 {
 		DfRewriteRule rule = new DfRewriteRule() {
@@ -161,7 +149,7 @@ public final class DensityCompat {
 		*///?}
 	}
 
-	/** The two arguments of a {@code min}, looking through caches and inline holders; null for any other function. */
+	/** Looks through caches and inline holders; null for any other function. */
 	public static @Nullable List<DensityFunction> minArguments(DensityFunction function) {
 		DensityFunction unwrapped = withoutWrappers(function);
 		//? if >=26.1 {
@@ -185,12 +173,14 @@ public final class DensityCompat {
 	}
 
 	/**
-	 * The settings with every density function rewritten, in the router and wherever else the settings name one; the
-	 * router's temperature and vegetation, which vanilla defines inline, also get their own wrappers. On 1.21.1, the surface rule
-	 * gets the rules of biome mods.
+	 * Rewrites every density function the settings name. On 1.21.1, the surface rule gets the rules of biome mods.
 	 *
-	 * @param finalDensity       applied to the final density before the rewrite, for passes that need vanilla's references
-	 * @param aquiferExclusion   applied to the aquifer exclusion after the rewrite; 26.x only, 1.21.1 decides it inside its aquifer
+	 * @param settings         vanilla's settings
+	 * @param rewrite          applied to every function
+	 * @param temperature      wraps the router's temperature, which vanilla defines inline
+	 * @param vegetation       likewise
+	 * @param finalDensity     applied before the rewrite, for passes that need vanilla's references
+	 * @param aquiferExclusion applied after the rewrite; 26.x only
 	 */
 	@SuppressWarnings("deprecation")
 	public static NoiseGeneratorSettings withRewrittenFunctions(NoiseGeneratorSettings settings, UnaryOperator<DensityFunction> rewrite,
@@ -264,7 +254,7 @@ public final class DensityCompat {
 				rewrite.apply(aquifers.surfaceLevel()));
 	}
 
-	/** The functions F3 shows, as the world sees them: router functions as rewritten there, others rewritten alike. */
+	/** Router functions as rewritten there, others rewritten alike. */
 	private static NoiseGeneratorSettings.DebugFunctions rewrite(NoiseGeneratorSettings.DebugFunctions debug, NoiseRouter vanilla,
 			NoiseRouter rewritten, UnaryOperator<DensityFunction> rewrite) {
 		List<DensityFunction> vanillaFunctions = routerFunctions(vanilla);
@@ -282,8 +272,8 @@ public final class DensityCompat {
 	}
 
 	/**
-	 * The spawn search samples the climate functions it names directly, not through the router; without the rewrite it
-	 * looks for vanilla land up to 2048 blocks from the origin, often beyond the world edge.
+	 * The spawn search samples the climate functions directly; without the rewrite it looks for vanilla land up to 2048 blocks from the
+	 * origin, often beyond the world edge.
 	 */
 	private static List<SpawnTargetPoint> rewrite(List<SpawnTargetPoint> spawnTarget, UnaryOperator<DensityFunction> rewrite) {
 		return spawnTarget.stream().map(point -> {

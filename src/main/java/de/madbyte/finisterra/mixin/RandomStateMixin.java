@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
 //? if >26.3
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The world's random state compiles the finite noise settings, like the terrain (up to 26.3: {@code ChunkMapMixin}). */
+/** Compiles the finite noise settings, like the terrain (up to 26.3: {@code ChunkMapMixin}). */
 @Mixin(RandomState.class)
 abstract class RandomStateMixin {
 	//? if >26.3 {

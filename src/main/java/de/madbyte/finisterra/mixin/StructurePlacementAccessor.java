@@ -9,10 +9,7 @@ import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingS
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/**
- * Reads a placement's exclusion zone and own chunks for the structure guarantee, its frequency for the rock formations (and its locate offset
- * on 1.21.1, see {@code VersionCompat}).
- */
+/** For the structure guarantee and the frequency of the rock formations; the locate offset on 1.21.1, see {@code VersionCompat}. */
 @Mixin(AbstractSpreadingStructurePlacement.class)
 public interface StructurePlacementAccessor {
 	@Invoker("exclusionZone")

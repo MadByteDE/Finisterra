@@ -5,9 +5,6 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
 /** Implemented by {@code NoiseBasedChunkGenerator} through a mixin. */
 public interface TerrainSettingsAccess {
-	/**
-	 * The noise settings the terrain is generated with: the finite ones for finite worlds, the stored ones otherwise.
-	 * Unlike {@code generatorSettings()}, never meant to be stored or used to create a new generator.
-	 */
+	/** The finite settings for finite worlds, the stored ones otherwise. Never store them or create a new generator with them. */
 	Holder<NoiseGeneratorSettings> finisterra$terrainSettings();
 }

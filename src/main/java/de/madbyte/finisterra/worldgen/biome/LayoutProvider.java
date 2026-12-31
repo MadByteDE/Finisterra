@@ -10,10 +10,7 @@ import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * The island and biome layout of one world, created once the terrain is compiled with the world seed. The terrain and
- * the biome source share it, so both see the same coast and cells.
- */
+/** Creates the layout of a world once the terrain is compiled with the seed; terrain and biome source share it, so both see the same coast and cells. */
 public final class LayoutProvider {
 	private final IslandGeometry geometry;
 	private final BiomeLayout.Config config;
@@ -26,9 +23,11 @@ public final class LayoutProvider {
 	}
 
 	/**
-	 * @param targets the cell targets, read once the biomes are bound
-	 * @param caves   the cave targets, read likewise
-	 * @param lookup  the world's biome lookup
+	 * @param geometry the island before its coast
+	 * @param config   the world's settings for the layout
+	 * @param targets  read once the biomes are bound
+	 * @param caves    likewise
+	 * @param lookup   the world's biome lookup
 	 */
 	public LayoutProvider(IslandGeometry geometry, BiomeLayout.Config config, Supplier<List<BiomeTarget>> targets, Supplier<List<CaveTarget>> caves,
 			BiomeLookup lookup) {
@@ -40,9 +39,11 @@ public final class LayoutProvider {
 	}
 
 	/**
-	 * The layout of a world, the same instance for every function compiled with its seeds.
+	 * The same instance for every function compiled with a world's seeds.
 	 *
-	 * @param terrain the vanilla terrain of the world, only sampled when the layout is created
+	 * @param seed      the world seed
+	 * @param coastSeed derived from it, see {@code ClimateFunction}
+	 * @param terrain   the vanilla terrain, only sampled when the layout is created
 	 */
 	public synchronized BiomeLayout layoutFor(long seed, long coastSeed, Supplier<TerrainModel> terrain) {
 		Seeded seeded = current;

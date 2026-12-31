@@ -49,10 +49,7 @@ import net.minecraft.network.chat.Component;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * The settings screen of a finite world, built with YACL: tabs for the world, the biomes, the structures
- * and the mod itself. The options edit a draft, which YACL's save button hands to the world being created.
- */
+/** The settings screen of a finite world, built with YACL. The options edit a draft, which YACL's save button hands to the world being created. */
 public final class SettingsScreen {
 	private static final long EXPORT_RESULT_MILLIS = 3000;
 	/** The leftmost position of the cell size slider stands for automatic. */
@@ -67,7 +64,7 @@ public final class SettingsScreen {
 	private final ProfileOption profile;
 	private final IslandPreview preview;
 	private final FiniteWorldSettings start;
-	/** Options that hold no setting: the profile, the name of a profile to save and the save switches. */
+	/** The profile, the name of a profile to save and the save switches. */
 	private final Set<Option<?>> notSettings = new HashSet<>();
 	private final String[] profileName = {""};
 	private @Nullable YetAnotherConfigLib config;
@@ -89,8 +86,14 @@ public final class SettingsScreen {
 	}
 
 	/**
-	 * @param seed  the seed of the world being created, which the island preview shows
-	 * @param world the world being created, for the preview's biomes
+	 * @param parent               shown on closing
+	 * @param settings             starting values of the options
+	 * @param catalog              the world's biomes
+	 * @param guaranteedStructures structure sets to list
+	 * @param profiles             profiles to offer
+	 * @param seed                 seed of the world being created, which the island preview shows
+	 * @param world                the world being created, for the preview's biomes
+	 * @param onSave               receives the settings
 	 */
 	public static Screen create(Screen parent, FiniteWorldSettings settings, BiomeCatalog catalog, List<String> guaranteedStructures,
 			ProfileChoice profiles, IslandPreview.Seed seed, PreviewWorld world, Consumer<FiniteWorldSettings> onSave) {
@@ -114,7 +117,7 @@ public final class SettingsScreen {
 		return screen.new PreviewScreen(config, parent);
 	}
 
-	/** YACL's screen, in which a click on the island preview opens the settings of the biome under the mouse. */
+	/** Opens the settings of the biome under the mouse on a click on the island preview. */
 	private final class PreviewScreen extends YACLScreen {
 		PreviewScreen(YetAnotherConfigLib config, Screen parent) {
 			super(config, parent);
@@ -189,7 +192,7 @@ public final class SettingsScreen {
 				.build();
 	}
 
-	/** Below the island's shape, so the shape and the preview fit on one screen. */
+	/** Below the island's shape, so that shape and preview fit on one screen. */
 	private OptionGroup terrainGroup() {
 		cellSize = option("biome_cell_size",
 				drafts.bind(draft -> cellSizeToSlider(draft.biomeCellChunks), (draft, value) -> draft.biomeCellChunks = cellSizeFromSlider(value)),
@@ -209,12 +212,12 @@ public final class SettingsScreen {
 				.build();
 	}
 
-	/** A group whose description is the island preview alone. */
+	/** Its description is the island preview alone. */
 	private OptionGroup.Builder section(String name) {
 		return OptionGroup.createBuilder().name(Component.translatable(KEY + "section." + name)).description(ScreenOptions.description(preview));
 	}
 
-	/** Every option has the island preview above its description, so it shows whatever the pointer is on. */
+	/** Shows the island preview above the description, whatever the pointer is on. */
 	private <T> Option<T> option(String setting, Binding<T> binding, Function<Option<T>, ControllerBuilder<T>> controller) {
 		return ScreenOptions.option(setting, binding, controller, preview);
 	}
@@ -229,7 +232,7 @@ public final class SettingsScreen {
 				: Component.translatable(KEY + "chunks", value);
 	}
 
-	/** A slider for settings whose values have an order. */
+	/** For settings whose values have an order. */
 	private <T extends Enum<T>> Option<Integer> steps(String setting, T[] values, Function<SettingsDraft, T> get, BiConsumer<SettingsDraft, T> set) {
 		return option(setting, drafts.bind(draft -> get.apply(draft).ordinal(), (draft, value) -> set.accept(draft, values[value])),
 				slider(0, values.length - 1, 1, value -> ScreenOptions.valueText(setting, values[value])));
@@ -252,10 +255,7 @@ public final class SettingsScreen {
 		return BooleanControllerBuilder.create(option).onOffFormatter();
 	}
 
-	/**
-	 * A switch rather than a button, as its text can show the result for a moment. Switched on, it saves and goes back off
-	 * at once, so clicking leaves no unsaved change.
-	 */
+	/** A switch, as its text can show the result for a moment. It goes back off at once, so clicking leaves no unsaved change. */
 	private Option<Boolean> saveSwitch(String setting, BooleanSupplier save) {
 		Component[] result = {Component.empty()};
 		long[] resultUntil = {0};
@@ -287,7 +287,7 @@ public final class SettingsScreen {
 		return option;
 	}
 
-	/** A screen of its own for the name and the switch, so the world tab keeps one line for it. */
+	/** So that the world tab keeps one line for it. */
 	private Screen saveProfileScreen(Screen parent) {
 		List<Option<?>> options = List.of(profileNameOption(), saveSwitch("save_profile", this::saveProfile));
 		return ScreenOptions.subScreen(Component.translatable(KEY + "save_profile"), options, parent);
@@ -301,7 +301,7 @@ public final class SettingsScreen {
 		return saved.isPresent();
 	}
 
-	/** The guarantee as a whole, then a switch per set, greyed out while the guarantee is off. */
+	/** The guarantee as a whole, then a switch per set. */
 	private ConfigCategory structureCategory() {
 		List<Option<Boolean>> sets = new ArrayList<>();
 		for (String set : guaranteedStructures) {
@@ -332,13 +332,12 @@ public final class SettingsScreen {
 				.build();
 	}
 
-	/** Saves the values set so far, saved or not, as the server config. */
 	private boolean export() {
 		SettingsDraft pending = pendingDraft();
 		return ServerConfig.export(pending.toSettings(), pending.automaticCellSize());
 	}
 
-	/** A copy of the draft with the values set so far, saved or not. */
+	/** With the values set so far, saved or not. */
 	@SuppressWarnings("unchecked")
 	private SettingsDraft pendingDraft() {
 		SettingsDraft pending = draftOf(drafts.saved.toSettings());
@@ -351,13 +350,13 @@ public final class SettingsScreen {
 		return pending;
 	}
 
-	/** The starting values with the changes made by hand over these values. */
+	/** The starting values with the changes made by hand over {@code before}. */
 	private FiniteWorldSettings changedStart(FiniteWorldSettings before) {
 		SettingsDraft pending = pendingDraft();
 		return Profiles.withChanges(start, pending.toSettings(), before, pending.automaticCellSize());
 	}
 
-	/** Sets every option to these settings, as unsaved changes. */
+	/** As unsaved changes. */
 	@SuppressWarnings("unchecked")
 	private void setOptions(FiniteWorldSettings settings) {
 		drafts.source = draftOf(settings);
@@ -368,7 +367,7 @@ public final class SettingsScreen {
 		}
 	}
 
-	/** The options that hold a setting: not those in {@link #notSettings}, buttons or labels. */
+	/** Not those in {@link #notSettings}, buttons or labels. */
 	private Stream<Option<?>> editableOptions() {
 		return config.categories().stream()
 				.flatMap(category -> category.groups().stream())
@@ -385,7 +384,7 @@ public final class SettingsScreen {
 		return islandSize != null ? islandSize.pendingValue() : drafts.saved.islandChunks;
 	}
 
-	/** The cell size set so far, automatic resolved. */
+	/** An automatic cell size resolved. */
 	private int pendingCellChunks() {
 		int value = cellSize != null ? cellSizeFromSlider(cellSize.pendingValue()) : drafts.saved.biomeCellChunks;
 		return value == FiniteWorldSettings.AUTOMATIC ? FiniteWorldSettings.automaticBiomeCellChunks(pendingIslandChunks()) : value;

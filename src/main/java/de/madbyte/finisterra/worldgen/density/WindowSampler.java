@@ -8,7 +8,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
-/** Samples another sampler at the island's {@link TerrainWindow} in the vanilla world. */
+/** Samples at the island's {@link TerrainWindow} in the vanilla world. */
 public record WindowSampler(DensitySampler input, int shiftX, int shiftZ) implements DensitySampler {
 	public static DensitySampler of(DensitySampler input, TerrainWindow window) {
 		return window.equals(TerrainWindow.ORIGIN) ? input : new WindowSampler(input, window.x(), window.z());

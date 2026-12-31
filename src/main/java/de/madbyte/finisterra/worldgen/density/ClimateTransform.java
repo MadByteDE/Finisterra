@@ -5,9 +5,9 @@ import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 /**
- * Applies the biome layout to a climate parameter of the terrain, and the island to continentalness (coastal profile,
- * mushroom islets) and erosion (coastal lowland). The other roles serve the terrain's height and factor in the land rise,
- * which blend between the shoreline and inland instead of following the profile, see {@code FiniteNoiseSettings}.
+ * Applies the biome layout to a climate parameter, and the island to continentalness (coastal profile, islets) and erosion (coastal
+ * lowland). The roles besides {@link Role#PROFILE} serve the blend of height and factor in the land rise, see {@code
+ * FiniteNoiseSettings}.
  */
 public record ClimateTransform(ClimateParameter parameter, Role role, BiomeLayout layout) implements ColumnTransform {
 	public enum Role {
