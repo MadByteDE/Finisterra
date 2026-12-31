@@ -4,11 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Default rule of every vanilla overworld biome and of known mod biomes. Tiers follow the play value of a biome (blocks,
- * mobs or structures of its own); weights follow the share of the island it should cover. Other biomes (from mods) are
- * standard with {@link #DEFAULT_WEIGHT}. Biome ids as strings, e.g. {@code minecraft:plains}.
- */
+/** Tiers follow the play value of a biome (blocks, mobs or structures of its own), weights the share of the island it should cover. */
 public final class DefaultBiomeRules {
 	/** A weight of 8 is about 1 % of the island. */
 	public static final int DEFAULT_WEIGHT = 10;
@@ -17,10 +13,7 @@ public final class DefaultBiomeRules {
 			"plains", "forest", "dark_forest", "taiga", "snowy_plains", "desert", "savanna", "jungle", "badlands", "cherry_grove",
 			"pale_garden", "mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark", "sulfur_caves", "ice_caves");
 
-	/**
-	 * Drawn by weight for the room the island has, together with mod biomes. Swamps are not required, as raising the erosion to
-	 * the lowland they need builds spikes around them; their high weight shows them where the island has lowland.
-	 */
+	/** Swamps are not required: raising the erosion to the lowland they need builds spikes around them. */
 	private static final List<String> STANDARD = List.of(
 			"frozen_ocean", "snowy_slopes", "flower_forest", "meadow", "birch_forest", "bamboo_jungle", "swamp", "mangrove_swamp",
 			"old_growth_spruce_taiga", "wooded_badlands", "eroded_badlands", "grove", "snowy_taiga", "savanna_plateau", "sparse_jungle",
@@ -47,10 +40,7 @@ public final class DefaultBiomeRules {
 			Map.entry("windswept_forest", 5), Map.entry("jagged_peaks", 4), Map.entry("stony_peaks", 3), Map.entry("windswept_hills", 2),
 			Map.entry("windswept_savanna", 2), Map.entry("windswept_gravelly_hills", 2), Map.entry("mushroom_fields", 1));
 
-	/**
-	 * Mod biomes rare in normal worlds; guaranteeing them would force their special terrain onto every island. Measured, see
-	 * docs/agents/mod-compat.md.
-	 */
+	/** Rare in normal worlds; guaranteeing them would force their special terrain onto every island (docs/agents/mod-compat.md). */
 	private static final List<String> RARE_MOD_BIOMES = List.of("biomesoplenty:tropics", "biomesoplenty:origin_valley",
 			"biomesoplenty:wintry_origin_valley",
 			// A cell of lava lakes looks unnatural; like vanilla's peaks, only where the terrain is high enough by itself.
@@ -58,8 +48,8 @@ public final class DefaultBiomeRules {
 			"regions_unexplored:old_growth_bayou", "regions_unexplored:ashen_woodland", "regions_unexplored:tropics", "regions_unexplored:alpha_grove",
 			"regions_unexplored:fungal_fen", "regions_unexplored:arid_mountains", "biomeswevegone:red_rock_peaks");
 	/**
-	 * Mod biomes by their share of the land in normal worlds. Their sum stays near that of the default weight, so a mod keeps its
-	 * share of the island. Measured, see docs/agents/mod-compat.md.
+	 * By share of the land in normal worlds. Their sum stays near that of the default weight, so a mod keeps its share of the island
+	 * (docs/agents/mod-compat.md).
 	 */
 	private static final Map<String, Integer> MOD_WEIGHTS = new HashMap<>();
 
@@ -123,7 +113,7 @@ public final class DefaultBiomeRules {
 
 	private static final Map<String, BiomeTier> TIERS = new HashMap<>();
 	private static final Map<String, Integer> PRIORITIES = new HashMap<>();
-	/** Weights and tiers that biome tags of mods and data packs set, over ours. */
+	/** From biome tags of mods and data packs; they win over ours. */
 	private static volatile Map<String, Integer> tagWeights = Map.of();
 	private static volatile Map<String, BiomeTier> tagTiers = Map.of();
 
@@ -149,7 +139,6 @@ public final class DefaultBiomeRules {
 		return new BiomeRule(true, tier, tagWeights.getOrDefault(biome, weight));
 	}
 
-	/** The rules of the biome tags loaded last, for new worlds. */
 	public static void useTagRules(Map<String, Integer> weights, Map<String, BiomeTier> tiers) {
 		tagWeights = Map.copyOf(weights);
 		tagTiers = Map.copyOf(tiers);

@@ -6,15 +6,11 @@ import com.mojang.serialization.JsonOps;
 
 import de.madbyte.finisterra.Finisterra;
 
-/**
- * Settings written as in {@code settings.json} laid over others: by a profile, and by a config file that starts from one.
- * They are corrected like the file, and biome rules merge field by field.
- */
+/** Lays settings written as in {@code settings.json} over others; biome rules merge field by field. */
 final class SettingsOverlay {
 	private SettingsOverlay() {
 	}
 
-	/** @param source names the file or profile in the log */
 	static FiniteWorldSettings over(FiniteWorldSettings base, JsonObject changes, String source) {
 		JsonObject corrected = changes.deepCopy();
 		ConfigCorrections.apply(corrected).forEach(message -> Finisterra.LOGGER.warn("{}: {}", source, message));
@@ -37,7 +33,6 @@ final class SettingsOverlay {
 				.orElse(base);
 	}
 
-	/** The base rule with the changed fields over it. */
 	private static JsonElement mergedRule(JsonElement base, JsonElement change) {
 		if (!(base instanceof JsonObject baseRule) || !(change instanceof JsonObject changedFields)) {
 			return change;

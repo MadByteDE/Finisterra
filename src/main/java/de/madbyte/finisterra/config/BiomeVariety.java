@@ -2,10 +2,7 @@ package de.madbyte.finisterra.config;
 
 import com.mojang.serialization.Codec;
 
-/**
- * How many biomes the island shows. Each biome gets this many island cells on average; where the island has too few for all
- * standard biomes, a draw by weight chooses which of them it shows, see {@code GuaranteedTargets}.
- */
+/** How many biomes the island shows: each gets this many cells on average, see {@code GuaranteedTargets}. */
 public enum BiomeVariety {
 	FEWEST(9.0),
 	FEWER(6.0),

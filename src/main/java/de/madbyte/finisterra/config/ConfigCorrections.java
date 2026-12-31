@@ -10,10 +10,7 @@ import java.util.Set;
 
 import net.minecraft.resources.Identifier;
 
-/**
- * Repairs a hand-written config before it is read: numbers outside their range are clamped, and values that still cannot
- * be read take their default one by one, instead of the whole file. Each change is reported.
- */
+/** Repairs a hand-written config before it is read, so that a bad value takes its default alone instead of the whole file. */
 final class ConfigCorrections {
 	private static final String BIOMES = FiniteWorldSettings.BIOMES;
 	private static final String WEIGHT = "weight";
@@ -21,7 +18,7 @@ final class ConfigCorrections {
 	private ConfigCorrections() {
 	}
 
-	/** Corrects the file's content in place; unknown names stay, the codec ignores them. */
+	/** Corrects the content in place and returns a message per change. */
 	static List<String> apply(JsonObject json) {
 		List<String> messages = new ArrayList<>();
 		FiniteWorldSettings.INT_FIELDS.forEach(field -> clamp(json, field.name(), field.name(), field.min(), field.max(), messages));

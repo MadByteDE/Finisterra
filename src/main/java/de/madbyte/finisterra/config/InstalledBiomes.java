@@ -14,15 +14,13 @@ import java.util.stream.Collectors;
  * The biomes of the game a profile is applied in.
  *
  * @param ids         every biome
- * @param modClimates the climate of each mod biome that has one
- * @param tagMembers  the biomes of a biome tag, by its id without {@code #}; empty for unknown tags
+ * @param modClimates climate per mod biome that has one
+ * @param tagMembers  biomes of a tag, by its id without {@code #}; empty for unknown tags
  */
 public record InstalledBiomes(Collection<String> ids, Map<String, ModBiomeClimate> modClimates, Function<String, Collection<String>> tagMembers) {
 	/**
-	 * The biomes of the entries, ids and tags ({@code #c:is_desert}). An entry that matches none is named in the log if biomes
-	 * of its namespace exist, as it is then likely a typo; entries of mods that are not installed stay quiet.
-	 *
-	 * @param source names the profile in the log
+	 * The biomes of ids and tags ({@code #c:is_desert}). An entry without a match is logged only if biomes of its namespace exist:
+	 * then it is likely a typo, not a missing mod.
 	 */
 	Set<String> resolve(List<String> entries, String source) {
 		Set<String> namespaces = ids.stream().map(BiomeTableModel::namespace).collect(Collectors.toSet());

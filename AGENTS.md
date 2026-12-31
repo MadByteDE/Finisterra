@@ -58,7 +58,9 @@ The vanilla terrain (`NoiseBasedChunkGenerator`, `final`) is kept. Only the **cl
 - Detailed docs in `docs/agents/` (keep them up to date when mechanisms change); AGENTS.md only points to them.
 - Readability before brevity: small classes, meaningful names, `record` for data, immutable objects.
 - Lines at most 160 characters (tab = 4), wrapped by hand: extract a well-named local variable or helper, or break before `.`/`&&`/arguments with two extra tabs. Mixin target descriptors stay on one line. Formatting basics in `.editorconfig`.
-- Comments only at non-obvious spots (worldgen math, mixin targets, wrap seam), short (one line if possible); background, numbers and rationale go into `docs/agents/`. Comments name other mods only where code is specific to them.
+- Comments say what the code does not: why, pitfalls, the meaning of numbers. None where the name already says it, one line if possible (class comments one or two); background, measurements and rationale go into `docs/agents/`. Comments name other mods only where code is specific to them.
+  - Records and public methods: as soon as one parameter needs an explanation, describe all of them with `@param`, a few words on one line each; none where all names speak for themselves.
+  - `@return` only for special cases (when it is empty or `false`). Private and package-private methods: at most a short sentence, no `@param` blocks.
 - Keep pure logic free of Minecraft dependencies and test it with JUnit; keep the test suite lean.
 - Mixins sparingly and minimal; prefer events.
 - Client code only in `client` packages, never referenced from server code; loader-specific code only in the loader packages.

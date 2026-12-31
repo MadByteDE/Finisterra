@@ -17,15 +17,11 @@ public final class SettingsCodecs {
 	private SettingsCodecs() {
 	}
 
-	/**
-	 * Optional when decoding, but always written when encoding, so that a saved world never depends on a default that a
-	 * later version might change.
-	 */
+	/** Always written, so that a saved world never depends on a default that a later version might change. */
 	public static <T> MapCodec<T> fieldWithDefault(Codec<T> codec, String name, T defaultValue) {
 		return codec.optionalFieldOf(name).xmap(value -> value.orElse(defaultValue), Optional::of);
 	}
 
-	/** An enum by its constant names in lower case. */
 	public static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type) {
 		return Codec.STRING.comapFlatMap(name -> Arrays.stream(type.getEnumConstants())
 						.filter(constant -> serializedName(constant).equals(name))
@@ -39,7 +35,7 @@ public final class SettingsCodecs {
 		return constant.name().toLowerCase(Locale.ROOT);
 	}
 
-	/** The codec, naming in the log a value it cannot read, as a lenient field would otherwise drop it silently. */
+	/** Logs a value it cannot read, as a lenient field would otherwise drop it silently. */
 	public static <A> Codec<A> loggingErrors(String label, Codec<A> codec) {
 		Decoder<A> decoder = new Decoder<>() {
 			@Override

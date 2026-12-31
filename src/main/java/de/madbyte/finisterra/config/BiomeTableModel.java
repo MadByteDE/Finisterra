@@ -9,15 +9,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * The biome list of the settings screen without its widgets: one group per mod (vanilla first, then by mod name), in it
- * one section per {@link BiomeKind}, and the biomes sorted by name.
- */
+/** The biome list of the settings screen without its widgets: one group per mod, vanilla first. */
 public final class BiomeTableModel {
 	public static final String VANILLA = "minecraft";
 
 	/**
-	 * @param cellWeight summed weight of the enabled biomes with cells, to compare with the whole island
+	 * @param enabled    number of enabled biomes
+	 * @param total      number of all biomes
+	 * @param cellWeight summed weight of the enabled biomes with cells
 	 */
 	public record GroupSummary(int enabled, int total, int cellWeight) {
 	}
@@ -25,10 +24,6 @@ public final class BiomeTableModel {
 	private final BiomeCatalog catalog;
 	private final Map<String, Map<BiomeKind, List<String>>> groups = new LinkedHashMap<>();
 
-	/**
-	 * @param biomeNames displayed name of a biome, which the biomes are sorted by
-	 * @param modNames   displayed name of the mod of a namespace
-	 */
 	public BiomeTableModel(BiomeCatalog catalog, Function<String, String> biomeNames, Function<String, String> modNames) {
 		this.catalog = catalog;
 		Comparator<String> vanillaFirst = Comparator.comparing((String namespace) -> !namespace.equals(VANILLA))
@@ -43,7 +38,7 @@ public final class BiomeTableModel {
 				.forEach(biome -> groups.get(namespace(biome)).computeIfAbsent(catalog.kind(biome), kind -> new ArrayList<>()).add(biome));
 	}
 
-	/** Namespaces in display order, each with its biomes per kind. */
+	/** By namespace, in display order. */
 	public Map<String, Map<BiomeKind, List<String>>> groups() {
 		return groups;
 	}

@@ -8,7 +8,7 @@ public enum InlandWater {
 	LESS(-0.03F, 0.007, -0.01F, 0.009),
 	NORMAL(-0.11F, 0.0035, -0.06F, 0.0055),
 	MORE(-0.3F, 0.00175, -0.13F, 0.003),
-	/** Vanilla's lakes and rivers as they are: no depression raised, no valley narrowed. */
+	/** Vanilla's lakes and rivers as they are. */
 	MOST(Float.NEGATIVE_INFINITY, 0.0, Float.NEGATIVE_INFINITY, 0.0);
 
 	public static final Codec<InlandWater> CODEC = SettingsCodecs.enumCodec(InlandWater.class);
@@ -21,9 +21,10 @@ public enum InlandWater {
 	private final double valleyGradient;
 
 	/**
-	 * @param firstDepressionsBelow smoothed continentalness below which large depressions inland are raised to land, before
-	 *                              {@link #TUNED_SINCE_WORLDGEN_VERSION}
-	 * @param firstValleyGradient   weirdness change per block below which river valleys are narrowed, likewise
+	 * @param firstDepressionsBelow as below, before {@link #TUNED_SINCE_WORLDGEN_VERSION}
+	 * @param firstValleyGradient   likewise
+	 * @param depressionsBelow      smoothed continentalness below which large depressions are raised to land
+	 * @param valleyGradient        weirdness change per block below which river valleys are narrowed
 	 */
 	InlandWater(float firstDepressionsBelow, double firstValleyGradient, float depressionsBelow, double valleyGradient) {
 		this.firstDepressionsBelow = firstDepressionsBelow;

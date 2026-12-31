@@ -3,7 +3,6 @@ package de.madbyte.finisterra.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-/** Whether a biome appears, how surely and how much of it, see {@link DefaultBiomeRules}. */
 public record BiomeRule(boolean enabled, BiomeTier tier, int weight) {
 	public static final int MIN_WEIGHT = 1;
 	public static final int MAX_WEIGHT = 100;

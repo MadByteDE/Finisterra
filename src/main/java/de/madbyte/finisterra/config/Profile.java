@@ -16,16 +16,15 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * A preset for the settings of new worlds, from a data pack ({@code data/<namespace>/finisterra/profile/}) or the config
- * folder. It is applied to the starting values: first the biome choice, then its settings, which read like
- * {@code settings.json}. Every field is optional and read leniently, so a broken profile never stops a world from loading.
+ * A preset for the settings of new worlds (docs/agents/configuration.md). Read leniently, so a broken profile never stops a world
+ * from loading.
  *
- * @param name          text component as JSON, read only for display
+ * @param name          text component as JSON
  * @param description   likewise
- * @param climates      the climates whose biomes stay on, see {@link ProfileClimate}; missing keeps all, an empty list none
- * @param enableBiomes  biomes and biome tags ({@code #c:is_desert}) switched on
- * @param disableBiomes biomes and biome tags switched off, over the others
- * @param settings      settings as in the config file; biome rules merge with the starting ones field by field
+ * @param climates      climates whose biomes stay on; missing keeps all, an empty list none
+ * @param enableBiomes  biome ids and tags ({@code #c:is_desert})
+ * @param disableBiomes likewise, wins over the others
+ * @param settings      fields of {@code settings.json}; biome rules merge field by field
  */
 public record Profile(Optional<JsonElement> name, Optional<JsonElement> description, Optional<List<String>> climates, List<String> enableBiomes,
 		List<String> disableBiomes, JsonObject settings) {
@@ -43,7 +42,6 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 			loggedField("settings", JSON_OBJECT).lenientOptionalFieldOf("settings", new JsonObject()).forGetter(Profile::settings)
 	).apply(instance, Profile::new));
 
-	/** @param source names the profile in the log */
 	public FiniteWorldSettings apply(FiniteWorldSettings start, InstalledBiomes installed, String source) {
 		BiomeSwitches switches = new BiomeSwitches(installed.resolve(enableBiomes, source), installed.resolve(disableBiomes, source),
 				climates.map(names -> ProfileClimate.parse(names, source)), installed.modClimates(),
@@ -60,12 +58,7 @@ public record Profile(Optional<JsonElement> name, Optional<JsonElement> descript
 		return SettingsCodecs.loggingErrors("Profile field " + name, codec);
 	}
 
-	/**
-	 * Whether a biome is on under the profile: switched off, switched on, or else on as before if its climate is kept.
-	 *
-	 * @param climates the climates kept, empty for all
-	 * @param oceans   kept whatever their climate: the sea around the island follows the climate of the world, not the profile
-	 */
+	/** Oceans stay whatever their climate: the sea follows the climate of the world, not the profile. */
 	private record BiomeSwitches(Set<String> enabled, Set<String> disabled, Optional<Set<ProfileClimate>> climates,
 			Map<String, ModBiomeClimate> modClimates, Set<String> oceans) {
 		boolean switchedOn(String biome, boolean wasOn) {

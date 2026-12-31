@@ -31,10 +31,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-/**
- * Where profiles come from: a data pack registry that is never synced (ours ship in the jar the same way), and the player's
- * own in {@code config/finisterra/profiles/}.
- */
+/** From a data pack registry that is never synced, so vanilla clients can join, and the player's own from the config folder. */
 public final class Profiles {
 	public static final ResourceKey<Registry<Profile>> REGISTRY = ResourceKey.createRegistryKey(Finisterra.id("profile"));
 	/** Namespace of the profiles in the config folder. */
@@ -70,9 +67,10 @@ public final class Profiles {
 	}
 
 	/**
-	 * A profile by id applied to the defaults, for the config file's field {@code profile}.
+	 * Finds a profile by id and applies it to the defaults, for the config file.
 	 *
-	 * @param biomes      read only for a profile, as they collect the biome regions
+	 * @param registries  holds the profiles and biome tags
+	 * @param biomes      read only for a profile, as this collects the biome regions
 	 * @param modClimates likewise
 	 */
 	public static Function<String, Optional<FiniteWorldSettings>> resolver(HolderLookup.Provider registries, Supplier<Collection<String>> biomes,
@@ -81,16 +79,17 @@ public final class Profiles {
 				.apply(FiniteWorldSettings.DEFAULT, installed(registries, biomes.get(), modClimates.get()), entry.id()));
 	}
 
-	/** The biomes profiles are applied to, with the biome tags of the registries. */
 	public static InstalledBiomes installed(HolderLookup.Provider registries, Collection<String> biomes, Map<String, ModBiomeClimate> modClimates) {
 		return new InstalledBiomes(biomes, modClimates, biomeTags(registries));
 	}
 
 	/**
-	 * The starting values with the changes made by hand over a profile's values laid over them, field by field also in the
-	 * biome rules: switching to another profile keeps what that profile does not set itself.
+	 * Keeps the changes made by hand when switching to another profile, field by field also in the biome rules.
 	 *
-	 * @param before the values the changes were made over: the profile applied to the starting values, or these
+	 * @param start             the values to lay the changes over
+	 * @param current           the values with the changes
+	 * @param before            the values the changes were made over
+	 * @param automaticCellSize whether the cell size follows the island size
 	 */
 	public static FiniteWorldSettings withChanges(FiniteWorldSettings start, FiniteWorldSettings current, FiniteWorldSettings before,
 			boolean automaticCellSize) {
@@ -110,7 +109,6 @@ public final class Profiles {
 		return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
 	}
 
-	/** The members of a biome tag, by its id without {@code #}; empty for unknown tags. */
 	private static Function<String, Collection<String>> biomeTags(HolderLookup.Provider registries) {
 		HolderLookup.RegistryLookup<Biome> biomes = registries.lookupOrThrow(Registries.BIOME);
 		return tag -> Optional.ofNullable(Identifier.tryParse(tag))
@@ -137,10 +135,13 @@ public final class Profiles {
 	}
 
 	/**
-	 * Saves settings as the player's own profile, {@code config/finisterra/profiles/<file name>.json}, with only what differs
-	 * from the starting values the profile will be applied to.
+	 * Saves a profile of the player's own with only what differs from the starting values.
 	 *
-	 * @return the profile as written, empty if it could not be
+	 * @param name              shown in the list, also gives the file name
+	 * @param settings          the values to save
+	 * @param start             the values the profile will be applied to
+	 * @param automaticCellSize whether the cell size follows the island size
+	 * @return the profile as written, empty if that failed
 	 */
 	public static Optional<Entry> save(String name, FiniteWorldSettings settings, FiniteWorldSettings start, boolean automaticCellSize) {
 		String fileName = fileName(name);

@@ -12,26 +12,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The settings of a finite world, fixed when it is created and stored with it.
+ * The settings of a finite world, fixed when it is created and stored with it (docs/SETTINGS.md).
  *
- * @param islandChunks       mean width and length of the island in chunks, without the ocean margin
- * @param oceanMarginChunks  open ocean between the island and the world edge on each side
- * @param islandRoundness    shape of the outline in percent: 0 a square, 100 a circle
- * @param outlineDeformation how far the outline bulges around the island size, in percent of it; the world grows by it
- * @param headlandReach      how far headlands reach out past the outline, in percent
- * @param biomeCellChunks    size of the biome cells; missing when decoded means automatic by the island size
- * @param seaClimate         how warm the sea is
- * @param inlandWater        how much of the island lakes and rivers take
- * @param biomeVariety       how many biomes the island shows
- * @param wrapping           whether the world wraps from the start; operators can switch it later (the wrap state)
- * @param coastalSpawn       whether players start on a beach instead of where vanilla's spawn search puts them
- * @param rockFormations     how many rocks stand in the sea and on bare land; missing when decoded means off, as in worlds from before 1.1.0
- * @param guaranteeStructures    whether the structure sets in {@code #finisterra:guaranteed} start at least once, see {@link #guarantees}
- * @param unguaranteedStructures structure sets left out of the guarantee, which stay vanilla
- * @param singleBiome        land biome that every land biome with cells hands its climate to, empty for off
- * @param biomeRules         rule per biome id, see {@link #ruleFor}
- * @param worldgenVersion    which changes to the terrain a world has, so that worlds keep theirs across updates; missing when decoded
- *                           means {@link #FIRST_WORLDGEN_VERSION}, new worlds get {@link #CURRENT_WORLDGEN_VERSION}
+ * @param islandChunks           mean width and length of the island, without the margin
+ * @param oceanMarginChunks      open ocean on each side
+ * @param islandRoundness        percent: 0 a square, 100 a circle
+ * @param outlineDeformation     percent of the island size; the world grows by it
+ * @param headlandReach          percent: how far headlands reach past the outline
+ * @param biomeCellChunks        size of the biome cells
+ * @param climateLayout          where the island is cold and warm
+ * @param seaClimate             how warm the sea is
+ * @param mountains              share of mountains and flat land
+ * @param inlandWater            share of lakes and rivers
+ * @param biomeVariety           how many biomes the island shows
+ * @param wrapping               at the start; operators can switch it later
+ * @param coastalSpawn           spawn on a beach instead of vanilla's spawn search
+ * @param rockFormations         frequency of the rocks; off in worlds from before 1.1.0
+ * @param guaranteeStructures    whether the sets in {@code #finisterra:guaranteed} start at least once
+ * @param unguaranteedStructures sets left out of the guarantee
+ * @param singleBiome            replaces all land biomes with cells, empty for off
+ * @param biomeRules             rule per biome id
+ * @param worldgenVersion        terrain changes the world has, see {@link #CURRENT_WORLDGEN_VERSION}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
 		int biomeCellChunks, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains, InlandWater inlandWater,
@@ -54,11 +55,9 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	/** Smaller cells give biomes too small to play in; smaller stored values are raised. */
 	public static final int MIN_BIOME_CELL_CHUNKS = 4;
 	public static final int MAX_BIOME_CELL_CHUNKS = 16;
-	/** Island size up to which the automatic cell size stays at {@link #MIN_BIOME_CELL_CHUNKS}. */
 	private static final int SMALLEST_CELLS_UP_TO = 64;
-	/** Island size at which the automatic cell size reaches 8 chunks. */
 	private static final int EIGHT_CHUNK_CELLS_AT = 128;
-	/** Stands for {@link #automaticBiomeCellChunks}; resolved on creation, so worlds always store a number. */
+	/** Resolved on creation, so worlds always store a number. */
 	public static final int AUTOMATIC = -1;
 
 	public static final String OUTLINE_DEFORMATION = "outline_deformation";
@@ -71,16 +70,14 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	private static final IntField ROUNDNESS_FIELD = new IntField("island_roundness", 0, MAX_ISLAND_ROUNDNESS);
 	private static final IntField DEFORMATION_FIELD = new IntField(OUTLINE_DEFORMATION, 0, MAX_OUTLINE_DEFORMATION);
 	private static final IntField HEADLAND_REACH_FIELD = new IntField("headland_reach", 0, MAX_HEADLAND_REACH);
-	/** The range of the config file; the codec still reads smaller sizes from worlds, which are raised. */
 	private static final IntField CELL_SIZE_FIELD = new IntField(BIOME_CELL_SIZE, MIN_BIOME_CELL_CHUNKS, MAX_BIOME_CELL_CHUNKS);
-	/** The number fields, which the config file clamps to their range. */
 	static final List<IntField> INT_FIELDS = List.of(ISLAND_SIZE_FIELD, OCEAN_MARGIN_FIELD, ROUNDNESS_FIELD, DEFORMATION_FIELD,
 			HEADLAND_REACH_FIELD, CELL_SIZE_FIELD);
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 15, 100, AUTOMATIC, ClimateLayout.RANDOM,
 			SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 			CURRENT_WORLDGEN_VERSION);
 
-	/** The island's fields are a group of their own, since a record codec takes at most 16; all are written into the same flat object. */
+	/** The island's fields are a group of their own, as a record codec takes at most 16; all are written into the same flat object. */
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			IslandFields.CODEC.forGetter(IslandFields::of),
 			SettingsCodecs.fieldWithDefault(ClimateLayout.CODEC, "climate_layout", DEFAULT.climateLayout)
@@ -119,7 +116,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 				coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules, worldgenVersion);
 	}
 
-	/** A whole-number field: its name in the JSON and its range. */
 	record IntField(String name, int min, int max) {
 		MapCodec<Integer> withDefault(int defaultValue) {
 			return SettingsCodecs.fieldWithDefault(Codec.intRange(min, max), name, defaultValue);
@@ -154,7 +150,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		biomeRules = Map.copyOf(biomeRules);
 	}
 
-	/** Whether a structure set of {@code #finisterra:guaranteed} is guaranteed in this world. */
 	public boolean guarantees(String structureSet) {
 		return guaranteeStructures && !unguaranteedStructures.contains(structureSet);
 	}
@@ -172,10 +167,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return outlineDeformation * 100 / MAX_OUTLINE_DEFORMATION;
 	}
 
-	/**
-	 * Width and length of the whole world, the square that wraps. The island size is the mean of the deformed outline,
-	 * whose outermost points lie half the deformation beyond it on either side.
-	 */
+	/** The island size is the mean of the deformed outline, whose outermost points lie half the deformation beyond it on either side. */
 	public int worldChunks() {
 		return Math.ceilDiv(islandChunks * (100 + outlineDeformation), 100) + 2 * oceanMarginChunks;
 	}
@@ -184,18 +176,16 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return worldChunks() * 16;
 	}
 
-	/** Every field as in {@code settings.json}, defaults included. */
 	JsonObject toJson() {
 		return CODEC.encodeStart(JsonOps.INSTANCE, this).getOrThrow().getAsJsonObject();
 	}
 
-	/** The stored rule, or the default for biomes without one. */
 	public BiomeRule ruleFor(String biome) {
 		BiomeRule rule = biomeRules.get(biome);
 		return rule != null ? rule : DefaultBiomeRules.ruleFor(biome);
 	}
 
-	/** With an explicit rule for every given biome, so that saved worlds never depend on default rules that may change. */
+	/** So that saved worlds never depend on default rules that may change. */
 	public FiniteWorldSettings withExplicitRules(Collection<String> biomes) {
 		Map<String, BiomeRule> explicit = new LinkedHashMap<>();
 		biomes.forEach(biome -> explicit.put(biome, ruleFor(biome)));
@@ -203,14 +193,12 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		return withBiomeRules(explicit);
 	}
 
-	/** With every biome enabled, tiers and weights kept. */
 	public FiniteWorldSettings withAllBiomesEnabled() {
 		Map<String, BiomeRule> enabled = new LinkedHashMap<>();
 		biomeRules.forEach((biome, rule) -> enabled.put(biome, rule.withEnabled(true)));
 		return withBiomeRules(enabled);
 	}
 
-	/** With the given biomes disabled, other rules kept. */
 	public FiniteWorldSettings withBiomesDisabled(Collection<String> biomes) {
 		Map<String, BiomeRule> rules = new LinkedHashMap<>(biomeRules);
 		biomes.forEach(biome -> rules.put(biome, ruleFor(biome).withEnabled(false)));

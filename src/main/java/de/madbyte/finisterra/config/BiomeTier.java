@@ -2,7 +2,6 @@ package de.madbyte.finisterra.config;
 
 import com.mojang.serialization.Codec;
 
-/** How surely a biome appears on the island. */
 public enum BiomeTier {
 	/** Always gets a cell, if the island has terrain that fits it. */
 	REQUIRED,

@@ -1,10 +1,11 @@
 package de.madbyte.finisterra.config;
 
 /**
- * The own climate of a mod biome, which sorts it into a climate group for commands and profiles. Caves, oceans and linear
- * biomes have none and count as {@link BiomeClimateGroup#NEUTRAL}.
+ * Caves, oceans and linear biomes have none and count as {@link BiomeClimateGroup#NEUTRAL}.
  *
- * @param snowy tagged {@code #c:is_snowy} by its mod; snow on the ground does not follow from the temperature alone
+ * @param baseTemperature vanilla's scale: it snows below 0.15
+ * @param downfall        0 dry to 1 humid
+ * @param snowy           tagged {@code #c:is_snowy}; the temperature alone does not tell
  */
 public record ModBiomeClimate(float baseTemperature, float downfall, boolean snowy) {
 	/** Biomes in between count as humid and as dry, like vanilla's stony peaks, which both themed profiles keep. */

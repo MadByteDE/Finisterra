@@ -9,11 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/**
- * The climates a profile keeps (its field {@code climates}). Vanilla biomes are sorted by name ({@link BiomeClimateGroup}), mod
- * biomes by their own climate ({@link ModBiomeClimate}); only these can be humid or dry. Neutral biomes and mod biomes without a
- * climate always stay.
- */
+/** The climates a profile keeps. Neutral biomes and mod biomes without a climate always stay; only mod biomes can be humid or dry. */
 enum ProfileClimate {
 	SNOW(BiomeClimateGroup.SNOW),
 	COLD(BiomeClimateGroup.COLD),
@@ -22,7 +18,7 @@ enum ProfileClimate {
 	WARM_HUMID(null, climate -> climate.group() == BiomeClimateGroup.WARM && climate.humid()),
 	WARM_DRY(null, climate -> climate.group() == BiomeClimateGroup.WARM && climate.dry());
 
-	/** The vanilla group, null where only mod biomes are sorted. */
+	/** Null where only mod biomes are sorted. */
 	private final BiomeClimateGroup vanillaGroup;
 	private final Predicate<ModBiomeClimate> modClimate;
 
@@ -35,7 +31,6 @@ enum ProfileClimate {
 		this.modClimate = modClimate;
 	}
 
-	/** @param source names the profile in the log, which lists unknown names */
 	static Set<ProfileClimate> parse(List<String> names, String source) {
 		Set<ProfileClimate> climates = EnumSet.noneOf(ProfileClimate.class);
 		for (String name : names) {
