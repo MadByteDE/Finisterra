@@ -5,6 +5,7 @@
 ### Added
 
 - **Sea climate:** a new setting makes the sea cold, temperate, warm or mixed, with patches of different ocean biomes, instead of only following the coasts.
+- **Oceans of biome mods**, such as Regions Unexplored's rocky reef and hyacinth deeps, now cover parts of the sea in new worlds.
 
 ### Changed
 
@@ -12,7 +13,7 @@
 
 ### Compatibility
 
-- Existing worlds keep their sea and their biomes.
+- Existing worlds keep their sea and their biomes; new worlds get `worldgen_version` 5.
 
 ## 1.3.2
 

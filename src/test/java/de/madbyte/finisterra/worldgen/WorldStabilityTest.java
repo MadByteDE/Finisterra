@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
  * Worlds keep generating the same terrain once released (AGENTS.md). This pins the island shape, the coastal profile,
  * the biome layout with its cave spots and climate, the stronghold, the spawn candidates and the structure planner,
  * built from vanilla's biome list on a synthetic terrain. The entries with current settings follow intended changes until
- * their worldgen version is released; those of released versions (1.0, 1.1, 1.2) never change.
+ * their worldgen version is released; those of released versions (1.0, 1.1, 1.2, 1.3, 1.3.2) never change.
  */
 class WorldStabilityTest {
 	/** Per settings, for both {@link #SEEDS}; one set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
@@ -57,7 +57,9 @@ class WorldStabilityTest {
 			Map.entry("1.2 default", List.of(-2398732452004313819L, 6714942677333643002L)),
 			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)),
 			Map.entry("1.3 default", List.of(4057828300255509559L, 3830859931007435523L)),
-			Map.entry("1.3 small", List.of(1053374167115360958L, 6319986963111084661L)));
+			Map.entry("1.3 small", List.of(1053374167115360958L, 6319986963111084661L)),
+			Map.entry("1.3.2 default", List.of(4057828300255509559L, 3830859931007435523L)),
+			Map.entry("1.3.2 small", List.of(1053374167115360958L, 6319986963111084661L)));
 	//?} else if >=26.1 {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
 			Map.entry("default", List.of(4057828300255509559L, 6287642745418678030L)),
@@ -69,7 +71,9 @@ class WorldStabilityTest {
 			Map.entry("1.2 default", List.of(5642071591627552078L, -6069342169636599369L)),
 			Map.entry("1.2 small", List.of(8172977835367270464L, 5281266643410489257L)),
 			Map.entry("1.3 default", List.of(4057828300255509559L, 6287642745418678030L)),
-			Map.entry("1.3 small", List.of(1053374167115360958L, 1012804702997726651L)));
+			Map.entry("1.3 small", List.of(1053374167115360958L, 1012804702997726651L)),
+			Map.entry("1.3.2 default", List.of(4057828300255509559L, 6287642745418678030L)),
+			Map.entry("1.3.2 small", List.of(1053374167115360958L, 1012804702997726651L)));
 	*///?} else {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
 			Map.entry("default", List.of(-8956196961140293967L, -8034149735344742208L)),
@@ -81,7 +85,9 @@ class WorldStabilityTest {
 			Map.entry("1.2 default", List.of(-2635744701745931878L, -3268713489398046907L)),
 			Map.entry("1.2 small", List.of(7032747082403506066L, 119622519120339355L)),
 			Map.entry("1.3 default", List.of(-8956196961140293967L, -8034149735344742208L)),
-			Map.entry("1.3 small", List.of(5756926592768660291L, 2371795948695069817L)));
+			Map.entry("1.3 small", List.of(5756926592768660291L, 2371795948695069817L)),
+			Map.entry("1.3.2 default", List.of(-8956196961140293967L, -8034149735344742208L)),
+			Map.entry("1.3.2 small", List.of(5756926592768660291L, 2371795948695069817L)));
 	*///?}
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
@@ -101,7 +107,7 @@ class WorldStabilityTest {
 			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	/** Released worldgen versions after 1.0, by release: today's default and small settings with that version. */
 	private static final Map<String, Released> RELEASED = Map.of("1.1", new Released(1, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION),
-			"1.2", new Released(2, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION), "1.3", new Released(3, 15));
+			"1.2", new Released(2, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION), "1.3", new Released(3, 15), "1.3.2", new Released(4, 15));
 	private static final Map<String, FiniteWorldSettings> SETTINGS = settings();
 	private static final Function<ResourceKey<Biome>, String> ID_OF = key -> key.identifier().toString();
 	/** Hills of every terrain type and climate; the real terrain is vanilla's, which this test does not cover. */

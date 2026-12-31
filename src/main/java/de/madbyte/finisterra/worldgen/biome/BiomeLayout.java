@@ -95,6 +95,9 @@ public final class BiomeLayout {
 	private static final double MAX_SEAM_FADE_START_SHARE = 0.6;
 	/** Temperature and humidity at the seam, those of {@code deep_ocean}. */
 	private static final float SEAM_CLIMATE = 0.0F;
+	/** Size in blocks of the patches of the sea with the oceans of one biome region. */
+	private static final double OCEAN_REGION_WAVELENGTH = 400.0;
+	private static final long OCEAN_REGION_SALT = 0x9FB21C651E98DF25L;
 	/** With a sea climate of its own: patches of about this size in blocks, on small worlds a third of the world. */
 	private static final double SEA_PATCH_WAVELENGTH = 450.0;
 	private static final double SEA_PATCH_WORLD_SHARE = 1.0 / 3.0;
@@ -107,6 +110,7 @@ public final class BiomeLayout {
 	private static final long WARP_SALT = 0x2545F4914F6CDD1DL;
 	private static final long GUARANTEE_SALT = 0x6A11DL;
 
+	private final long seed;
 	private final CellGrid grid;
 	private final IslandShape shape;
 	private final double halfSize;
@@ -263,6 +267,7 @@ public final class BiomeLayout {
 
 	private BiomeLayout(CellGrid grid, IslandShape shape, BiomePlacer.CellTarget[] targets, TerrainShaping shaping, Statistics statistics,
 			SeaClimate seaClimate, long seed) {
+		this.seed = seed;
 		this.grid = grid;
 		this.shape = shape;
 		this.targets = targets;
@@ -534,6 +539,26 @@ public final class BiomeLayout {
 	/** The biome region of the island cell whose climate applies; the open sea and the seam stay vanilla. */
 	public int region(CellLookup cell) {
 		return hasIslandCell(cell) ? targets[cell.climateCell()].box().region() : TargetBox.VANILLA_REGION;
+	}
+
+	/** The one of several biome regions whose oceans lie at a position of the sea: equal shares, in large patches with curved borders. */
+	public int oceanRegion(List<Integer> regions, double x, double z) {
+		double warp = OCEAN_WARP_SHARE * grid.cellSize();
+		double u = x + halfSize;
+		double v = z + halfSize;
+		double warpedU = u + warp * signed(warps.oceanX(), u, v);
+		double warpedV = v + warp * signed(warps.oceanZ(), u, v);
+		int strongest = TargetBox.VANILLA_REGION;
+		double most = -1.0;
+		for (int region : regions) {
+			TileableNoise noise = new TileableNoise(seed + (region + 1) * OCEAN_REGION_SALT, OCEAN_REGION_WAVELENGTH, grid.worldSize());
+			double strength = noise.sample(warpedU, warpedV);
+			if (strength > most) {
+				most = strength;
+				strongest = region;
+			}
+		}
+		return strongest;
 	}
 
 	/** The target biome of the island cell whose climate applies, empty on the open sea and at the seam. */

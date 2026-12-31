@@ -108,7 +108,7 @@
 	"finisterra.screen.biome_variety": "Biomvielfalt",
 	"finisterra.screen.biome_variety.description": "Wie viele Biome die Insel zeigt. Weniger gibt jedem mehr Platz und lässt mehr Standardbiome weg; Pflichtbiome bleiben immer. Viel mehr wird mit großen Biom-Mods sehr fleckig.",
 	"finisterra.screen.sea_climate": "Meeresklima",
-	"finisterra.screen.sea_climate.description": "Wie warm das Meer ist und damit, welche Ozeanbiome es hat. „Nach den Küsten“ folgt den Biomen der nächsten Küste und wird weiter draußen gemäßigt; die anderen verteilen unterschiedlich warme Flecken über das ganze Meer.",
+	"finisterra.screen.sea_climate.description": "Wie warm das Meer ist und damit, welche Ozeanbiome es hat, auch die von Mods. „Nach den Küsten“ folgt den Biomen der nächsten Küste und wird weiter draußen gemäßigt; die anderen verteilen unterschiedlich warme Flecken über das ganze Meer.",
 	"finisterra.screen.sea_climate.automatic": "Nach den Küsten",
 	"finisterra.screen.sea_climate.cold": "Kalt",
 	"finisterra.screen.sea_climate.temperate": "Gemäßigt",

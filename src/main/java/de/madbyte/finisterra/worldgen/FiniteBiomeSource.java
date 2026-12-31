@@ -98,6 +98,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private static final List<String> BEACHES = List.of("minecraft:beach", "minecraft:snowy_beach");
 	/** Convention tag of Fabric and NeoForge for biomes with snow on the ground. */
 	private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_snowy"));
+	/** From this {@code worldgen_version} on, the oceans of biome mods get patches of the sea. */
+	private static final int MOD_OCEANS_SINCE_WORLDGEN_VERSION = 5;
 	private static final String DOWNFALL = "downfall";
 	/** Counts as humid and as dry, see {@link ModBiomeClimate}. */
 	private static final float UNKNOWN_DOWNFALL = 0.3F;
@@ -124,6 +126,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 	private final Supplier<List<String>> windsweptBiomes;
 	private final Supplier<List<ResourceKey<Biome>>> windsweptKeys;
 	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> enabledOutsideWindswept;
+	private final Supplier<ModOceans> modOceans;
 	private final LayoutProvider layouts;
 	/** Set by the structure guarantee when no mansion fits on flat ground, see {@link MansionFoundation}. */
 	private volatile boolean steepMansionsAllowed;
@@ -148,6 +151,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 				.toList());
 		this.enabledOutsideWindswept = Suppliers.memoize(() -> windsweptInCellsOnly ? enabledWithout(windsweptBiomes.get())
 				: regions.get().enabled());
+		this.modOceans = Suppliers.memoize(this::collectModOceans);
 		// Natural deep dark is often scattered or too deep for the start of an ancient city, so a guarantee gets a spot.
 		BiomeLayout.Config config = new BiomeLayout.Config(settings.biomeCellChunks() * 16, settings.climateLayout(), settings.seaClimate(),
 				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), settings.guarantees(StructureGuaranteePlanner.ANCIENT_CITIES),
@@ -259,6 +263,32 @@ public final class FiniteBiomeSource extends BiomeSource {
 		Optional<Holder<Biome>> single = resolveSingleBiome();
 		Map<String, Holder<Biome>> handover = single.map(this::singleBiomeHandover).orElse(Map.of());
 		return new InWorld(single, handover, withHandover(regions.get().enabled(), handover));
+	}
+
+	/**
+	 * The oceans that mods bring in regions of their own, which cells alone would hardly ever take into the sea.
+	 *
+	 * @param regions vanilla's region and those with such oceans
+	 */
+	private record ModOceans(Set<Holder<Biome>> biomes, List<Integer> regions) {
+	}
+
+	/** Reads biome tags, which are bound once a layout exists. */
+	private ModOceans collectModOceans() {
+		if (settings.worldgenVersion() < MOD_OCEANS_SINCE_WORLDGEN_VERSION) {
+			return new ModOceans(Set.of(), List.of());
+		}
+		List<Climate.ParameterList<Holder<Biome>>> byRegion = regions.get().byRegion();
+		Set<Holder<Biome>> oceans = BiomeParameters.entries(byRegion).map(Pair::getSecond).filter(biome -> biome.is(BiomeTags.IS_OCEAN))
+				.collect(Collectors.toSet());
+		byRegion.get(TargetBox.VANILLA_REGION).values().forEach(entry -> oceans.remove(entry.getSecond()));
+		List<Integer> withOceans = new ArrayList<>(List.of(TargetBox.VANILLA_REGION));
+		for (int region = 1; region < byRegion.size(); region++) {
+			if (byRegion.get(region).values().stream().anyMatch(entry -> oceans.contains(entry.getSecond()))) {
+				withOceans.add(region);
+			}
+		}
+		return new ModOceans(oceans, withOceans);
 	}
 
 	/** The biome regions of mods that the world uses, by region index. */
@@ -581,7 +611,27 @@ public final class FiniteBiomeSource extends BiomeSource {
 		if (windsweptInCellsOnly && !lookup.windsweptCell() && isWindswept(biome)) {
 			return find(parameters.outsideWindswept(), lookup.region(), lookup.climate(), lookup.depth());
 		}
+		if (!modOceans.get().biomes().isEmpty() && biome.is(BiomeTags.IS_OCEAN)) {
+			return oceanAt(layout, parameters.all(), biome, lookup, QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ));
+		}
 		return biome;
+	}
+
+	/** Vanilla's ocean, or that of a mod in the patches of its region; only an ocean ever replaces the one found. */
+	private Holder<Biome> oceanAt(BiomeLayout layout, List<Climate.ParameterList<Holder<Biome>>> parameters, Holder<Biome> found,
+			LookupClimate lookup, int blockX, int blockZ) {
+		int region = layout.oceanRegion(modOceans.get().regions(), blockX, blockZ);
+		if (region != TargetBox.VANILLA_REGION) {
+			Holder<Biome> modOcean = find(parameters, region, lookup.climate(), lookup.depth());
+			if (modOceans.get().biomes().contains(modOcean)) {
+				return modOcean;
+			}
+		}
+		if (lookup.region() == TargetBox.VANILLA_REGION) {
+			return found;
+		}
+		Holder<Biome> vanilla = find(parameters, TargetBox.VANILLA_REGION, lookup.climate(), lookup.depth());
+		return vanilla.is(BiomeTags.IS_OCEAN) ? vanilla : found;
 	}
 
 	private boolean isWindswept(Holder<Biome> biome) {
