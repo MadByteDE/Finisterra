@@ -9,6 +9,7 @@ import com.mojang.datafixers.util.Pair;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
+import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -45,6 +46,9 @@ final class LithostitchedAdapter {
 	private static final ResourceKey<Registry<Object>> INJECTORS = ResourceKey.createRegistryKey(Identifier.parse("lithostitched:biome_injector"));
 	private static final String REGION = "lithostitched:overworld_";
 	private static final String LAYOUT = "lithostitched:layout/";
+	private static final String PLACEMENT = "lithostitched:placement/";
+	/** Placed by functions that end above y 0 and keep water out, which no condition on the climate tells. */
+	private static final Set<String> AT_THE_BOTTOM = Set.of("regions_unexplored:inferno");
 	/** From this {@code worldgen_version} on, open-ended conditions end at vanilla's limit; before, its biome search overflowed with them. */
 	private static final int LIMITED_SINCE_WORLDGEN_VERSION = 4;
 	private static final float VANILLA_LIMIT = 2.0F;
@@ -64,7 +68,7 @@ final class LithostitchedAdapter {
 		float climateLimit = worldgenVersion >= LIMITED_SINCE_WORLDGEN_VERSION ? VANILLA_LIMIT : Float.MAX_VALUE;
 		List<Pair<Climate.ParameterPoint, Holder<Biome>>> placed = new ArrayList<>();
 		Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> replaced = new HashMap<>();
-		List<BiomeRegion> layouts = new ArrayList<>();
+		List<BiomeRegion> ownRegions = new ArrayList<>();
 		try {
 			for (Map.Entry<String, Object> entry : injectors(registries).entrySet()) {
 				Object injector = entry.getValue();
@@ -81,15 +85,23 @@ final class LithostitchedAdapter {
 					case "DispatchAlternateLayout" -> {
 						List<Pair<Climate.ParameterPoint, Holder<Biome>>> layout = entries(biomes, component(injector, "points"));
 						if (!layout.isEmpty()) {
-							layouts.add(new BiomeRegion(LAYOUT + entry.getKey().replace(':', '/'), new Climate.ParameterList<>(layout)));
+							ownRegions.add(new BiomeRegion(LAYOUT + entry.getKey().replace(':', '/'), new Climate.ParameterList<>(layout)));
 						}
 					}
 					case "ForcePlacement" -> {
-						Optional<Climate.ParameterPoint> point = climatePoint(component(injector, "parameters"), climateLimit);
-						if (point.isPresent()) {
-							ours(biomes, component(injector, "biome")).ifPresent(biome -> placed.add(Pair.of(point.get(), biome)));
+						Object parameters = component(injector, "parameters");
+						Climate.ParameterPoint point = climatePoint(parameters, climateLimit, AT_THE_BOTTOM.contains(entry.getKey()));
+						Optional<Holder<Biome>> biome = ours(biomes, component(injector, "biome"));
+						if (hasClimateOnly(parameters)) {
+							biome.ifPresent(ours -> placed.add(Pair.of(point, ours)));
+						} else if (worldgenVersion < CaveSpots.PATCHES_SINCE_WORLDGEN_VERSION) {
+							leaveOut(entry.getKey(), "it places by density functions, which this world was created without");
+						} else if (Climate.unquantizeCoord(point.depth().min()) >= CaveSpots.CAVE_DEPTH) {
+							// A region without surface biomes, which only cave spots use: they stand in for the function's patches.
+							biome.ifPresent(ours -> ownRegions.add(new BiomeRegion(PLACEMENT + entry.getKey().replace(':', '/'),
+									new Climate.ParameterList<>(List.of(Pair.of(point, ours))))));
 						} else {
-							leaveOut(entry.getKey(), "it places by density functions");
+							leaveOut(entry.getKey(), "it places at the surface by density functions");
 						}
 					}
 					default -> leaveOut(entry.getKey(), "its type is unknown");
@@ -101,7 +113,7 @@ final class LithostitchedAdapter {
 		}
 		Map<ResourceKey<Biome>, List<Holder<Biome>>> replacements = BiomeMods.sortedReplacements(biomes, replaced);
 		List<BiomeRegion> regions = new ArrayList<>(BiomeMods.replacementRegions(REGION, vanilla, Set.of(), placed, replacements));
-		regions.addAll(layouts);
+		regions.addAll(ownRegions);
 		return regions;
 	}
 
@@ -128,22 +140,33 @@ final class LithostitchedAdapter {
 		return injectors;
 	}
 
-	/** Lithostitched's parameter conditions as a climate point, if they are all on climate parameters; full range otherwise. */
-	private static Optional<Climate.ParameterPoint> climatePoint(Object parameters, float limit) throws ReflectiveOperationException {
+	private static Map<?, ?> conditions(Object parameters) throws ReflectiveOperationException {
+		return (Map<?, ?>) field(parameters.getClass(), "parameters", parameters);
+	}
+
+	private static boolean hasClimateOnly(Object parameters) throws ReflectiveOperationException {
+		return conditions(parameters).keySet().stream().allMatch(condition -> ((Either<?, ?>) condition).left().isPresent());
+	}
+
+	/** Lithostitched's conditions on climate parameters as a climate point, the full range for parameters without one. */
+	private static Climate.ParameterPoint climatePoint(Object parameters, float limit, boolean atTheBottom) throws ReflectiveOperationException {
 		Map<String, Climate.Parameter> spans = new HashMap<>();
-		for (Map.Entry<?, ?> condition : ((Map<?, ?>) field(parameters.getClass(), "parameters", parameters)).entrySet()) {
+		for (Map.Entry<?, ?> condition : conditions(parameters).entrySet()) {
 			Optional<?> climate = ((Either<?, ?>) condition.getKey()).left();
 			if (climate.isEmpty()) {
-				return Optional.empty();
+				continue;
 			}
 			InclusiveRange<?> range = (InclusiveRange<?>) condition.getValue();
 			float min = Math.clamp(((Number) range.minInclusive()).floatValue(), -limit, limit);
 			float max = Math.clamp(((Number) range.maxInclusive()).floatValue(), -limit, limit);
 			spans.put(((Enum<?>) climate.get()).name(), Climate.Parameter.span(min, max));
 		}
-		return Optional.of(new Climate.ParameterPoint(spans.getOrDefault("TEMPERATURE", FULL_RANGE), spans.getOrDefault("HUMIDITY", FULL_RANGE),
+		if (atTheBottom) {
+			spans.put("DEPTH", Climate.Parameter.span(CaveSpots.BOTTOM_DEPTH, VANILLA_LIMIT));
+		}
+		return new Climate.ParameterPoint(spans.getOrDefault("TEMPERATURE", FULL_RANGE), spans.getOrDefault("HUMIDITY", FULL_RANGE),
 				spans.getOrDefault("CONTINENTALNESS", FULL_RANGE), spans.getOrDefault("EROSION", FULL_RANGE), spans.getOrDefault("DEPTH", FULL_RANGE),
-				spans.getOrDefault("WEIRDNESS", FULL_RANGE), 0L));
+				spans.getOrDefault("WEIRDNESS", FULL_RANGE), 0L);
 	}
 
 	private static List<Pair<Climate.ParameterPoint, Holder<Biome>>> entries(HolderGetter<Biome> biomes, Object points) {

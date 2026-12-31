@@ -6,6 +6,7 @@ import de.madbyte.finisterra.config.BiomeRule;
 import de.madbyte.finisterra.config.DefaultBiomeRules;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
+import de.madbyte.finisterra.worldgen.biome.CaveSpots;
 import de.madbyte.finisterra.worldgen.biome.CaveTarget;
 import de.madbyte.finisterra.worldgen.biome.ClimateBox;
 import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
@@ -193,7 +194,10 @@ final class BiomeParameters {
 			boolean bottom = byRegion.values().stream().flatMap(List::stream)
 					.allMatch(point -> Climate.unquantizeCoord(point.depth().min()) >= BOTTOM_DEPTH);
 			int weight = settings.worldgenVersion() >= CAVE_WEIGHTS_SINCE_WORLDGEN_VERSION ? rule.weight() : DefaultBiomeRules.DEFAULT_WEIGHT;
-			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), weight, bottom));
+			// Regions of cave biomes alone hold what a mod places by functions of its own, see LithostitchedAdapter.
+			boolean patch = settings.worldgenVersion() >= CaveSpots.PATCHES_SINCE_WORLDGEN_VERSION && byRegion.keySet().stream().map(regions::get)
+					.noneMatch(region -> region.values().stream().anyMatch(entry -> isAtSurface(entry.getFirst())));
+			targets.add(new CaveTarget(biome, targetBoxes(byRegion).toList(), rule.tier(), weight, bottom, patch));
 		});
 		targets.sort(Comparator.comparing(CaveTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;

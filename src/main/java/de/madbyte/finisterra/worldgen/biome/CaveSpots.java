@@ -4,6 +4,7 @@ import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +19,8 @@ public final class CaveSpots {
 	public static final CaveSpots NONE = new CaveSpots(List.of(), Map.of());
 	/** From this {@code worldgen_version} on, a spot's temperature counts towards its cost. */
 	public static final int TEMPERATURE_COST_SINCE_WORLDGEN_VERSION = 1;
+	/** From this {@code worldgen_version} on, cave biomes that mods place by functions of their own get spots ({@link CaveTarget#patch}). */
+	public static final int PATCHES_SINCE_WORLDGEN_VERSION = 5;
 	/** Vanilla's cave biomes begin at this depth; the surface lies around 0. */
 	public static final float CAVE_DEPTH = 0.2F;
 	/** Vanilla's depth of the bottom biomes (deep dark). */
@@ -28,6 +31,9 @@ public final class CaveSpots {
 	private static final double SPOT_RADIUS = 64.0;
 	/** Share of the land a guaranteed cave biome covers at least; below it, spots make up the difference (one at least). */
 	private static final double MIN_LAND_SHARE = 0.015;
+	/** The same for biomes that their mod sets in rare patches ({@link CaveTarget#patch}): one spot up to about island size 128. */
+	private static final double PATCH_RADIUS = 45.0;
+	private static final double PATCH_LAND_SHARE = 0.002;
 	private static final int MAX_SPOTS_PER_BIOME = 4;
 	/** Depth at which the natural cover is estimated, amid vanilla's cave biomes. */
 	private static final float ESTIMATE_DEPTH = 0.5F;
@@ -38,7 +44,6 @@ public final class CaveSpots {
 	/** The outline varies by up to this share of the radius, so spots are no circles. */
 	private static final double IRREGULARITY = 0.3;
 	private static final int[] HARMONICS = {2, 3, 4};
-	private static final double MAX_REACH = SPOT_RADIUS * (1.0 + IRREGULARITY);
 	private static final long SEED_SALT = 0x2545F4914F6CDD1DL;
 
 	/** A spot with the climate box it takes the cave into and the shift of the terrain-shaping parameters (by ordinal) at its center. */
@@ -46,7 +51,9 @@ public final class CaveSpots {
 		boolean contains(double px, double pz) {
 			double dx = px - x;
 			double dz = pz - z;
-			if (Math.abs(dx) > MAX_REACH || Math.abs(dz) > MAX_REACH) {
+			double radius = radius(target);
+			double reach = radius * (1.0 + IRREGULARITY);
+			if (Math.abs(dx) > reach || Math.abs(dz) > reach) {
 				return false;
 			}
 			double angle = Math.atan2(dz, dx);
@@ -56,7 +63,7 @@ public final class CaveSpots {
 				sum += Math.cos(HARMONICS[i] * angle + phases[i]) / HARMONICS[i];
 				total += 1.0 / HARMONICS[i];
 			}
-			return Math.hypot(dx, dz) <= SPOT_RADIUS * (1.0 + IRREGULARITY * sum / total);
+			return Math.hypot(dx, dz) <= radius * (1.0 + IRREGULARITY * sum / total);
 		}
 
 		/** Whether the spot decides the biome at a block: deep enough, and for bottom spots not above {@link #BOTTOM_TOP_Y}. */
@@ -85,6 +92,10 @@ public final class CaveSpots {
 		public boolean isDryBottom(int blockY) {
 			return target.bottom() && blockY <= BOTTOM_TOP_Y;
 		}
+	}
+
+	private static double radius(CaveTarget cave) {
+		return cave.patch() ? PATCH_RADIUS : SPOT_RADIUS;
 	}
 
 	private record Sample(double x, double z, int region, float[] climate, boolean inland) {
@@ -156,20 +167,26 @@ public final class CaveSpots {
 	private static CaveSpots assignSpots(List<CaveTarget> guaranteed, List<Sample> samples, Map<String, Integer> natural, double spacing,
 			BiomeLookup lookup, boolean bottomSpot, boolean temperatureCost, long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
-		double spotSamples = Math.PI * SPOT_RADIUS * SPOT_RADIUS / (spacing * spacing);
 		List<Spot> spots = new ArrayList<>();
 		Map<String, Double> naturalShares = new LinkedHashMap<>();
 		for (CaveTarget cave : guaranteed) {
 			int found = natural.getOrDefault(cave.biome(), 0);
 			naturalShares.put(cave.biome(), (double) found / samples.size());
-			double wantedSamples = Math.max(spotSamples, cave.abundance() * MIN_LAND_SHARE * samples.size());
+			double spotSamples = Math.PI * radius(cave) * radius(cave) / (spacing * spacing);
+			double landShare = cave.patch() ? PATCH_LAND_SHARE : MIN_LAND_SHARE;
+			double wantedSamples = Math.max(spotSamples, cave.abundance() * landShare * samples.size());
 			int missing = (int) Math.min(MAX_SPOTS_PER_BIOME, Math.ceil((wantedSamples - found) / spotSamples));
 			if (bottomSpot && cave.bottom()) {
 				missing = cave.tier() == BiomeTier.RANDOM ? 1 : Math.max(missing, 1);
 			}
+			List<Sample> candidates = new ArrayList<>(samples);
+			if (cave.patch()) {
+				// Their climate fits nearly everywhere: without this all of them would lie at the western shore, where the samples begin.
+				Collections.shuffle(candidates, random);
+			}
 			for (int i = 0; i < missing; i++) {
 				double[] phases = random.doubles(HARMONICS.length, 0.0, 2.0 * Math.PI).toArray();
-				Spot spot = bestSpot(cave, samples, spots, lookup, phases, temperatureCost);
+				Spot spot = bestSpot(cave, candidates, spots, lookup, phases, temperatureCost);
 				if (spot == null) {
 					break;
 				}
