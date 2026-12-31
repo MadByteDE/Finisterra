@@ -5,6 +5,8 @@ import com.llamalad7.mixinextras.sugar.Local;
 
 import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.ServerConfig;
+import de.madbyte.finisterra.worldgen.BiomeCatalogs;
+import de.madbyte.finisterra.worldgen.BiomeRegions;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 
 //? if >=26.1 {
@@ -26,7 +28,9 @@ abstract class WorldDimensionDataMixin {
 	//?} else {
 	/*private WorldDimensions finisterra$applyServerConfig(WorldDimensions dimensions, @Local(argsOnly = true) RegistryAccess registries) {
 	*///?}
-		return FiniteWorldPreset.withSettings(dimensions, registries,
-				source -> ServerConfig.load(source.biomeIds(), Profiles.resolver(registries, source::biomeIds, source::modBiomeClimates)));
+		return FiniteWorldPreset.withSettings(dimensions, registries, source -> {
+			BiomeRegions regions = source.regions();
+			return ServerConfig.load(regions.biomeIds(), Profiles.resolver(registries, regions::biomeIds, () -> BiomeCatalogs.modClimates(regions)));
+		});
 	}
 }

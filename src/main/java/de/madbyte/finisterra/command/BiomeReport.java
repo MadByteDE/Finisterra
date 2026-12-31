@@ -4,6 +4,7 @@ import de.madbyte.finisterra.ServerTexts;
 import de.madbyte.finisterra.config.BiomeClimateGroup;
 import de.madbyte.finisterra.config.ModBiomeClimate;
 import de.madbyte.finisterra.platform.Platform;
+import de.madbyte.finisterra.worldgen.BiomeCatalogs;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 
@@ -44,7 +45,7 @@ final class BiomeReport {
 		}
 		IslandBiomes biomes = IslandBiomes.of(layout.get(), biomeSource.get());
 		FinisterraCommand.sendSuccess(source, ServerTexts.translatable(KEY + "header", biomes.ids().size()), false);
-		groups(biomes, biomeSource.get().modBiomeClimates())
+		groups(biomes, BiomeCatalogs.modClimates(biomeSource.get().regions()))
 				.forEach((group, members) -> FinisterraCommand.sendLine(source, groupLine(group, members, biomes)));
 		FinisterraCommand.sendLine(source, ChatLines.hint(ServerTexts.translatable(KEY + "hint")));
 		return biomes.ids().size();

@@ -37,14 +37,14 @@ public final class Finisterra {
 		FiniteBiomeSource.of(server).ifPresent(source -> {
 			FiniteWorldSettings settings = source.settings();
 			LOGGER.info("Finite world active: {}", settings);
-			ServerConfig.completeBiomeRules(source.biomeIds());
-			if (!source.biomeRegionIds().isEmpty()) {
-				LOGGER.info("Biome regions of mods: {}", source.biomeRegionIds());
+			ServerConfig.completeBiomeRules(source.regions().biomeIds());
+			if (!source.regions().ids().isEmpty()) {
+				LOGGER.info("Biome regions of mods: {}", source.regions().ids());
 			}
-			if (!source.missingBiomeRegions().isEmpty()) {
+			if (!source.regions().missing().isEmpty()) {
 				LOGGER.warn("This world was created with biome regions whose mods are missing now: {}. Its biome layout has changed, so new "
 						+ "chunks will not match the existing ones. Install the mods again to continue the world as it was.",
-						source.missingBiomeRegions());
+						source.regions().missing());
 			}
 			warnIfTerrainIsReplaced(generator);
 			WorldWrap.onServerStarted(server, settings);
@@ -61,8 +61,8 @@ public final class Finisterra {
 				|| !ChatMessages.decidesOnTheWorld(player, server)) {
 			return;
 		}
-		if (!source.missingBiomeRegions().isEmpty()) {
-			ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.biome_regions.missing", String.join(", ", source.missingBiomeRegions())));
+		if (!source.regions().missing().isEmpty()) {
+			ChatMessages.sendNotice(player, ServerTexts.translatable("finisterra.biome_regions.missing", String.join(", ", source.regions().missing())));
 		}
 		source.layouts().current().ifPresent(layout -> {
 			List<String> missing = layout.statistics().unfittingRequired(source.settings());

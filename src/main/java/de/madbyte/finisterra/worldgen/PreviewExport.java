@@ -67,8 +67,8 @@ public final class PreviewExport {
 				PreviewWorld world = new PreviewWorld(source, ((NoiseBasedChunkGenerator) server.overworld().getChunkSource().getGenerator())
 						.generatorSettings().value(), server.registryAccess());
 				JsonArray jobs = request.getAsJsonArray("jobs");
-				Function<String, Optional<FiniteWorldSettings>> profiles = Profiles.resolver(server.registryAccess(), source::biomeIds,
-						source::modBiomeClimates);
+				Function<String, Optional<FiniteWorldSettings>> profiles = Profiles.resolver(server.registryAccess(),
+						source.regions()::biomeIds, () -> BiomeCatalogs.modClimates(source.regions()));
 				JsonObject done = new JsonObject();
 				for (JsonElement element : jobs) {
 					JsonObject job = element.getAsJsonObject();

@@ -9,6 +9,7 @@ import de.madbyte.finisterra.config.InstalledBiomes;
 import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.ServerConfig;
 import de.madbyte.finisterra.platform.Platform;
+import de.madbyte.finisterra.worldgen.BiomeCatalogs;
 import de.madbyte.finisterra.worldgen.FiniteBiomeSource;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 import de.madbyte.finisterra.worldgen.PreviewWorld;
@@ -48,7 +49,7 @@ public final class FiniteWorldPresetEditor implements PresetEditor {
 				.orElse(List.of());
 		Consumer<FiniteWorldSettings> onSave = settings -> parent.getUiState()
 				.updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries, old -> settings));
-		BiomeCatalog catalog = source.biomeCatalog();
+		BiomeCatalog catalog = BiomeCatalogs.of(source.regions());
 		HolderLookup.Provider registries = context.worldgenLoadContext();
 		FiniteWorldSettings start = ServerConfig.loadIfPresent(Profiles.resolver(registries, catalog::biomes, catalog::modClimates))
 				.orElse(FiniteWorldSettings.DEFAULT);

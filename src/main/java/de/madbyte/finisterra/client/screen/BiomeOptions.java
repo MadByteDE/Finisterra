@@ -286,7 +286,7 @@ final class BiomeOptions {
 		allWeight = rules.entrySet().stream().filter(entry -> catalog.hasCells(entry.getKey())).mapToInt(entry -> entry.getValue().weight()).sum();
 		summaries.forEach((namespace, label) -> {
 			BiomeTableModel.GroupSummary summary = table.summary(namespace, rules);
-			// Without land biomes, the world uses all biomes, see FiniteBiomeSource.usesAllBiomes.
+			// Without land biomes, the world uses all biomes, see BiomeRegions.usesAllBiomes.
 			Component text = enabledWeight > 0
 					? Component.translatable(KEY + "group.summary", summary.enabled(), summary.total(),
 							String.format(Locale.ROOT, "%.0f", 100.0 * summary.cellWeight() / enabledWeight))

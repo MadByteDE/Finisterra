@@ -3,6 +3,7 @@ package de.madbyte.finisterra.worldgen;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.world.WorldBounds;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
+import de.madbyte.finisterra.worldgen.biome.ClimateParameter;
 import de.madbyte.finisterra.worldgen.biome.TerrainWindow;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
@@ -10,6 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import net.minecraft.world.level.biome.OverworldBiomeBuilder;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 
 /**
  * The island's lines for F3, as answers to what we ask when testing: where the shore is, what the cell wanted against
@@ -30,6 +34,19 @@ final class DebugFacts {
 		facts.put("Shore", shore(layout.shape(), cell.coastPosition(), blockX, blockZ) + ", seam " + seam + " blocks away");
 		facts.put("Cell", cellResult(layout.target(cell), biome));
 		facts.put("Vanilla terrain", "at " + (blockX + window.x()) + " " + (blockZ + window.z()) + shifted(cell));
+		return facts;
+	}
+
+	/** What vanilla's multi-noise source shows, for the climate by {@link ClimateParameter} ordinal. */
+	static Map<String, String> builder(float[] climate) {
+		OverworldBiomeBuilder builder = new OverworldBiomeBuilder();
+		Map<String, String> facts = new LinkedHashMap<>();
+		float peaksAndValleys = NoiseRouterData.peaksAndValleys(climate[ClimateParameter.WEIRDNESS.ordinal()]);
+		facts.put("Peaks/Valleys", OverworldBiomeBuilder.getDebugStringForPeaksAndValleys(peaksAndValleys));
+		facts.put("Continents", builder.getDebugStringForContinentalness(climate[ClimateParameter.CONTINENTALNESS.ordinal()]));
+		facts.put("Erosion", builder.getDebugStringForErosion(climate[ClimateParameter.EROSION.ordinal()]));
+		facts.put("Temperature", builder.getDebugStringForTemperature(climate[ClimateParameter.TEMPERATURE.ordinal()]));
+		facts.put("Humidity", builder.getDebugStringForHumidity(climate[ClimateParameter.HUMIDITY.ordinal()]));
 		return facts;
 	}
 

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.madbyte.finisterra.client.FiniteWorldPresetEditor;
 import de.madbyte.finisterra.config.Profiles;
 import de.madbyte.finisterra.config.ServerConfig;
+import de.madbyte.finisterra.worldgen.BiomeCatalogs;
 import de.madbyte.finisterra.worldgen.FiniteWorldPreset;
 
 import java.util.Map;
@@ -48,7 +49,8 @@ abstract class WorldCreationUiStateMixin {
 		Holder<WorldPreset> preset = worldType.preset();
 		if (preset != null && preset.is(FiniteWorldPreset.KEY) && ServerConfig.exists()) {
 			((WorldCreationUiState) (Object) this).updateDimensions((registries, dimensions) -> FiniteWorldPreset.withSettings(dimensions, registries,
-					source -> ServerConfig.loadIfPresent(Profiles.resolver(registries, source::biomeIds, source::modBiomeClimates))
+					source -> ServerConfig.loadIfPresent(Profiles.resolver(registries, source.regions()::biomeIds,
+							() -> BiomeCatalogs.modClimates(source.regions())))
 							.orElse(source.settings())));
 		}
 	}

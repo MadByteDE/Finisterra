@@ -100,7 +100,7 @@ final class InfoReport {
 
 	/** The mods behind the biomes: a Biolith region mixes several, a TerraBlender region is named after its mod. */
 	private static Optional<String> modsOfBiomes(FiniteBiomeSource biomeSource) {
-		String mods = biomeSource.modRegionBiomeIds().stream()
+		String mods = biomeSource.regions().modBiomeIds().stream()
 				.map(BiomeTableModel::namespace)
 				.distinct()
 				.filter(namespace -> !namespace.equals(BiomeTableModel.VANILLA))
@@ -149,7 +149,7 @@ final class InfoReport {
 
 	private static List<Component> worldWarnings(CommandSourceStack source, FiniteBiomeSource biomeSource) {
 		List<Component> warnings = new ArrayList<>();
-		List<String> missingRegions = biomeSource.missingBiomeRegions();
+		List<String> missingRegions = biomeSource.regions().missing();
 		if (!missingRegions.isEmpty()) {
 			warnings.add(ServerTexts.translatable(KEY + "biome_regions.missing", String.join(", ", missingRegions)).withStyle(ChatFormatting.RED));
 		}
@@ -157,7 +157,7 @@ final class InfoReport {
 		if (!unreplaced.isEmpty()) {
 			warnings.add(warning("terrain_replaced", unreplaced.toString()));
 		}
-		if (biomeSource.usesAllBiomes()) {
+		if (biomeSource.regions().usesAllBiomes()) {
 			warnings.add(warning("all_biomes_disabled"));
 		}
 		List<String> corrections = ServerConfig.corrections();
