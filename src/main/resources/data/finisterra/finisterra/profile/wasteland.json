@@ -24,7 +24,8 @@
 	],
 	"disable_biomes": [
 		"minecraft:frozen_ocean",
-		"minecraft:deep_frozen_ocean"
+		"minecraft:deep_frozen_ocean",
+		"regions_unexplored:rocky_reef"
 	],
 	"settings": {
 		"inland_water": "fewest",
