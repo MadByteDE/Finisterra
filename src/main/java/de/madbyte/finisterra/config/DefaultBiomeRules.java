@@ -29,14 +29,14 @@ public final class DefaultBiomeRules {
 
 	/** Biomes that make the terrain rugged are rare; biomes for visual variety a little more frequent, and bare plains less. */
 	private static final Map<String, Integer> WEIGHTS = Map.ofEntries(
-			Map.entry("forest", 90), Map.entry("plains", 50), Map.entry("dark_forest", 55), Map.entry("taiga", 40),
+			Map.entry("forest", 90), Map.entry("plains", 70), Map.entry("dark_forest", 55), Map.entry("taiga", 40),
 			Map.entry("snowy_taiga", 40), Map.entry("desert", 40), Map.entry("birch_forest", 30), Map.entry("old_growth_birch_forest", 30),
 			Map.entry("snowy_plains", 30), Map.entry("jungle", 30), Map.entry("bamboo_jungle", 25), Map.entry("wooded_badlands", 25),
-			Map.entry("savanna", 20), Map.entry("sparse_jungle", 15), Map.entry("meadow", 15), Map.entry("pale_garden", 15),
+			Map.entry("savanna", 20), Map.entry("sparse_jungle", 15), Map.entry("meadow", 30), Map.entry("pale_garden", 15),
 			Map.entry("old_growth_spruce_taiga", 15), Map.entry("dappled_forest", 15), Map.entry("swamp", 40), Map.entry("badlands", 15),
-			Map.entry("savanna_plateau", 12), Map.entry("mangrove_swamp", 30), Map.entry("sunflower_plains", 15),
-			Map.entry("flower_forest", 15), Map.entry("grove", 8), Map.entry("snowy_slopes", 8), Map.entry("old_growth_pine_taiga", 8),
-			Map.entry("cherry_grove", 8), Map.entry("eroded_badlands", 8), Map.entry("frozen_peaks", 5), Map.entry("ice_spikes", 2),
+			Map.entry("savanna_plateau", 12), Map.entry("mangrove_swamp", 30), Map.entry("sunflower_plains", 25),
+			Map.entry("flower_forest", 20), Map.entry("grove", 8), Map.entry("snowy_slopes", 8), Map.entry("old_growth_pine_taiga", 8),
+			Map.entry("cherry_grove", 15), Map.entry("eroded_badlands", 8), Map.entry("frozen_peaks", 5), Map.entry("ice_spikes", 2),
 			Map.entry("windswept_forest", 5), Map.entry("jagged_peaks", 4), Map.entry("stony_peaks", 3), Map.entry("windswept_hills", 2),
 			Map.entry("windswept_savanna", 2), Map.entry("windswept_gravelly_hills", 2), Map.entry("mushroom_fields", 1));
 
@@ -48,26 +48,24 @@ public final class DefaultBiomeRules {
 			"regions_unexplored:old_growth_bayou", "regions_unexplored:ashen_woodland", "regions_unexplored:tropics", "regions_unexplored:alpha_grove",
 			"regions_unexplored:fungal_fen", "regions_unexplored:arid_mountains", "biomeswevegone:red_rock_peaks");
 	/**
-	 * By share of the land in normal worlds. Their sum stays near that of the default weight, so a mod keeps its share of the island
-	 * (docs/agents/mod-compat.md).
+	 * By share of the land in normal worlds. Flowers, wetlands and rare biomes that are neither forest nor bare land have more, so forests
+	 * do not take over the island (docs/agents/mod-compat.md).
 	 */
 	private static final Map<String, Integer> MOD_WEIGHTS = new HashMap<>();
 
 	static {
 		modWeights("biomesoplenty", Map.of(
-				5, List.of("auroral_garden", "dead_forest", "fungal_jungle", "old_growth_dead_forest", "wetland", "wasteland_steppe", "hot_springs",
-						"bog", "moor"),
-				7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "floodplain", "bayou"),
-				8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
-						"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs",
-						// Less than their share, as bare land adds up with that of other mods.
-						"field", "wasteland", "shrubland", "highland",
-						// On 1.21.1 only.
-						"jacaranda_glade", "grassland", "aspen_glade"),
-				12, List.of("prairie", "scrubland"),
-				15, List.of("overgrown_greens", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
-						"seasonal_forest", "pumpkin_patch", "cold_desert", "snowy_fir_clearing"),
-				20, List.of("redwood_forest", "coniferous_forest", "lavender_field", "rainforest", "orchard")));
+				5, List.of("dead_forest", "fungal_jungle", "old_growth_dead_forest", "wasteland_steppe", "moor"),
+				7, List.of("auroral_garden", "ominous_woods", "forested_field"),
+				8, List.of("volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "pasture", "tundra", "dryland", "rocky_rainforest",
+						"snowy_maple_woods", "grassland"),
+				12, List.of("snowblossom_grove", "crag", "lush_savanna", "floodplain"),
+				15, List.of("field", "wasteland", "shrubland", "highland", "prairie", "scrubland", "lush_desert", "fir_clearing", "muskeg",
+						"mystic_grove", "jade_cliffs", "jacaranda_glade", "aspen_glade", "overgrown_greens", "woodland", "old_growth_woodland",
+						"mediterranean_forest", "maple_woods", "subtropics", "seasonal_forest", "pumpkin_patch", "cold_desert", "snowy_fir_clearing"),
+				// Wetlands have more than their share, as most islands have little lowland for them.
+				20, List.of("wetland", "hot_springs", "bog", "marsh", "bayou", "redwood_forest", "coniferous_forest", "rainforest", "orchard"),
+				30, List.of("lavender_field")));
 		// Biolith mods: their replacements of vanilla biomes, measured with Biolith's own shares.
 		modWeights("terrestria", Map.of(
 				5, List.of("hemlock_treeline", "windswept_redwood_forest"),
@@ -84,17 +82,16 @@ public final class DefaultBiomeRules {
 		modWeights("regions_unexplored", Map.of(
 				// Rare caves: mostly one spot, and only where they are missing.
 				3, List.of("prismachasm", "ancient_delta", "bioshroom_caves", "redstone_caves", "inferno"),
-				5, List.of("pine_slopes", "magnolia_woodland", "marsh", "windswept_maple_forest", "bayou", "fen", "spires", "towering_cliffs",
-						"chalk_cliffs", "icy_heights", "steppe"),
-				7, List.of("orchard", "saguaro_desert", "joshua_desert", "sparse_redwoods", "redwoods", "wisteria_grove",
-						"old_growth_golden_boreal_taiga", "old_growth_boreal_taiga", "eucalyptus_forest", "flower_fields",
-						"cold_deciduous_forest", "barley_fields", "pumpkin_fields", "mountains"),
-				8, List.of("rainforest", "frozen_pine_taiga", "cold_boreal_taiga", "highland_fields", "sparse_rainforest", "poppy_fields",
-						"baobab_savanna", "bamboo_forest", "golden_boreal_taiga", "mauve_hills", "dry_bushland", "grassland", "tundra"),
-				12, List.of("shrubland", "clover_plains", "prairie", "rocky_meadow", "frozen_tundra"),
-				15, List.of("willow_forest", "pine_taiga", "boreal_taiga", "outback", "old_growth_forest",
+				5, List.of("pine_slopes", "magnolia_woodland", "windswept_maple_forest", "steppe"),
+				7, List.of("spires", "towering_cliffs", "icy_heights", "chalk_cliffs", "sparse_redwoods", "redwoods", "old_growth_golden_boreal_taiga",
+						"old_growth_boreal_taiga", "eucalyptus_forest", "cold_deciduous_forest", "barley_fields"),
+				8, List.of("rainforest", "frozen_pine_taiga", "cold_boreal_taiga", "sparse_rainforest", "bamboo_forest", "golden_boreal_taiga"),
+				12, List.of("orchard", "saguaro_desert", "joshua_desert", "wisteria_grove", "pumpkin_fields", "mountains"),
+				15, List.of("dry_bushland", "grassland", "tundra", "shrubland", "clover_plains", "prairie", "rocky_meadow", "frozen_tundra",
+						"highland_fields", "baobab_savanna", "mauve_hills", "willow_forest", "pine_taiga", "boreal_taiga", "outback", "old_growth_forest",
 						"autumnal_maple_forest", "blackwood_taiga", "silver_birch_forest", "deciduous_forest"),
-				20, List.of("maple_forest", "temperate_grove")));
+				// Wetlands have more than their share, as most islands have little lowland for them.
+				20, List.of("marsh", "bayou", "fen", "flower_fields", "poppy_fields", "maple_forest", "temperate_grove")));
 		// TerraBlender mods on 1.21.1; shore biomes have no cells and need no weight.
 		modWeights("biomeswevegone", Map.of(
 				5, List.of("cypress_wetlands", "sierra_badlands", "frosted_taiga", "bayou", "howling_peaks", "overgrowth_woodlands", "black_forest",
