@@ -29,6 +29,10 @@ public final class IslandShape {
 	private static final float SEA_BIOME_CONTINENTALNESS = -0.21F;
 	/** Ocean biomes from this far off the shoreline on. */
 	private static final double SEA_BIOME_BLOCKS = 12.0;
+	/** Just above vanilla's deep oceans (from -0.455). */
+	private static final float SHALLOW_SEA_CONTINENTALNESS = -0.45F;
+	/** No deep oceans up to this far off a gentle shore, half way down the fall to the deep sea; vanilla's range would begin at its top. */
+	private static final double SHALLOW_SEA_BLOCKS = 84.0;
 	/** Vanilla erosion from which on terrain is lowland without mountains, see {@link #erosion}. */
 	private static final float COASTAL_EROSION = 0.1F;
 	/** Share of the way to {@link #COASTAL_EROSION} that the coastal lowland goes at the shoreline. */
@@ -267,9 +271,13 @@ public final class IslandShape {
 
 	/**
 	 * Ocean biomes from {@link #SEA_BIOME_BLOCKS} off the shoreline on: the terrain's continentalness there still lies in vanilla's coast
-	 * range, which would give land biomes over water.
+	 * range, which would give land biomes over water. Shallow oceans reach out to {@link #SHALLOW_SEA_BLOCKS}, except at mushroom islets.
 	 */
 	public float biomeContinentalness(float continentalness, double coastPosition) {
+		if (geometry.gentleShore() && continentalness < SHALLOW_SEA_CONTINENTALNESS && continentalness >= OPEN_OCEAN_CONTINENTALNESS
+				&& blocksBehindShore(coastPosition) > -SHALLOW_SEA_BLOCKS) {
+			return SHALLOW_SEA_CONTINENTALNESS;
+		}
 		if (continentalness <= SEA_BIOME_CONTINENTALNESS || coastPosition > SHORE_POSITION - SEA_BIOME_BLOCKS / COAST_BLOCKS) {
 			return continentalness;
 		}
