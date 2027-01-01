@@ -17,8 +17,8 @@ public final class WaterlineGap {
 	/** Blocks around the center over which the push changes its direction. */
 	private static final float TURN_BLOCKS = 0.05F;
 	/** Erosion of vanilla's swamps and mangrove swamps; the push fades out from {@link #SWAMP_FADE_EROSION}. */
-	private static final float SWAMP_EROSION = 0.55F;
-	private static final float SWAMP_FADE_EROSION = 0.5F;
+	static final float SWAMP_EROSION = 0.55F;
+	static final float SWAMP_FADE_EROSION = 0.5F;
 
 	private WaterlineGap() {
 	}

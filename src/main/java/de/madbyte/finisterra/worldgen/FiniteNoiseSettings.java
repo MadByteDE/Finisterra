@@ -10,6 +10,7 @@ import de.madbyte.finisterra.worldgen.density.FactorFloors;
 import de.madbyte.finisterra.worldgen.density.DensityCompat;
 import de.madbyte.finisterra.worldgen.density.DensityKeys;
 import de.madbyte.finisterra.worldgen.density.OffsetProbe;
+import de.madbyte.finisterra.worldgen.density.SwampHeight;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 import de.madbyte.finisterra.worldgen.density.WaterlineGap;
 
@@ -63,16 +64,18 @@ public final class FiniteNoiseSettings {
 		DensityFunction rise = climates.ofColumn(Role.RISE);
 		RiseBlend blend = riseBlend(rise, rule, shore, inland);
 		boolean waterlineGap = worldgenVersion >= WaterlineGap.SINCE_WORLDGEN_VERSION;
+		boolean swampHeight = worldgenVersion >= SwampHeight.SINCE_WORLDGEN_VERSION;
 		boolean seaFloor = worldgenVersion >= FactorFloors.SEA_SINCE_WORLDGEN_VERSION;
 		DensityFunction windswept = worldgenVersion >= WindsweptBiomes.SINCE_WORLDGEN_VERSION ? climates.ofColumn(Role.WINDSWEPT) : null;
 		rule.replace(DensityKeys.OFFSET, original -> {
-			DensityFunction blended = blend.of(original, UnaryOperator.identity());
+			DensityFunction offset = swampHeight ? SwampHeight.apply(body(original), router.erosion()) : body(original);
+			DensityFunction blended = blend.of(offset, UnaryOperator.identity());
 			return waterlineGap ? WaterlineGap.apply(blended, rule.rewrite(router.erosion())) : blended;
 		});
 		// The shore's factor gets its floor before the blend: the profile's continentalness leaves the floor early in the rise.
 		DensityFunction shoreContinents = shore.rewrite(continents);
 		rule.replace(DensityKeys.FACTOR, original -> {
-			DensityFunction blended = blend.of(original, factor -> FactorFloors.coast(factor, shoreContinents));
+			DensityFunction blended = blend.of(body(original), factor -> FactorFloors.coast(factor, shoreContinents));
 			DensityFunction erosion = rule.rewrite(router.erosion());
 			DensityFunction withPeakFloor = windswept == null ? FactorFloors.peaks(blended, erosion) : FactorFloors.peaks(blended, erosion, windswept);
 			DensityFunction withCoastFloor = FactorFloors.coast(withPeakFloor, rule.rewrite(continents));
@@ -88,8 +91,7 @@ public final class FiniteNoiseSettings {
 
 	/** Outside the land rise as the rule for the whole router has it. */
 	private static RiseBlend riseBlend(DensityFunction rise, ReplaceReferences rule, ReplaceReferences shore, ReplaceReferences inland) {
-		return (original, atShore) -> {
-			DensityFunction body = body(original);
+		return (body, atShore) -> {
 			DensityFunction atShoreline = atShore.apply(shore.rewrite(body));
 			DensityFunction atInland = inland.rewrite(body);
 			DensityFunction overRise = DensityFunctions.lerp(rise, atShoreline, atInland);
@@ -200,7 +202,7 @@ public final class FiniteNoiseSettings {
 	 */
 	@FunctionalInterface
 	private interface RiseBlend {
-		DensityFunction of(DensityFunctions.HolderHolder original, UnaryOperator<DensityFunction> atShore);
+		DensityFunction of(DensityFunction body, UnaryOperator<DensityFunction> atShore);
 	}
 
 	@FunctionalInterface
