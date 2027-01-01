@@ -27,9 +27,9 @@ public final class DefaultBiomeRules {
 			"windswept_savanna", "ocean", "cold_ocean", "lukewarm_ocean", "warm_ocean", "deep_ocean", "deep_cold_ocean", "deep_lukewarm_ocean",
 			"deep_frozen_ocean", "river", "frozen_river", "beach", "snowy_beach", "stony_shore");
 
-	/** Biomes that make the terrain rugged are rare; biomes for visual variety a little more frequent. */
+	/** Biomes that make the terrain rugged are rare; biomes for visual variety a little more frequent, and bare plains less. */
 	private static final Map<String, Integer> WEIGHTS = Map.ofEntries(
-			Map.entry("forest", 90), Map.entry("plains", 80), Map.entry("dark_forest", 55), Map.entry("taiga", 40),
+			Map.entry("forest", 90), Map.entry("plains", 50), Map.entry("dark_forest", 55), Map.entry("taiga", 40),
 			Map.entry("snowy_taiga", 40), Map.entry("desert", 40), Map.entry("birch_forest", 30), Map.entry("old_growth_birch_forest", 30),
 			Map.entry("snowy_plains", 30), Map.entry("jungle", 30), Map.entry("bamboo_jungle", 25), Map.entry("wooded_badlands", 25),
 			Map.entry("savanna", 20), Map.entry("sparse_jungle", 15), Map.entry("meadow", 15), Map.entry("pale_garden", 15),
@@ -60,11 +60,14 @@ public final class DefaultBiomeRules {
 				7, List.of("snowblossom_grove", "crag", "ominous_woods", "forested_field", "marsh", "lush_savanna", "floodplain", "bayou"),
 				8, List.of("lush_desert", "volcanic_plains", "snowy_coniferous_forest", "rocky_shrubland", "fir_clearing", "pasture", "tundra",
 						"dryland", "muskeg", "rocky_rainforest", "mystic_grove", "snowy_maple_woods", "jade_cliffs",
+						// Less than their share, as bare land adds up with that of other mods.
+						"field", "wasteland", "shrubland", "highland",
 						// On 1.21.1 only.
 						"jacaranda_glade", "grassland", "aspen_glade"),
-				15, List.of("overgrown_greens", "field", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
-						"seasonal_forest", "pumpkin_patch", "wasteland", "cold_desert", "shrubland", "highland", "snowy_fir_clearing"),
-				20, List.of("redwood_forest", "coniferous_forest", "prairie", "lavender_field", "scrubland", "rainforest", "orchard")));
+				12, List.of("prairie", "scrubland"),
+				15, List.of("overgrown_greens", "woodland", "old_growth_woodland", "mediterranean_forest", "maple_woods", "subtropics",
+						"seasonal_forest", "pumpkin_patch", "cold_desert", "snowy_fir_clearing"),
+				20, List.of("redwood_forest", "coniferous_forest", "lavender_field", "rainforest", "orchard")));
 		// Biolith mods: their replacements of vanilla biomes, measured with Biolith's own shares.
 		modWeights("terrestria", Map.of(
 				5, List.of("hemlock_treeline", "windswept_redwood_forest"),
@@ -87,10 +90,11 @@ public final class DefaultBiomeRules {
 						"old_growth_golden_boreal_taiga", "old_growth_boreal_taiga", "eucalyptus_forest", "flower_fields",
 						"cold_deciduous_forest", "barley_fields", "pumpkin_fields", "mountains"),
 				8, List.of("rainforest", "frozen_pine_taiga", "cold_boreal_taiga", "highland_fields", "sparse_rainforest", "poppy_fields",
-						"baobab_savanna", "bamboo_forest", "golden_boreal_taiga", "mauve_hills"),
-				15, List.of("willow_forest", "dry_bushland", "pine_taiga", "boreal_taiga", "grassland", "outback", "tundra", "old_growth_forest",
+						"baobab_savanna", "bamboo_forest", "golden_boreal_taiga", "mauve_hills", "dry_bushland", "grassland", "tundra"),
+				12, List.of("shrubland", "clover_plains", "prairie", "rocky_meadow", "frozen_tundra"),
+				15, List.of("willow_forest", "pine_taiga", "boreal_taiga", "outback", "old_growth_forest",
 						"autumnal_maple_forest", "blackwood_taiga", "silver_birch_forest", "deciduous_forest"),
-				20, List.of("shrubland", "clover_plains", "maple_forest", "prairie", "temperate_grove", "rocky_meadow", "frozen_tundra")));
+				20, List.of("maple_forest", "temperate_grove")));
 		// TerraBlender mods on 1.21.1; shore biomes have no cells and need no weight.
 		modWeights("biomeswevegone", Map.of(
 				5, List.of("cypress_wetlands", "sierra_badlands", "frosted_taiga", "bayou", "howling_peaks", "overgrowth_woodlands", "black_forest",

@@ -8,6 +8,8 @@ import java.util.function.DoubleBinaryOperator;
 record WrappingGrid(int points, double spacing, double halfSize, float[] values) {
 	/** Large worlds are sampled more coarsely, so the layout stays fast. */
 	private static final int MAX_POINTS_PER_AXIS = 256;
+	/** 0 everywhere. */
+	static final WrappingGrid EMPTY = new WrappingGrid(1, 1.0, 0.0, new float[1]);
 
 	static WrappingGrid sample(double worldSize, double minSpacing, DoubleBinaryOperator sampler) {
 		int points = (int) Math.min(MAX_POINTS_PER_AXIS, Math.ceil(worldSize / minSpacing));
@@ -32,6 +34,17 @@ record WrappingGrid(int points, double spacing, double halfSize, float[] values)
 
 	double bilinear(double x, double z) {
 		return bilinear(values, points, (x + halfSize) / spacing, (z + halfSize) / spacing);
+	}
+
+	/** Averaged over the 3 × 3 surroundings. */
+	WrappingGrid smoothed() {
+		float[] smoothed = new float[values.length];
+		for (int index = 0; index < smoothed.length; index++) {
+			for (int i = 0; i < 9; i++) {
+				smoothed[index] += at(index % points + i % 3 - 1, index / points + i / 3 - 1) / 9.0F;
+			}
+		}
+		return withValues(smoothed);
 	}
 
 	/** Index {@code column + row · points}, at grid coordinates. */

@@ -26,7 +26,8 @@ import java.util.stream.IntStream;
  */
 final class BiomePlacer {
 	/** The box is narrowed to one temperature level. */
-	record CellTarget(BiomeTarget target, TargetBox box, int level, double featureOffsetX, double featureOffsetZ, float[] terrainShift) {
+	record CellTarget(BiomeTarget target, TargetBox box, int level, double featureOffsetX, double featureOffsetZ, float[] terrainShift,
+			TerrainBorders.Landscape landscape) {
 	}
 
 	/**
@@ -52,7 +53,7 @@ final class BiomePlacer {
 	private static final double MAX_EXTRA_FILL_COST = 0.3;
 	/** How much extra cost outweighs making up a missing share, where 1 is a whole cell of a biome that has none yet. */
 	private static final double FILL_COST_PENALTY = 3.0;
-	/** Score for a target that all assigned neighbours have and that still misses part of its share, on the same scale. */
+	/** Score for a target that all assigned neighbours in the same landscape have and that still misses part of its share, on the same scale. */
 	private static final double NEIGHBOUR_BONUS = 1.0;
 	/** Beyond this many times its share too much, a biome counts no further against a target. */
 	private static final double MAX_EXCESS = 3.0;
@@ -72,13 +73,15 @@ final class BiomePlacer {
 	/**
 	 * A possible feature point of an island cell.
 	 *
-	 * @param offsetX from the cell's western edge
-	 * @param offsetZ from the cell's northern edge
-	 * @param climate normalized vanilla values by parameter ordinal
-	 * @param stretch valley narrowing, which applies after the shift
-	 * @param height  surface height before any shift
+	 * @param offsetX   from the cell's western edge
+	 * @param offsetZ   from the cell's northern edge
+	 * @param climate   normalized vanilla values by parameter ordinal
+	 * @param stretch   valley narrowing, which applies after the shift
+	 * @param height    surface height before any shift
+	 * @param landscape see {@link TerrainBorders}
 	 */
-	private record Candidate(double offsetX, double offsetZ, float[] climate, float stretch, float height) {
+	private record Candidate(double offsetX, double offsetZ, float[] climate, float stretch, float height,
+			TerrainBorders.Landscape landscape) {
 	}
 
 	private record SurfaceKey(Candidate candidate, TargetBox box, boolean windswept) {
@@ -107,7 +110,7 @@ final class BiomePlacer {
 	private int temperatureConflicts;
 
 	/** {@code terrain} is normalized and read at the window; {@code groupCells} see {@link #GROUPED_CELLS_SINCE_WORLDGEN_VERSION}. */
-	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, ValleyNarrowing valleys, IslandShape shape,
+	BiomePlacer(CellGrid grid, List<Integer> islandCells, TerrainModel terrain, ValleyNarrowing valleys, TerrainBorders borders, IslandShape shape,
 			BiomeLookup surfaceBiomes, ClimateLayout climateLayout, boolean groupCells, Random random) {
 		this.groupCells = groupCells;
 		this.cells = List.copyOf(islandCells);
@@ -124,7 +127,8 @@ final class BiomePlacer {
 				double offsetZ = CellGrid.featureOffset(random, cellSize);
 				float[] climate = terrain.climate().sampleAll(minX + offsetX, minZ + offsetZ);
 				float stretch = valleys.stretch(minX + offsetX, minZ + offsetZ);
-				candidates[i][candidate] = new Candidate(offsetX, offsetZ, climate, stretch, surfaceHeight(climate, stretch));
+				candidates[i][candidate] = new Candidate(offsetX, offsetZ, climate, stretch, surfaceHeight(climate, stretch),
+						borders.at(minX + offsetX, minZ + offsetZ));
 			}
 		}
 		this.climateField = ClimateField.of(grid, cells, climateLayout, meanHeights(candidates), random);
@@ -327,21 +331,24 @@ final class BiomePlacer {
 				.takeWhile(option -> option.fit().cost() - lowestCost <= MAX_EXTRA_FILL_COST)
 				.toList();
 		return highest(affordable, option -> surfaceScore(surfaceOf(cell, option.key(), option.fit()), desiredSamples)
-				+ neighbourBonus(option.key(), cell, assigned, desiredSamples)
+				+ neighbourBonus(option, cell, assigned, desiredSamples)
 				- FILL_COST_PENALTY * (option.fit().cost() - lowestCost));
 	}
 
-	/** By the share of neighbours with the target, only while its biome misses part of its share: groups cells without growing a biome beyond its weight. */
-	private double neighbourBonus(BiomeTarget target, int cell, CellTarget[] assigned, double[] desiredSamples) {
-		if (!groupCells || missingShare(tally.index(target.biome()), desiredSamples) <= 0.0) {
+	/**
+	 * By the share of neighbours in the same landscape with the target, only while its biome misses part of its share: groups cells without
+	 * growing a biome beyond its weight.
+	 */
+	private double neighbourBonus(Option<BiomeTarget> option, int cell, CellTarget[] assigned, double[] desiredSamples) {
+		if (!groupCells || missingShare(tally.index(option.key().biome()), desiredSamples) <= 0.0) {
 			return 0.0;
 		}
 		int withTarget = 0;
 		int withAny = 0;
 		for (int neighbour : neighbours[cell]) {
-			if (assigned[neighbour] != null) {
+			if (assigned[neighbour] != null && assigned[neighbour].landscape().equals(option.fit().candidate().landscape())) {
 				withAny++;
-				withTarget += assigned[neighbour].target() == target ? 1 : 0;
+				withTarget += assigned[neighbour].target() == option.key() ? 1 : 0;
 			}
 		}
 		return withAny == 0 ? 0.0 : NEIGHBOUR_BONUS * withTarget / withAny;
@@ -369,7 +376,8 @@ final class BiomePlacer {
 		for (ClimateParameter parameter : ClimateParameter.TERRAIN_SHAPING) {
 			shift[parameter.ordinal()] = fit.box().climate().get(parameter).shiftInto(values[parameter.ordinal()]);
 		}
-		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), fit.candidate().offsetX(), fit.candidate().offsetZ(), shift);
+		assigned[cell] = new CellTarget(target, fit.box(), fit.level(), fit.candidate().offsetX(), fit.candidate().offsetZ(), shift,
+				fit.candidate().landscape());
 		placedTargets.add(target);
 		for (int biome : surfaceOf(cell, target, fit)) {
 			tally.add(biome);

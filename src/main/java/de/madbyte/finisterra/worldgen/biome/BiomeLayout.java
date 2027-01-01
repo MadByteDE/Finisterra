@@ -128,6 +128,9 @@ public final class BiomeLayout {
 	/** Per grid cell, null off the island. */
 	private final BiomePlacer.CellTarget[] targets;
 	private final int[][] islandCandidates;
+	private final TerrainBorders borders;
+	/** Per cell, of its feature point. */
+	private final TerrainBorders.Landscape[] landscapes;
 	private final CoreShapes coreShapes;
 	private final OceanClimate ocean;
 	private final SeaClimate seaClimate;
@@ -201,7 +204,7 @@ public final class BiomeLayout {
 	 * which the placer fits the targets to.
 	 */
 	private record TerrainShaping(TerrainWindow window, TerrainNormalization normalization, InlandDepressions depressions,
-			ValleyNarrowing valleys, TerrainSampler windowed, TerrainModel shaped) {
+			ValleyNarrowing valleys, TerrainSampler windowed, TerrainModel shaped, TerrainBorders borders) {
 		static TerrainShaping measure(TerrainModel vanilla, IslandShape shape, Config config, int worldSize) {
 			double landHalfWidth = shape.sureLandHalfWidth();
 			TerrainWindow window = TerrainWindow.find(vanilla.climate(), landHalfWidth);
@@ -211,7 +214,10 @@ public final class BiomeLayout {
 			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow(config.worldgenVersion()));
 			ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient(config.worldgenVersion()));
 			TerrainModel shaped = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
-			return new TerrainShaping(window, normalization, depressions, valleys, windowed, shaped);
+			TerrainBorders borders = config.worldgenVersion() >= TerrainBorders.SINCE_WORLDGEN_VERSION
+					? TerrainBorders.measure(shaped, shape, worldSize)
+					: TerrainBorders.NONE;
+			return new TerrainShaping(window, normalization, depressions, valleys, windowed, shaped, borders);
 		}
 	}
 
@@ -280,7 +286,11 @@ public final class BiomeLayout {
 		this.depressions = shaping.depressions();
 		this.valleys = shaping.valleys();
 		this.statistics = statistics;
-		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null);
+		this.borders = shaping.borders();
+		this.islandCandidates = grid.islandCandidates(cell -> targets[cell] != null, borders.maxDistance() * grid.cellSize());
+		this.landscapes = IntStream.range(0, grid.cellCount())
+				.mapToObj(cell -> borders.at(grid.featureU(cell) - halfSize, grid.featureV(cell) - halfSize))
+				.toArray(TerrainBorders.Landscape[]::new);
 		this.ocean = OceanClimate.of(grid, targets);
 		this.seaClimate = seaClimate;
 		double patchWavelength = Math.min(SEA_PATCH_WAVELENGTH, SEA_PATCH_WORLD_SHARE * grid.worldSize());
@@ -311,8 +321,8 @@ public final class BiomeLayout {
 		TerrainShaping shaping = TerrainShaping.measure(vanilla, shape, config, worldSize);
 
 		boolean groupCells = config.worldgenVersion() >= BiomePlacer.GROUPED_CELLS_SINCE_WORLDGEN_VERSION;
-		BiomePlacer placer = new BiomePlacer(grid, islandCells, shaping.shaped(), shaping.valleys(), shape, lookup, config.climateLayout(), groupCells,
-				random);
+		BiomePlacer placer = new BiomePlacer(grid, islandCells, shaping.shaped(), shaping.valleys(), shaping.borders(), shape, lookup,
+				config.climateLayout(), groupCells, random);
 		IslandBiomes biomes = IslandBiomes.choose(targets, islandCells.size(), config.biomeVariety(), placer, seed);
 		BiomePlacer.Assignment assignment = placer.assign(biomes.guaranteed(), biomes.onIsland(), biomes.standardScale(), random);
 
@@ -451,22 +461,28 @@ public final class BiomeLayout {
 		double fineWarp = FINE_BORDER_WARP_SHARE * grid.cellSize() * fade;
 		double u = at.u() + warp * signed(warps.borderX(), at.u(), at.v()) + fineWarp * signed(warps.fineBorderX(), at.u(), at.v());
 		double v = at.v() + warp * signed(warps.borderZ(), at.u(), at.v()) + fineWarp * signed(warps.fineBorderZ(), at.u(), at.v());
-		return nearestIslandCell(u, v);
+		return nearestIslandCell(u, v, borders.at(at.x(), at.z()));
 	}
 
 	private static double signed(TileableNoise noise, double u, double v) {
 		return 2.0 * noise.sample(u, v) - 1.0;
 	}
 
-	/** Only island cells take part, so their areas reach out to the coast. Borders are hard: blended climate would form thin seams of a third biome. */
-	private int nearestIslandCell(double u, double v) {
+	/**
+	 * By the distance with the penalties of {@link TerrainBorders}. Only island cells take part, so their areas reach out to the coast. Borders
+	 * are hard: blended climate would form thin seams of a third biome.
+	 */
+	private int nearestIslandCell(double u, double v, TerrainBorders.Landscape landscape) {
 		int nearest = -1;
 		double nearestDistance = Double.MAX_VALUE;
 		for (int cell : islandCandidates[grid.cellAt((int) Math.floor(u / grid.cellSize()), (int) Math.floor(v / grid.cellSize()))]) {
 			// Across the seam, so positions on either side of it find the same cells.
 			double offsetX = grid.wrapOffset(u - grid.featureU(cell));
 			double offsetZ = grid.wrapOffset(v - grid.featureV(cell));
-			double distance = offsetX * offsetX + offsetZ * offsetZ;
+			if (offsetX * offsetX + offsetZ * offsetZ >= nearestDistance * nearestDistance) {
+				continue;
+			}
+			double distance = Math.sqrt(offsetX * offsetX + offsetZ * offsetZ) + grid.cellSize() * landscape.distance(landscapes[cell]);
 			if (distance < nearestDistance) {
 				nearest = cell;
 				nearestDistance = distance;
