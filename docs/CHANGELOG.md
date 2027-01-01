@@ -15,6 +15,7 @@
 - **Biomes follow the terrain** in new worlds: they more often end at rivers and at the foot of mountains, so the banks of a river mostly differ and some single mountains have a biome of their own.
 - **Plains and other bare biomes** are a little less common in new worlds, also those of Biomes O' Plenty and Regions Unexplored, which together could leave much of an island empty.
 - **Flowers, wetlands and some rare biomes** are a little more common in new worlds, such as sunflower plains, lavender fields and bogs, so forests cover less of the island.
+- **Straight cliffs at the coast** no longer form in new worlds where a bay was filled up with land; such land is flat now instead of mountainous.
 - **Swamps** lie lower in new worlds and have about as much water as in vanilla; mangrove swamps are a little wetter too.
 - **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
 - **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
@@ -28,7 +29,7 @@
 
 ### Changed
 
-- **Rare biomes of mods** show up less often in new worlds, on the surface and in caves: Oh The Biomes We've Gone, Ars Nouveau, Ars Elemental, Integrated Dynamics and the 1.21.1 versions of Regions Unexplored and Biomes O' Plenty now have default weights by how common their biomes are.
+- **Default weights for more biome mods:** Oh The Biomes We've Gone, Ars Nouveau, Ars Elemental, Integrated Dynamics and the 1.21.1 versions of Regions Unexplored and Biomes O' Plenty had biomes without a weight of their own, so rare ones showed up as often as common ones. In new worlds they are now rarer, on the surface and in caves.
 - **Island preview:** biomes of mods show the hue of their own grass and leaves instead of plain green, snowy biomes and beaches are white, and frozen rivers look icy.
 - **Rocks and arches in the badlands** have coloured layers like the hills around them instead of plain terracotta.
 
