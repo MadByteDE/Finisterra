@@ -11,15 +11,18 @@ import org.jspecify.annotations.Nullable;
 /**
  * The place of a biome that belongs into a hollow in the mountains, such as volcanoes. Details: docs/agents/biome-layout.md.
  *
- * @param biome biome id
- * @param x     center in world coordinates
- * @param z     likewise
- * @param floor ground height at the center, above the sea in blocks
+ * @param biome  biome id
+ * @param around biome id of the ring around it, empty for none
+ * @param x      center in world coordinates
+ * @param z      likewise
+ * @param floor  ground height at the center, above the sea in blocks
  */
-public record HollowSpot(String biome, double x, double z, double floor) {
+public record HollowSpot(String biome, String around, double x, double z, double floor) {
 	/** How far the biome reaches on flat ground, and how much the ground may differ from the floor at the center. */
 	private static final double RADIUS = 40.0;
 	private static final double RELIEF = 12.0;
+	/** Of the outlines, which would be circles on flat ground. */
+	private static final double IRREGULARITY = 0.5;
 	/** Of the floor, about y 100. */
 	private static final double MIN_HEIGHT = 37.0;
 	/** Within this radius the ground is nearly flat. */
@@ -52,7 +55,8 @@ public record HollowSpot(String biome, double x, double z, double floor) {
 				double warmth = temperature.applyAsDouble(middle[0], middle[1]);
 				open.stream().filter(target -> suits(target, warmth)).findFirst().ifPresent(target -> {
 					open.remove(target);
-					spots.add(new HollowSpot(target.biome(), middle[0], middle[1], height.applyAsDouble(middle[0], middle[1])));
+					spots.add(new HollowSpot(target.biome(), target.aroundHollow(), middle[0], middle[1],
+							height.applyAsDouble(middle[0], middle[1])));
 				});
 			}
 		}
@@ -96,12 +100,16 @@ public record HollowSpot(String biome, double x, double z, double floor) {
 	}
 
 	boolean isNear(double px, double pz) {
-		return distance(px, pz) < RADIUS;
+		return distance(px, pz) <= 2.0 * RADIUS;
 	}
 
-	/** Allows less relief farther out, so that the outline follows the ground. */
-	public boolean contains(double px, double pz, double height) {
-		return Math.abs(height - floor) / RELIEF + Math.pow(distance(px, pz) / RADIUS, 2.0) <= 1.0;
+	/** Null outside. Allows less relief farther out, so that the outlines follow the ground; {@code noise} from -1 to 1 dents them. */
+	@Nullable String biomeAt(double px, double pz, double height, double noise) {
+		double level = (Math.abs(height - floor) / RELIEF + Math.pow(distance(px, pz) / RADIUS, 2.0)) * (1.0 + IRREGULARITY * noise);
+		if (level <= 1.0) {
+			return biome;
+		}
+		return level <= 2.0 ? around : null;
 	}
 
 	private double distance(double px, double pz) {

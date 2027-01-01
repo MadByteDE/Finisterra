@@ -1,7 +1,7 @@
 package de.madbyte.finisterra.worldgen.biome;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.madbyte.finisterra.config.BiomeTier;
@@ -25,8 +25,9 @@ class HollowSpotTest {
 				spots.stream().collect(Collectors.toMap(HollowSpot::biome, spot -> 5 * Math.round(spot.x() / 5.0))));
 		HollowSpot spot = spots.getFirst();
 		assertEquals(-43.0, spot.z(), 4.0);
-		assertTrue(spot.contains(spot.x() + 20.0, spot.z(), 65.0));
-		assertFalse(spot.contains(spot.x() + 20.0, spot.z(), 70.0), "too high for the distance");
+		assertEquals(spot.biome(), spot.biomeAt(spot.x() + 20.0, spot.z(), 65.0, 0.0));
+		assertEquals("around", spot.biomeAt(spot.x() + 20.0, spot.z(), 70.0, 0.0), "too high for the distance");
+		assertNull(spot.biomeAt(spot.x() + 57.0, spot.z(), 60.0, 0.0));
 	}
 
 	@Test
@@ -42,7 +43,7 @@ class HollowSpotTest {
 
 	private static BiomeTarget biome(String id, float coldest, float warmest) {
 		ClimateBox climate = ClimateBox.UNCONSTRAINED.with(ClimateParameter.TEMPERATURE, new ClimateRange(coldest, warmest));
-		return new BiomeTarget(id, List.of(new TargetBox(TargetBox.VANILLA_REGION, climate)), 10, BiomeTier.RANDOM);
+		return new BiomeTarget(id, List.of(new TargetBox(TargetBox.VANILLA_REGION, climate)), 10, BiomeTier.RANDOM, false, "around");
 	}
 
 	/** Flat up to 12 blocks from the middle, then rising up to a rim 40 blocks away and falling outside; no rim in the open share. */

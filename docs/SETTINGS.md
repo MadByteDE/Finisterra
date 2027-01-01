@@ -67,6 +67,7 @@ To start from a profile, add e.g. `"profile": "finisterra:frost"`. The server th
 | `guarantee_structures` | true | | Makes sure the important structures appear at least once, if one of their biomes is enabled (`/finisterra info` lists the ones missing). Without buried treasure, shipwrecks contain no treasure maps. |
 | `unguaranteed_structures` | `[]` | list | Structure sets left out of the guarantee, e.g. `minecraft:woodland_mansions`. |
 | `single_biome` | `""` | biome id | Makes all land one biome, e.g. `minecraft:cherry_grove`. Rivers, beaches, oceans, mushroom fields and caves stay as they are; structures of the other biomes cannot appear. |
+| `hollow_biomes` | BOP's volcano | biome id → biome id | Biomes that only lie in hollows between mountains, at most one place each, with the biome around it (`""` for none), e.g. `{"biomesoplenty:volcano": "biomesoplenty:volcanic_plains"}`. A hollow has to suit the climate of the biome; without one the island does not have it. `{}` turns hollows off; these biomes then lie where their climate is. Required biomes keep their normal places. Not on the settings screen; worlds from before 1.4.0 have none. |
 | `biomes` | | | Per biome: `enabled`, `tier` (`required`, `standard`, `random`), `weight` (1–100, share relative to the other biomes). |
 
 ## Custom profiles

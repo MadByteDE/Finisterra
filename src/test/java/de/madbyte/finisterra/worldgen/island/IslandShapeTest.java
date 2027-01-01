@@ -42,8 +42,8 @@ class IslandShapeTest {
 	@Test
 	void everyRayReachesTheSea() {
 		FiniteWorldSettings settings = new FiniteWorldSettings(48, 4, 0, 50, 200, FiniteWorldSettings.AUTOMATIC, ClimateLayout.RANDOM,
-				SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
-				FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+				SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "",
+				Map.of(), Map.of(), FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 		IslandShape shape = IslandGeometry.of(settings).withCoastSeed(7);
 		int halfSize = shape.geometry().halfSize();
 		for (int ray = 0; ray < 64; ray++) {
@@ -76,7 +76,7 @@ class IslandShapeTest {
 		FiniteWorldSettings settings = FiniteWorldSettings.DEFAULT;
 		FiniteWorldSettings without = new FiniteWorldSettings(settings.islandChunks(), settings.oceanMarginChunks(), settings.islandRoundness(),
 				settings.outlineDeformation(), settings.headlandReach(), settings.biomeCellChunks(), settings.climateLayout(), settings.seaClimate(),
-				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), true, true, RockFrequency.NORMAL, true, List.of(), "",
+				settings.mountains(), settings.inlandWater(), settings.biomeVariety(), true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
 				Map.of("minecraft:mushroom_fields", settings.ruleFor("minecraft:mushroom_fields").withEnabled(false)), settings.worldgenVersion());
 
 		assertTrue(lowestContinentalness(IslandGeometry.of(settings).withCoastSeed(3)) <= -1.1F);

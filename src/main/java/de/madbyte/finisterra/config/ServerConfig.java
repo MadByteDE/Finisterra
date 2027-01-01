@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** {@code config/finisterra/settings.json}: the settings of new worlds. Existing worlds keep those stored with them. */
 public final class ServerConfig {
@@ -152,12 +153,10 @@ public final class ServerConfig {
 	/** The codec reads missing fields as in old worlds; the file is only for new ones, which get the current defaults and worldgen. */
 	public static void addMissingDefaults(JsonObject json) {
 		json.addProperty(FiniteWorldSettings.WORLDGEN_VERSION, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
-		if (!json.has(FiniteWorldSettings.ROCK_FORMATIONS)) {
-			json.addProperty(FiniteWorldSettings.ROCK_FORMATIONS, SettingsCodecs.serializedName(FiniteWorldSettings.DEFAULT.rockFormations()));
-		}
-		if (!json.has(FiniteWorldSettings.OUTLINE_DEFORMATION)) {
-			json.addProperty(FiniteWorldSettings.OUTLINE_DEFORMATION, FiniteWorldSettings.DEFAULT.outlineDeformation());
-		}
+		JsonObject defaults = FiniteWorldSettings.DEFAULT.toJson();
+		Stream.of(FiniteWorldSettings.ROCK_FORMATIONS, FiniteWorldSettings.OUTLINE_DEFORMATION, FiniteWorldSettings.HOLLOW_BIOMES)
+				.filter(field -> !json.has(field))
+				.forEach(field -> json.add(field, defaults.get(field)));
 	}
 
 	/**

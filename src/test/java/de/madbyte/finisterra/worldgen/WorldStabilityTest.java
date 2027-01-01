@@ -92,7 +92,7 @@ class WorldStabilityTest {
 	private static final long[] SEEDS = {12345L, -5784341478279296692L};
 	private static final FiniteWorldSettings SMALL = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, SeaClimate.AUTOMATIC, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.NORMAL, true,
-			List.of(), "", Map.of(), FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+			List.of(), "", Map.of(), Map.of(), FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	/**
 	 * Worlds of 1.0.x as they decode now: missing fields keep the old behavior, and the rules they stored keep the weights of
 	 * then. Their values on 26.3 and 1.21.1 are those of 1.0.1 and never change; on 26.4 vanilla measures climate distances
@@ -101,10 +101,10 @@ class WorldStabilityTest {
 	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
 	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.RANDOM, SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true,
-			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
+			List.of(), "", Map.of(), RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	private static final FiniteWorldSettings SMALL_1_0 = new FiniteWorldSettings(48, 16, 60, 40, 150, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.WARM_CENTER, SeaClimate.AUTOMATIC, Mountains.MORE, InlandWater.MORE, BiomeVariety.MORE, true, true, RockFrequency.OFF, true,
-			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
+			List.of(), "", Map.of(), RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
 	/** Released worldgen versions after 1.0, by release: today's default and small settings with that version. */
 	private static final Map<String, Released> RELEASED = Map.of("1.1", new Released(1, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION),
 			"1.2", new Released(2, FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION), "1.3", new Released(3, 15), "1.3.2", new Released(4, 15));
@@ -141,7 +141,7 @@ class WorldStabilityTest {
 	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version, int outlineDeformation) {
 		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), outlineDeformation, s.headlandReach(),
 				s.biomeCellChunks(), s.climateLayout(), s.seaClimate(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
-				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.biomeRules(), version);
+				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.hollowBiomes(), s.biomeRules(), version);
 	}
 
 	private static long fingerprint(FiniteWorldSettings settings, long seed) {

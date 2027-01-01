@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The settings of a finite world, fixed when it is created and stored with it (docs/SETTINGS.md).
  *
@@ -31,13 +33,15 @@ import java.util.Map;
  * @param guaranteeStructures    whether the sets in {@code #finisterra:guaranteed} start at least once
  * @param unguaranteedStructures sets left out of the guarantee
  * @param singleBiome            replaces all land biomes with cells, empty for off
+ * @param hollowBiomes           biomes that only lie in mountain hollows, with the one around each (empty for none); none in old worlds
  * @param biomeRules             rule per biome id
  * @param worldgenVersion        terrain changes the world has, see {@link #CURRENT_WORLDGEN_VERSION}
  */
 public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int islandRoundness, int outlineDeformation, int headlandReach,
 		int biomeCellChunks, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains, InlandWater inlandWater,
 		BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations, boolean guaranteeStructures,
-		List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
+		List<String> unguaranteedStructures, String singleBiome, Map<String, String> hollowBiomes, Map<String, BiomeRule> biomeRules,
+		int worldgenVersion) {
 	/** Worlds created before the field existed (1.0.x). */
 	public static final int FIRST_WORLDGEN_VERSION = 0;
 	/** What new worlds get; raised with every change to the terrain or layout of new worlds (docs/agents/configuration.md). */
@@ -63,6 +67,7 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	public static final String OUTLINE_DEFORMATION = "outline_deformation";
 	public static final String BIOME_CELL_SIZE = "biome_cell_size_chunks";
 	public static final String ROCK_FORMATIONS = "rock_formations";
+	public static final String HOLLOW_BIOMES = "hollow_biomes";
 	public static final String BIOMES = "biomes";
 
 	private static final IntField ISLAND_SIZE_FIELD = new IntField("island_size_chunks", MIN_ISLAND_CHUNKS, MAX_ISLAND_CHUNKS);
@@ -74,8 +79,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	static final List<IntField> INT_FIELDS = List.of(ISLAND_SIZE_FIELD, OCEAN_MARGIN_FIELD, ROUNDNESS_FIELD, DEFORMATION_FIELD,
 			HEADLAND_REACH_FIELD, CELL_SIZE_FIELD);
 	public static final FiniteWorldSettings DEFAULT = new FiniteWorldSettings(96, 12, 75, 15, 100, AUTOMATIC, ClimateLayout.RANDOM,
-			SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "", Map.of(),
-			CURRENT_WORLDGEN_VERSION);
+			SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.NORMAL, true, List.of(), "",
+			Map.of("biomesoplenty:volcano", "biomesoplenty:volcanic_plains"), Map.of(), CURRENT_WORLDGEN_VERSION);
 
 	/** The island's fields are a group of their own, as a record codec takes at most 16; all are written into the same flat object. */
 	public static final Codec<FiniteWorldSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -102,6 +107,8 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 					.forGetter(FiniteWorldSettings::unguaranteedStructures),
 			SettingsCodecs.fieldWithDefault(Codec.STRING, "single_biome", DEFAULT.singleBiome)
 					.forGetter(FiniteWorldSettings::singleBiome),
+			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, Codec.STRING), HOLLOW_BIOMES, Map.of())
+					.forGetter(FiniteWorldSettings::hollowBiomes),
 			SettingsCodecs.fieldWithDefault(Codec.unboundedMap(Codec.STRING, BiomeRule.CODEC), BIOMES, DEFAULT.biomeRules)
 					.forGetter(FiniteWorldSettings::biomeRules),
 			SettingsCodecs.fieldWithDefault(Codec.intRange(FIRST_WORLDGEN_VERSION, Integer.MAX_VALUE), WORLDGEN_VERSION, FIRST_WORLDGEN_VERSION)
@@ -110,10 +117,11 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 
 	private static FiniteWorldSettings of(IslandFields island, ClimateLayout climateLayout, SeaClimate seaClimate, Mountains mountains,
 			InlandWater inlandWater, BiomeVariety biomeVariety, boolean wrapping, boolean coastalSpawn, RockFrequency rockFormations,
-			boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome, Map<String, BiomeRule> biomeRules, int worldgenVersion) {
+			boolean guaranteeStructures, List<String> unguaranteedStructures, String singleBiome, Map<String, String> hollowBiomes,
+			Map<String, BiomeRule> biomeRules, int worldgenVersion) {
 		return new FiniteWorldSettings(island.islandChunks, island.oceanMarginChunks, island.islandRoundness, island.outlineDeformation,
 				island.headlandReach, island.biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping,
-				coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, biomeRules, worldgenVersion);
+				coastalSpawn, rockFormations, guaranteeStructures, unguaranteedStructures, singleBiome, hollowBiomes, biomeRules, worldgenVersion);
 	}
 
 	record IntField(String name, int min, int max) {
@@ -147,11 +155,17 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 		}
 		biomeCellChunks = Math.max(biomeCellChunks, MIN_BIOME_CELL_CHUNKS);
 		unguaranteedStructures = List.copyOf(unguaranteedStructures);
+		hollowBiomes = Map.copyOf(hollowBiomes);
 		biomeRules = Map.copyOf(biomeRules);
 	}
 
 	public boolean guarantees(String structureSet) {
 		return guaranteeStructures && !unguaranteedStructures.contains(structureSet);
+	}
+
+	/** The biome around the hollow of this one, empty for none; null if it does not lie in a hollow, as every required biome. */
+	public @Nullable String aroundHollow(String biome) {
+		return ruleFor(biome).tier() == BiomeTier.REQUIRED ? null : hollowBiomes.get(biome);
 	}
 
 	/** Small islands need small cells to fit their biomes: 4 chunks up to 64, 8 at 128, 10 at 512, linear in between. */
@@ -208,6 +222,6 @@ public record FiniteWorldSettings(int islandChunks, int oceanMarginChunks, int i
 	FiniteWorldSettings withBiomeRules(Map<String, BiomeRule> rules) {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
 				biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations,
-				guaranteeStructures, unguaranteedStructures, singleBiome, rules, worldgenVersion);
+				guaranteeStructures, unguaranteedStructures, singleBiome, hollowBiomes, rules, worldgenVersion);
 	}
 }

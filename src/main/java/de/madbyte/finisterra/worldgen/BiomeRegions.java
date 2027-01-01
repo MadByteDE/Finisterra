@@ -5,7 +5,6 @@ import com.mojang.datafixers.util.Pair;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.compat.BiomeMods;
-import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
 import de.madbyte.finisterra.worldgen.biome.CaveTarget;
@@ -38,8 +37,6 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
  * than the lists, so only what the layout or the settings screen asks for reads them.
  */
 public final class BiomeRegions {
-	private static final int VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION = 5;
-
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
 	/** Empty for a world about to be created. */
@@ -246,21 +243,17 @@ public final class BiomeRegions {
 	/** Read when the layout is created, when the biome tags are bound. */
 	List<BiomeTarget> cellTargets() {
 		Set<String> without = withoutCells();
+		without.removeIf(biome -> settings().aroundHollow(biome) != null);
 		without.addAll(loaded.get().added());
-		Set<String> volcanoes = volcanoes().keySet();
-		return BiomeParameters.cellTargets(island(), BiomeRegions::idOf, settings(), without, Set.copyOf(windsweptBiomes())).stream()
-				.map(target -> volcanoes.contains(target.biome()) ? target.onlyInHollow() : target)
-				.toList();
+		return BiomeParameters.cellTargets(island(), BiomeRegions::idOf, settings(), without, Set.copyOf(windsweptBiomes()));
 	}
 
-	/** Lava lakes look wrong on slopes and peaks, so volcanoes only get spots in hollows, unless they are required. */
-	Map<String, Holder<Biome>> volcanoes() {
-		if (settings.worldgenVersion() < VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION) {
-			return Map.of();
-		}
+	/** Those the settings place in hollows and around them, by id; without disabled ones and those of missing mods. */
+	Map<String, Holder<Biome>> hollowBiomes() {
+		Map<String, String> around = settings.hollowBiomes();
 		return entries().map(Pair::getSecond).distinct()
-				.filter(biome -> idOf(biome).contains("volcano"))
-				.filter(biome -> settings().ruleFor(idOf(biome)).tier() != BiomeTier.REQUIRED)
+				.filter(biome -> around.containsKey(idOf(biome)) || around.containsValue(idOf(biome)))
+				.filter(biome -> settings().ruleFor(idOf(biome)).enabled())
 				.collect(Collectors.toMap(BiomeRegions::idOf, Function.identity()));
 	}
 

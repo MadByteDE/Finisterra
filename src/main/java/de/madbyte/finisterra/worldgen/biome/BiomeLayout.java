@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -173,7 +174,7 @@ public final class BiomeLayout {
 	 */
 	private record IslandBiomes(List<BiomeTarget> guaranteed, List<BiomeTarget> onIsland, Set<String> leftOut, double standardScale) {
 		static IslandBiomes choose(List<BiomeTarget> targets, int islandCells, BiomeVariety variety, BiomePlacer placer, long seed) {
-			List<BiomeTarget> withCells = targets.stream().filter(target -> !target.inHollow()).toList();
+			List<BiomeTarget> withCells = targets.stream().filter(target -> target.aroundHollow() == null).toList();
 			List<BiomeTarget> guaranteed = GuaranteedTargets.choose(withCells, islandCells, variety.cellsPerBiome(), placer::fitsNaturally,
 					new Random(seed ^ GUARANTEE_SALT));
 			List<BiomeTarget> onIsland = withCells.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
@@ -323,7 +324,7 @@ public final class BiomeLayout {
 		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, config.seaClimate(), seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
 		TerrainSampler terrain = shaping.windowed();
-		layout.hollows = HollowSpot.place(targets.stream().filter(BiomeTarget::inHollow).toList(), layout.halfSize,
+		layout.hollows = HollowSpot.place(targets.stream().filter(target -> target.aroundHollow() != null).toList(), layout.halfSize,
 				(x, z) -> layout.groundHeight(terrain, x, z), (x, z) -> layout.climateAt(ClimateParameter.TEMPERATURE, terrain, x, z), seed);
 		return layout;
 	}
@@ -581,11 +582,11 @@ public final class BiomeLayout {
 		return hollows;
 	}
 
-	/** The one that may reach a position, see {@link HollowSpot#contains}. */
-	public @Nullable HollowSpot hollowNear(double x, double z) {
+	/** Null outside the hollows, empty around one without a biome there; {@code height} is the ground above the sea in blocks. */
+	public @Nullable String hollowBiomeAt(double x, double z, DoubleSupplier height) {
 		for (HollowSpot hollow : hollows) {
 			if (hollow.isNear(x, z)) {
-				return hollow;
+				return hollow.biomeAt(x, z, height.getAsDouble(), signed(warps.fineBorderX(), x + halfSize, z + halfSize));
 			}
 		}
 		return null;

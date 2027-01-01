@@ -38,6 +38,8 @@ final class SettingsDraft {
 	String singleBiome;
 	/** Sorted, as settings with the same sets in another order would not be equal. */
 	final SortedSet<String> unguaranteedStructures = new TreeSet<>();
+	/** Not on the screen, only from profiles and the config. */
+	Map<String, String> hollowBiomes;
 	final Map<String, BiomeRule> biomeRules = new LinkedHashMap<>();
 
 	/** Of the structure sets left out of the guarantee, those the screen does not list stay out. */
@@ -60,6 +62,7 @@ final class SettingsDraft {
 		rockFormations = settings.rockFormations();
 		guaranteeStructures = settings.guaranteeStructures();
 		singleBiome = settings.singleBiome();
+		hollowBiomes = settings.hollowBiomes();
 		guaranteedStructures.stream().filter(set -> !settings.guarantees(set)).forEach(unguaranteedStructures::add);
 		biomes.forEach(biome -> biomeRules.put(biome, settings.ruleFor(biome)));
 	}
@@ -71,6 +74,7 @@ final class SettingsDraft {
 	FiniteWorldSettings toSettings() {
 		return new FiniteWorldSettings(islandChunks, oceanMarginChunks, islandRoundness, outlineDeformation, headlandReach,
 				biomeCellChunks, climateLayout, seaClimate, mountains, inlandWater, biomeVariety, wrapping, coastalSpawn, rockFormations,
-				guaranteeStructures, List.copyOf(unguaranteedStructures), singleBiome, biomeRules, FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
+				guaranteeStructures, List.copyOf(unguaranteedStructures), singleBiome, hollowBiomes, biomeRules,
+				FiniteWorldSettings.CURRENT_WORLDGEN_VERSION);
 	}
 }

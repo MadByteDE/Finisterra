@@ -7,6 +7,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
 class FiniteWorldSettingsTest {
@@ -18,7 +20,7 @@ class FiniteWorldSettingsTest {
 		assertEquals(new FiniteWorldSettings(64, expected.oceanMarginChunks(), expected.islandRoundness(), FiniteWorldSettings.LEGACY_OUTLINE_DEFORMATION,
 				expected.headlandReach(), FiniteWorldSettings.automaticBiomeCellChunks(64), expected.climateLayout(), expected.seaClimate(),
 				expected.mountains(), expected.inlandWater(), expected.biomeVariety(), expected.wrapping(), expected.coastalSpawn(), RockFrequency.OFF,
-				expected.guaranteeStructures(), expected.unguaranteedStructures(), expected.singleBiome(), expected.biomeRules(),
+				expected.guaranteeStructures(), expected.unguaranteedStructures(), expected.singleBiome(), Map.of(), expected.biomeRules(),
 				FiniteWorldSettings.FIRST_WORLDGEN_VERSION), settings);
 	}
 
@@ -26,7 +28,7 @@ class FiniteWorldSettingsTest {
 	void everyFieldIsWritten() {
 		JsonObject json = FiniteWorldSettings.CODEC.encodeStart(JsonOps.INSTANCE, FiniteWorldSettings.DEFAULT).getOrThrow().getAsJsonObject();
 
-		assertEquals(19, json.size());
+		assertEquals(20, json.size());
 		assertEquals(6, json.get("biome_cell_size_chunks").getAsInt());
 	}
 
