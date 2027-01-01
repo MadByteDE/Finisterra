@@ -121,7 +121,7 @@ final class BiomeParameters {
 			List<TargetBox> merged = targetBoxes(byRegion)
 					.sorted(Comparator.comparingDouble((TargetBox box) -> box.climate().terrainFreedom()).reversed())
 					.toList();
-			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier(), windswept.contains(biome)));
+			targets.add(new BiomeTarget(biome, merged, rule.weight(), rule.tier(), windswept.contains(biome), false));
 		});
 		targets.sort(Comparator.comparing(BiomeTarget::tier).thenComparingInt(target -> DefaultBiomeRules.priority(target.biome())));
 		return targets;

@@ -12,8 +12,9 @@ import java.util.List;
  * @param weight    share of the island compared to the others
  * @param tier      how surely it gets a cell
  * @param windswept see {@link WindsweptBiomes}
+ * @param inHollow  whether it gets a {@link HollowSpot} instead of cells
  */
-public record BiomeTarget(String biome, List<TargetBox> boxes, int weight, BiomeTier tier, boolean windswept) {
+public record BiomeTarget(String biome, List<TargetBox> boxes, int weight, BiomeTier tier, boolean windswept, boolean inHollow) {
 	public BiomeTarget {
 		if (boxes.isEmpty()) {
 			throw new IllegalArgumentException("Biome target " + biome + " needs at least one climate box");
@@ -22,6 +23,10 @@ public record BiomeTarget(String biome, List<TargetBox> boxes, int weight, Biome
 	}
 
 	public BiomeTarget(String biome, List<TargetBox> boxes, int weight, BiomeTier tier) {
-		this(biome, boxes, weight, tier, false);
+		this(biome, boxes, weight, tier, false, false);
+	}
+
+	public BiomeTarget onlyInHollow() {
+		return new BiomeTarget(biome, boxes, weight, tier, windswept, true);
 	}
 }

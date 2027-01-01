@@ -11,6 +11,8 @@ import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.config.SettingsCodecs;
 import de.madbyte.finisterra.worldgen.biome.BiomeLayout;
 import de.madbyte.finisterra.worldgen.biome.BiomeLookup;
+import de.madbyte.finisterra.worldgen.biome.CaveSpots;
+import de.madbyte.finisterra.worldgen.biome.HollowSpot;
 import de.madbyte.finisterra.worldgen.biome.LayoutProvider;
 import de.madbyte.finisterra.worldgen.biome.TargetBox;
 import de.madbyte.finisterra.worldgen.biome.WindsweptBiomes;
@@ -76,6 +78,8 @@ public final class FiniteBiomeSource extends BiomeSource {
 	// Lazy like the regions, and apart from them: these read biome tags, which are bound later.
 	private final Supplier<SingleBiome> singleBiome;
 	private final Supplier<ModOceans> modOceans;
+	/** Those that get a {@link HollowSpot}, by id; none on a single-biome island. */
+	private final Supplier<Map<String, Holder<Biome>>> volcanoes;
 	/** After a single biome takes over the land; the layout keeps the lists before that. */
 	private final Supplier<List<Climate.ParameterList<Holder<Biome>>>> worldParameters;
 	/** By the biomes an island leaves out; one entry per world in practice. */
@@ -91,6 +95,7 @@ public final class FiniteBiomeSource extends BiomeSource {
 		this.settings = settings;
 		this.regions = regions;
 		this.singleBiome = Suppliers.memoize(() -> SingleBiome.of(regions, settings.singleBiome()));
+		this.volcanoes = Suppliers.memoize(() -> singleBiome().isPresent() ? Map.of() : regions.volcanoes());
 		this.modOceans = Suppliers.memoize(() -> ModOceans.of(regions));
 		this.worldParameters = Suppliers.memoize(() -> singleBiome.get().inWorld(regions.enabled()));
 		this.windsweptInCellsOnly = settings.worldgenVersion() >= WindsweptBiomes.SINCE_WORLDGEN_VERSION;
@@ -255,12 +260,18 @@ public final class FiniteBiomeSource extends BiomeSource {
 			return regions.find(worldParameters.get(), TargetBox.VANILLA_REGION, point);
 		}
 		LookupClimate lookup = LookupClimate.at(layout, quartX, quartY, quartZ, point);
+		int blockX = QuartPos.toBlock(quartX);
+		int blockZ = QuartPos.toBlock(quartZ);
+		String hollowBiome = lookup.depth() < CaveSpots.CAVE_DEPTH ? layout.hollowBiomeAt(blockX, blockZ) : null;
+		if (hollowBiome != null && volcanoes.get().containsKey(hollowBiome)) {
+			return volcanoes.get().get(hollowBiome);
+		}
 		IslandParameters parameters = islandParameters.computeIfAbsent(layout.statistics().leftOut(), this::islandParameters);
 		Holder<Biome> biome = regions.find(parameters.all(), lookup.region(), lookup.climate(), lookup.depth());
 		if (windsweptInCellsOnly && !lookup.windsweptCell() && regions.isWindswept(biome)) {
 			return regions.find(parameters.outsideWindswept(), lookup.region(), lookup.climate(), lookup.depth());
 		}
-		return modOceans.get().replace(biome, layout, parameters.all(), lookup, QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ));
+		return modOceans.get().replace(biome, layout, parameters.all(), lookup, blockX, blockZ);
 	}
 
 	//? if >26.3 {

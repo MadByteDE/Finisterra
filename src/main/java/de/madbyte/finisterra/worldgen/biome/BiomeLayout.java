@@ -23,6 +23,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The biome layout of a world: jittered, wrapping cells with a target biome each. Temperature and humidity follow the nearest island
  * cell or {@link OceanClimate}; the terrain is shifted around each cell's feature point, so the target forms there. Details:
@@ -136,8 +138,9 @@ public final class BiomeLayout {
 	private final SurfaceHeight surface;
 	private final Warps warps;
 	private final Statistics statistics;
-	/** Set once in {@link #create}: placing the spots reads the finished layout. */
+	/** Set once in {@link #create}, like the hollows: placing the spots reads the finished layout. */
 	private CaveSpots caveSpots = CaveSpots.NONE;
+	private List<HollowSpot> hollows = List.of();
 	/** The last lookups per thread, so the parameters of a column and its biome share one cell search; holds no reference back to the layout. */
 	private final ThreadLocal<LookupCache> lookups = ThreadLocal.withInitial(LookupCache::new);
 
@@ -149,7 +152,7 @@ public final class BiomeLayout {
 	 * @param temperatureConflicts cells more than {@link TemperatureLevels#MAX_STEP} levels from a neighbour
 	 * @param unfittingGuarantees  guaranteed biomes without a cell, as no free one fit their terrain
 	 * @param surfaceShares        estimated share of the surface per biome, those without cells included
-	 * @param leftOut              standard biomes left out for room; others take their climate
+	 * @param leftOut              biomes without cells: standard ones for room, others for their hollow; their climate goes to other biomes
 	 */
 	public record Statistics(int guaranteed, int unplaced, int temperatureConflicts, List<String> unfittingGuarantees,
 			Map<String, Double> surfaceShares, Set<String> leftOut) {
@@ -170,12 +173,13 @@ public final class BiomeLayout {
 	 */
 	private record IslandBiomes(List<BiomeTarget> guaranteed, List<BiomeTarget> onIsland, Set<String> leftOut, double standardScale) {
 		static IslandBiomes choose(List<BiomeTarget> targets, int islandCells, BiomeVariety variety, BiomePlacer placer, long seed) {
-			List<BiomeTarget> guaranteed = GuaranteedTargets.choose(targets, islandCells, variety.cellsPerBiome(), placer::fitsNaturally,
+			List<BiomeTarget> withCells = targets.stream().filter(target -> !target.inHollow()).toList();
+			List<BiomeTarget> guaranteed = GuaranteedTargets.choose(withCells, islandCells, variety.cellsPerBiome(), placer::fitsNaturally,
 					new Random(seed ^ GUARANTEE_SALT));
-			List<BiomeTarget> onIsland = targets.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
-			Set<String> leftOut = targets.stream().filter(target -> target.tier() == BiomeTier.STANDARD && !guaranteed.contains(target))
+			List<BiomeTarget> onIsland = withCells.stream().filter(target -> target.tier() == BiomeTier.RANDOM || guaranteed.contains(target)).toList();
+			Set<String> leftOut = targets.stream().filter(target -> target.tier() != BiomeTier.REQUIRED && !onIsland.contains(target))
 					.map(BiomeTarget::biome).collect(Collectors.toUnmodifiableSet());
-			double standardScale = Math.max(1.0, standardWeight(targets) / Math.max(1.0, standardWeight(guaranteed)));
+			double standardScale = Math.max(1.0, standardWeight(withCells) / Math.max(1.0, standardWeight(guaranteed)));
 			return new IslandBiomes(guaranteed, onIsland, leftOut, standardScale);
 		}
 
@@ -318,7 +322,17 @@ public final class BiomeLayout {
 		}
 		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, config.seaClimate(), seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
+		List<String> hollowBiomes = targets.stream().filter(BiomeTarget::inHollow).map(BiomeTarget::biome).toList();
+		layout.hollows = HollowSpot.place(hollowBiomes, layout.halfSize, (x, z) -> layout.groundHeight(shaping.windowed(), x, z), seed);
 		return layout;
+	}
+
+	private float groundHeight(TerrainSampler terrain, double x, double z) {
+		CellLookup cell = locate(x, z);
+		float continentalness = climate(ClimateParameter.CONTINENTALNESS, terrain.sample(ClimateParameter.CONTINENTALNESS, x, z), cell);
+		float erosion = climate(ClimateParameter.EROSION, terrain.sample(ClimateParameter.EROSION, x, z), cell);
+		return surface.blocks(shape.continentalness(continentalness, cell.coastPosition()), shape.erosion(erosion, cell.coastPosition()),
+				climate(ClimateParameter.WEIRDNESS, terrain.sample(ClimateParameter.WEIRDNESS, x, z), cell));
 	}
 
 	/** Halves the cells until every required biome fits, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */
@@ -558,6 +572,20 @@ public final class BiomeLayout {
 
 	public CaveSpots caveSpots() {
 		return caveSpots;
+	}
+
+	public List<HollowSpot> hollows() {
+		return hollows;
+	}
+
+	/** Null outside the hollows. */
+	public @Nullable String hollowBiomeAt(double x, double z) {
+		for (HollowSpot hollow : hollows) {
+			if (hollow.contains(x, z)) {
+				return hollow.biome();
+			}
+		}
+		return null;
 	}
 
 	public IslandShape shape() {

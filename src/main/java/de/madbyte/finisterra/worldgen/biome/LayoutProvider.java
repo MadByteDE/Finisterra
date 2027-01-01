@@ -77,6 +77,8 @@ public final class LayoutProvider {
 					statistics.unfittingGuarantees());
 		}
 		logCaveSpots(layout.caveSpots());
+		layout.hollows().forEach(hollow -> Finisterra.LOGGER.info("{} in a hollow at {} {}", hollow.biome(), Math.round(hollow.x()),
+				Math.round(hollow.z())));
 		if (statistics.unplaced() > 0) {
 			Finisterra.LOGGER.warn("The island is too small for every required biome: {} have no cell", statistics.unplaced());
 		}

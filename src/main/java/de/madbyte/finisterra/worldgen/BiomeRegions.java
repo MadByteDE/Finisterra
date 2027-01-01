@@ -5,6 +5,7 @@ import com.mojang.datafixers.util.Pair;
 
 import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.compat.BiomeMods;
+import de.madbyte.finisterra.config.BiomeTier;
 import de.madbyte.finisterra.config.FiniteWorldSettings;
 import de.madbyte.finisterra.worldgen.biome.BiomeTarget;
 import de.madbyte.finisterra.worldgen.biome.CaveTarget;
@@ -14,8 +15,10 @@ import de.madbyte.finisterra.worldgen.biome.WindsweptBiomes;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -26,6 +29,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
@@ -41,6 +45,10 @@ public final class BiomeRegions {
 	private final Optional<List<String>> storedRegions;
 	private final Optional<List<String>> storedWindswept;
 	private final HolderGetter<Biome> biomes;
+	/** For volcanoes without "volcano" in their id. */
+	private static final TagKey<Biome> VOLCANOES = TagKey.create(Registries.BIOME, Finisterra.id("volcanoes"));
+	private static final int VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION = 5;
+
 	/** Where a region of a biome mod leaves the choice to vanilla. */
 	private final Set<String> placeholders = BiomeMods.placeholders();
 	private final Set<ResourceKey<Biome>> placeholderKeys = placeholders.stream().map(BiomeRegions::keyOf).collect(Collectors.toSet());
@@ -242,7 +250,21 @@ public final class BiomeRegions {
 	List<BiomeTarget> cellTargets() {
 		Set<String> without = withoutCells();
 		without.addAll(loaded.get().added());
-		return BiomeParameters.cellTargets(island(), BiomeRegions::idOf, settings(), without, Set.copyOf(windsweptBiomes()));
+		Set<String> volcanoes = volcanoes().keySet();
+		return BiomeParameters.cellTargets(island(), BiomeRegions::idOf, settings(), without, Set.copyOf(windsweptBiomes())).stream()
+				.map(target -> volcanoes.contains(target.biome()) ? target.onlyInHollow() : target)
+				.toList();
+	}
+
+	/** Lava lakes look wrong on slopes and peaks, so volcanoes only get spots in hollows, unless they are required. */
+	Map<String, Holder<Biome>> volcanoes() {
+		if (settings.worldgenVersion() < VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION) {
+			return Map.of();
+		}
+		return entries().map(Pair::getSecond).distinct()
+				.filter(biome -> idOf(biome).contains("volcano") || biome.is(VOLCANOES))
+				.filter(biome -> settings().ruleFor(idOf(biome)).tier() != BiomeTier.REQUIRED)
+				.collect(Collectors.toMap(BiomeRegions::idOf, Function.identity()));
 	}
 
 	List<CaveTarget> caveTargets() {
