@@ -115,7 +115,7 @@
 	"finisterra.screen.sea_climate.warm": "Warm",
 	"finisterra.screen.sea_climate.mixed": "Gemischt",
 	"finisterra.screen.inland_water": "Wasser im Inland",
-	"finisterra.screen.inland_water.description": "Wie viel der Insel Seen und Flüsse einnehmen. Weniger hebt mehr Seen zu Land und verengt Flüsse; viel mehr lässt Vanillas Seen und Flüsse, wie sie sind.",
+	"finisterra.screen.inland_water.description": "Wie viel der Insel Seen und Flüsse einnehmen. Weniger verengt die Flüsse; mehr lässt sie breiter und mehr Seen bestehen; viel mehr lässt Vanillas Seen und Flüsse, wie sie sind.",
 	"finisterra.screen.inland_water.fewest": "Viel weniger",
 	"finisterra.screen.mountains": "Berge",
 	"finisterra.screen.mountains.description": "Wie viel der Insel Gebirge und wie viel Flachland ist. Bei mehr Bergen fehlen unter Umständen Tieflandbiome wie Sümpfe (und Hexenhütten), bei den wenigsten auf kleinen Inseln Hügelbiome wie Kirschhaine.",

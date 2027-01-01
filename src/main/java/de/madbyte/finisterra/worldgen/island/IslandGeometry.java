@@ -20,10 +20,11 @@ import java.util.Random;
  * @param mushroomIslets     number of islets in the margin
  * @param overreachBlocks    how far headlands may reach past the undeformed outline
  * @param freeHeadlands      headlands reach freely and the outline keeps its area, from {@code worldgen_version} 3
+ * @param gentleShore        the sea floor falls off evenly from the shoreline, from {@code worldgen_version} 5
  */
 public record IslandGeometry(int halfSize, int marginBlocks, double roundness, double outlineScale, double bayDepthBlocks,
 		double landRiseBlocks, double headlandReachShare, double indentationScale, double bayWavelength, int mushroomIslets,
-		double overreachBlocks, boolean freeHeadlands) {
+		double overreachBlocks, boolean freeHeadlands, boolean gentleShore) {
 	/** Deep enough for inlets and headlands between them, as a share of the land half-width. */
 	private static final double BAY_DEPTH_SHARE = 0.15;
 	private static final double MIN_BAY_DEPTH_BLOCKS = 24.0;
@@ -38,6 +39,7 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 	/** At {@code headland_reach} 100 %, as a share of the bay depth. */
 	private static final double HEADLAND_REACH = 2.5;
 	private static final int FREE_HEADLANDS_SINCE_WORLDGEN_VERSION = 3;
+	public static final int GENTLE_SHORE_SINCE_WORLDGEN_VERSION = 5;
 	/** As a share of the margin. */
 	private static final double OVERREACH_MARGIN_SHARE = 1.0 / 6.0;
 	/** As a share of the land half-width. */
@@ -67,7 +69,8 @@ public record IslandGeometry(int halfSize, int marginBlocks, double roundness, d
 		double wavelength = Math.clamp(BAY_WAVELENGTH_SHARE * landHalfWidth, MIN_BAY_WAVELENGTH_BLOCKS, MAX_BAY_WAVELENGTH_BLOCKS);
 		int islets = settings.ruleFor(MUSHROOM_FIELDS).enabled() ? Math.ceilDiv(settings.islandChunks(), CHUNKS_PER_MUSHROOM_ISLET) : 0;
 		return new IslandGeometry(halfSize, marginBlocks, settings.islandRoundness() / 100.0, outlineScale, bayDepth, landRise,
-				headlandReach, indentationScale, wavelength, islets, free ? OVERREACH_MARGIN_SHARE * marginBlocks : 0.0, free);
+				headlandReach, indentationScale, wavelength, islets, free ? OVERREACH_MARGIN_SHARE * marginBlocks : 0.0, free,
+				settings.worldgenVersion() >= GENTLE_SHORE_SINCE_WORLDGEN_VERSION);
 	}
 
 	/** The seed is only known once the terrain is compiled. */

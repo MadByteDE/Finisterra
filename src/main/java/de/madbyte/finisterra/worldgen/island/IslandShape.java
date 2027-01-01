@@ -11,6 +11,20 @@ public final class IslandShape {
 	public static final float OPEN_OCEAN_CONTINENTALNESS = -0.9F;
 	/** Where vanilla's terrain climbs from the shelf to sea level; the shoreline lies there. */
 	public static final float SHORE_CONTINENTALNESS = -0.16F;
+	/**
+	 * Blocks off the shoreline and the gentle sea floor's continentalness there. Vanilla's ground falls only from -0.16 to -0.18 (to the
+	 * shelf) and from -0.44 to -0.51 (to the deep sea) and is flat between and beyond, so these two stretches get most of the way; the
+	 * terrain is computed every 4 blocks, and a shorter fall snaps to that grid.
+	 */
+	private static final double[] GENTLE_FLOOR_BLOCKS = {0.0, 12.0, 24.0, 144.0, 200.0};
+	private static final float[] GENTLE_FLOOR = {SHORE_CONTINENTALNESS, -0.18F, -0.44F, -0.51F, OPEN_OCEAN_CONTINENTALNESS};
+	/** Seawards, {@link #coastPosition} counts real blocks up to this distance, fading out over {@link #REAL_FADE_BLOCKS}. */
+	private static final double REAL_BLOCKS = 16.0;
+	private static final double REAL_FADE_BLOCKS = 64.0;
+	/** In the units of the coast band, where the sea floor ends anyway. */
+	private static final double REAL_MAX_BLOCKS = 300.0;
+	/** Distance over which the coast band's compression is measured. */
+	private static final double COMPRESSION_STEP = 4.0;
 	/** Just below vanilla's coast range (from -0.19), where ocean biomes begin. */
 	private static final float SEA_BIOME_CONTINENTALNESS = -0.21F;
 	/** Ocean biomes from this far off the shoreline on. */
@@ -23,6 +37,9 @@ public final class IslandShape {
 	public static final double BEYOND_RISE = 1.1;
 	/** The top of vanilla's coast band, where its beaches end and the land starts to rise. */
 	public static final float BEACH_CONTINENTALNESS = -0.11F;
+	/** Blocks behind the shoreline and the lowland's continentalness there: shoreline, beach, flat land. Seawards the sea floor lies below it. */
+	private static final double[] LOWLAND_BLOCKS = {0.0, 32.0, 64.0};
+	private static final float[] LOWLAND = {SHORE_CONTINENTALNESS, BEACH_CONTINENTALNESS, 0.03F};
 	/** The unit of {@link #coastPosition}. */
 	private static final double COAST_BLOCKS = 64.0;
 	/** In coast positions. */
@@ -80,6 +97,23 @@ public final class IslandShape {
 	}
 
 	public double coastPosition(double x, double z) {
+		double position = outlinePosition(x, z);
+		double blocks = blocksBehindShore(position);
+		if (!geometry.gentleShore() || blocks >= 0.0 || blocks < -REAL_MAX_BLOCKS) {
+			return position;
+		}
+		// Bays and headlands compress the band up to fourfold, which would make the sea floor fall off as a wall there.
+		double alongX = blocksBehindShore(outlinePosition(x + COMPRESSION_STEP, z)) - blocks;
+		double alongZ = blocksBehindShore(outlinePosition(x, z + COMPRESSION_STEP)) - blocks;
+		double compression = Math.hypot(alongX, alongZ) / COMPRESSION_STEP;
+		if (compression <= 1.0 || Double.isInfinite(compression)) {
+			return position;
+		}
+		double share = 1.0 - Interpolation.smoothstep((-blocks / compression - REAL_BLOCKS) / REAL_FADE_BLOCKS);
+		return SHORE_POSITION + blocks / Interpolation.lerp(share, 1.0, compression) / COAST_BLOCKS;
+	}
+
+	private double outlinePosition(double x, double z) {
 		double halfSize = geometry.halfSize();
 		int margin = geometry.marginBlocks();
 		double regularRadius = geometry.regularRadius(x, z);
@@ -126,6 +160,23 @@ public final class IslandShape {
 		return headroom <= 0.0 ? 0.0 : headroom * (1.0 - Math.exp(-reach / headroom));
 	}
 
+	/** Lifts terrain below the lowland by a share of the way, so depressions of the terrain do not become sea inside the outline. */
+	public float liftToLowland(float continentalness, double coastPosition, float share) {
+		return continentalness + share * Math.max(0.0F, interpolate(LOWLAND_BLOCKS, LOWLAND, blocksBehindShore(coastPosition)) - continentalness);
+	}
+
+	/** Linear between the points, constant beyond them. */
+	private static float interpolate(double[] at, float[] values, double position) {
+		int next = 0;
+		while (next < at.length && position >= at[next]) {
+			next++;
+		}
+		if (next == 0 || next == at.length) {
+			return values[next == 0 ? 0 : next - 1];
+		}
+		return (float) Interpolation.lerp((position - at[next - 1]) / (at[next] - at[next - 1]), values[next - 1], values[next]);
+	}
+
 	/** Behind the shoreline a rise to the terrain's value, seawards a straight ramp down to the open ocean. */
 	public float continentalness(float continentalness, double coastPosition) {
 		if (coastPosition >= SHORE_POSITION + riseShare) {
@@ -158,7 +209,10 @@ public final class IslandShape {
 		return MushroomIslets.continentalness(continentalness(continentalness, coastPosition), isletDepth);
 	}
 
-	static double seaFloorContinentalness(double blocksOut) {
+	private double seaFloorContinentalness(double blocksOut) {
+		if (geometry.gentleShore()) {
+			return interpolate(GENTLE_FLOOR_BLOCKS, GENTLE_FLOOR, blocksOut);
+		}
 		return Interpolation.lerp(Math.min(1.0, blocksOut / SEA_FLOOR_BLOCKS), SHORE_CONTINENTALNESS, OPEN_OCEAN_CONTINENTALNESS);
 	}
 

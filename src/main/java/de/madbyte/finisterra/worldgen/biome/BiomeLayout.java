@@ -211,8 +211,7 @@ public final class BiomeLayout {
 			TerrainSampler windowed = window.applyTo(vanilla.climate());
 			TerrainNormalization normalization = TerrainNormalization.measure(windowed, landHalfWidth, config.mountains().erosionShift());
 			TerrainSampler normalized = normalization.applyTo(windowed);
-			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater().depressionsBelow(config.worldgenVersion()),
-					config.worldgenVersion() >= InlandDepressions.FLAT_SINCE_WORLDGEN_VERSION);
+			InlandDepressions depressions = InlandDepressions.measure(normalized, shape, config.inlandWater(), config.worldgenVersion());
 			ValleyNarrowing valleys = ValleyNarrowing.measure(normalized, worldSize, config.inlandWater().valleyGradient(config.worldgenVersion()));
 			TerrainModel shaped = new TerrainModel(depressions.applyTo(normalized), vanilla.surface());
 			TerrainBorders borders = config.worldgenVersion() >= TerrainBorders.SINCE_WORLDGEN_VERSION
@@ -509,9 +508,7 @@ public final class BiomeLayout {
 		if (parameter.shapesTerrain()) {
 			float value = normalization.apply(parameter, vanillaValue);
 			if (parameter == ClimateParameter.CONTINENTALNESS) {
-				value += cell.continentalnessRaise();
-			} else if (parameter == ClimateParameter.EROSION) {
-				value = depressions.erosion(value, cell.continentalnessRaise());
+				value = depressions.lift(value, cell.continentalnessRaise(), cell.coastPosition());
 			}
 			if (cell.terrainStrength() != 0.0) {
 				value += (float) (cell.terrainStrength() * targets[cell.terrainCell()].terrainShift()[parameter.ordinal()]);

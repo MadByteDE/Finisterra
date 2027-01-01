@@ -1,32 +1,35 @@
 package de.madbyte.finisterra.worldgen.biome;
 
+import de.madbyte.finisterra.config.InlandWater;
 import de.madbyte.finisterra.worldgen.island.IslandShape;
 
-/** Raises large depressions inside the island towards land. Small lakes average out with the land around them, and depressions at the coast remain bays. */
+/**
+ * Raises depressions inside the island towards land. With the gentle shore all of them to lowland, so the outline is the shore; before, only
+ * large ones away from the coast, as small lakes average out with the land around them.
+ */
 final class InlandDepressions {
-	/** From this {@code worldgen_version} on, raised depressions become flat land. */
-	static final int FLAT_SINCE_WORLDGEN_VERSION = 5;
 	private static final float RAISE_FACTOR = 2.0F;
 	private static final double SMOOTHING_BLOCKS = 128.0;
 	private static final double SPACING_BLOCKS = 32.0;
 	private static final int BLUR_PASSES = 2;
-	/** At least the erosion of flat land where the raise is {@link #FLAT_RAISE} or more: mountains there would end as walls at the coast. */
-	private static final float FLAT_EROSION = 0.3F;
-	private static final float FLAT_RAISE = 0.15F;
 
 	private final IslandShape shape;
 	/** Of the smoothed continentalness to the threshold; 0 elsewhere. */
 	private final WrappingGrid shortfall;
-	private final boolean flat;
+	private final float lowlandShare;
 
-	private InlandDepressions(IslandShape shape, WrappingGrid shortfall, boolean flat) {
+	private InlandDepressions(IslandShape shape, WrappingGrid shortfall, float lowlandShare) {
 		this.shape = shape;
 		this.shortfall = shortfall;
-		this.flat = flat;
+		this.lowlandShare = lowlandShare;
 	}
 
 	/** {@code terrain} is normalized, with the land bias. */
-	static InlandDepressions measure(TerrainSampler terrain, IslandShape shape, float below, boolean flat) {
+	static InlandDepressions measure(TerrainSampler terrain, IslandShape shape, InlandWater inlandWater, int worldgenVersion) {
+		if (shape.geometry().gentleShore()) {
+			return new InlandDepressions(shape, WrappingGrid.EMPTY, inlandWater.lowlandShare());
+		}
+		float below = inlandWater.depressionsBelow(worldgenVersion);
 		double worldSize = 2.0 * shape.geometry().halfSize();
 		WrappingGrid continentalness = WrappingGrid.sample(worldSize, SPACING_BLOCKS,
 				(x, z) -> terrain.sample(ClimateParameter.CONTINENTALNESS, x, z));
@@ -42,7 +45,7 @@ final class InlandDepressions {
 		for (int i = 0; i < values.length; i++) {
 			shortfall[i] = Math.max(0.0F, below - values[i]);
 		}
-		return new InlandDepressions(shape, continentalness.withValues(shortfall), flat);
+		return new InlandDepressions(shape, continentalness.withValues(shortfall), 0.0F);
 	}
 
 	/** {@code step} moves along the axis, {@code across} to the next line. */
@@ -66,19 +69,15 @@ final class InlandDepressions {
 		return shortfallHere <= 0.0 ? 0.0F : (float) (RAISE_FACTOR * shortfallHere * shape.inlandShare(x, z));
 	}
 
-	/** With the {@link #raise} at the same place. */
-	float erosion(float erosion, float raise) {
-		return flat ? erosion + Math.min(1.0F, raise / FLAT_RAISE) * Math.max(0.0F, FLAT_EROSION - erosion) : erosion;
+	/** The continentalness with the {@link #raise} and the coast position of the same place. */
+	float lift(float continentalness, float raise, double coastPosition) {
+		return shape.liftToLowland(continentalness + raise, coastPosition, lowlandShare);
 	}
 
 	TerrainSampler applyTo(TerrainSampler terrain) {
 		return (parameter, x, z) -> {
 			float value = terrain.sample(parameter, x, z);
-			return switch (parameter) {
-				case CONTINENTALNESS -> value + raise(x, z);
-				case EROSION -> erosion(value, raise(x, z));
-				default -> value;
-			};
+			return parameter == ClimateParameter.CONTINENTALNESS ? lift(value, raise(x, z), shape.coastPosition(x, z)) : value;
 		};
 	}
 }

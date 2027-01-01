@@ -115,7 +115,7 @@
 	"finisterra.screen.sea_climate.warm": "Warm",
 	"finisterra.screen.sea_climate.mixed": "Mixed",
 	"finisterra.screen.inland_water": "Inland water",
-	"finisterra.screen.inland_water.description": "How much of the island lakes and rivers take. Less raises more lakes to land and narrows rivers; far more keeps vanilla's lakes and rivers as they are.",
+	"finisterra.screen.inland_water.description": "How much of the island lakes and rivers take. Less narrows the rivers; more leaves them wider and keeps more lakes; far more keeps vanilla's lakes and rivers as they are.",
 	"finisterra.screen.inland_water.fewest": "Far less",
 	"finisterra.screen.mountains": "Mountains",
 	"finisterra.screen.mountains.description": "How much of the island is mountains and how much flat land. More mountains may leave out lowland biomes such as swamps (and witch huts); the fewest may leave out hill biomes such as cherry groves on small islands.",

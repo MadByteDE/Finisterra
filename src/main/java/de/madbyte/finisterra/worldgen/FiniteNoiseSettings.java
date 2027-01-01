@@ -13,6 +13,7 @@ import de.madbyte.finisterra.worldgen.density.OffsetProbe;
 import de.madbyte.finisterra.worldgen.density.SwampHeight;
 import de.madbyte.finisterra.worldgen.density.VanillaTerrain;
 import de.madbyte.finisterra.worldgen.density.WaterlineGap;
+import de.madbyte.finisterra.worldgen.island.IslandGeometry;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -64,6 +65,7 @@ public final class FiniteNoiseSettings {
 		DensityFunction rise = climates.ofColumn(Role.RISE);
 		RiseBlend blend = riseBlend(rise, rule, shore, inland);
 		boolean waterlineGap = worldgenVersion >= WaterlineGap.SINCE_WORLDGEN_VERSION;
+		boolean gentleShore = worldgenVersion >= IslandGeometry.GENTLE_SHORE_SINCE_WORLDGEN_VERSION;
 		boolean swampHeight = worldgenVersion >= SwampHeight.SINCE_WORLDGEN_VERSION;
 		boolean seaFloor = worldgenVersion >= FactorFloors.SEA_SINCE_WORLDGEN_VERSION;
 		DensityFunction windswept = worldgenVersion >= WindsweptBiomes.SINCE_WORLDGEN_VERSION ? climates.ofColumn(Role.WINDSWEPT) : null;
@@ -79,7 +81,7 @@ public final class FiniteNoiseSettings {
 			DensityFunction erosion = rule.rewrite(router.erosion());
 			DensityFunction withPeakFloor = windswept == null ? FactorFloors.peaks(blended, erosion) : FactorFloors.peaks(blended, erosion, windswept);
 			DensityFunction withCoastFloor = FactorFloors.coast(withPeakFloor, rule.rewrite(continents));
-			return seaFloor ? FactorFloors.sea(withCoastFloor, rule.rewrite(continents)) : withCoastFloor;
+			return seaFloor ? FactorFloors.sea(withCoastFloor, rule.rewrite(continents), gentleShore) : withCoastFloor;
 		});
 		// Temperature and humidity feed the biome lookup with hard cell borders; vanilla's terrain does not read them.
 		return DensityCompat.withRewrittenFunctions(vanilla, rule::rewrite,

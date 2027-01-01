@@ -25,6 +25,10 @@ public final class FactorFloors {
 	private static final float SEA_FULL_FROM = -0.20F;
 	private static final float SEA_FULL_TO = -0.85F;
 	private static final float SEA_NONE_BELOW = -0.95F;
+	/** With the gentle shore, from the shoreline on: 8 still left plates 4 to 8 blocks high on the sea floor. */
+	private static final float SMOOTH_SEA_MIN_FACTOR = 32.0F;
+	private static final float SMOOTH_SEA_NONE_ABOVE = -0.16F;
+	private static final float SMOOTH_SEA_FULL_FROM = -0.185F;
 
 	private FactorFloors() {
 	}
@@ -52,9 +56,12 @@ public final class FactorFloors {
 	}
 
 	/** Vanilla's factor of 3.95 lets the 3D noise raise the shelf into steep plates up to the water line. */
-	public static DensityFunction sea(DensityFunction factor, DensityFunction continentalness) {
-		DensityFunction share = DensityFunctions.min(ramp(continentalness, SEA_NONE_ABOVE, SEA_FULL_FROM), ramp(continentalness, SEA_NONE_BELOW, SEA_FULL_TO));
-		return floor(factor, SEA_MIN_FACTOR, share.clamp(0.0F, 1.0F));
+	public static DensityFunction sea(DensityFunction factor, DensityFunction continentalness, boolean smooth) {
+		DensityFunction offShore = smooth
+				? ramp(continentalness, SMOOTH_SEA_NONE_ABOVE, SMOOTH_SEA_FULL_FROM)
+				: ramp(continentalness, SEA_NONE_ABOVE, SEA_FULL_FROM);
+		DensityFunction share = DensityFunctions.min(offShore, ramp(continentalness, SEA_NONE_BELOW, SEA_FULL_TO));
+		return floor(factor, smooth ? SMOOTH_SEA_MIN_FACTOR : SEA_MIN_FACTOR, share.clamp(0.0F, 1.0F));
 	}
 
 	private static DensityFunction floor(DensityFunction factor, float minFactor, DensityFunction share) {
