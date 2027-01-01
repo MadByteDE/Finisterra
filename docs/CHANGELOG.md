@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **Biomes follow the terrain** in new worlds: they more often end at rivers and at the foot of mountains, so the banks of a river mostly differ and some single mountains have a biome of their own.
 - **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
 - **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
 
