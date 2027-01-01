@@ -322,17 +322,20 @@ public final class BiomeLayout {
 		}
 		BiomeLayout layout = new BiomeLayout(grid.withFeaturesOf(placed), shape, placed, shaping, statistics, config.seaClimate(), seed);
 		layout.caveSpots = CaveSpots.place(caves, layout, shaping.windowed(), lookup, config, seed);
-		List<String> hollowBiomes = targets.stream().filter(BiomeTarget::inHollow).map(BiomeTarget::biome).toList();
-		layout.hollows = HollowSpot.place(hollowBiomes, layout.halfSize, (x, z) -> layout.groundHeight(shaping.windowed(), x, z), seed);
+		TerrainSampler terrain = shaping.windowed();
+		layout.hollows = HollowSpot.place(targets.stream().filter(BiomeTarget::inHollow).toList(), layout.halfSize,
+				(x, z) -> layout.groundHeight(terrain, x, z), (x, z) -> layout.climateAt(ClimateParameter.TEMPERATURE, terrain, x, z), seed);
 		return layout;
 	}
 
 	private float groundHeight(TerrainSampler terrain, double x, double z) {
-		CellLookup cell = locate(x, z);
-		float continentalness = climate(ClimateParameter.CONTINENTALNESS, terrain.sample(ClimateParameter.CONTINENTALNESS, x, z), cell);
-		float erosion = climate(ClimateParameter.EROSION, terrain.sample(ClimateParameter.EROSION, x, z), cell);
-		return surface.blocks(shape.continentalness(continentalness, cell.coastPosition()), shape.erosion(erosion, cell.coastPosition()),
-				climate(ClimateParameter.WEIRDNESS, terrain.sample(ClimateParameter.WEIRDNESS, x, z), cell));
+		double coastPosition = locate(x, z).coastPosition();
+		return surface.blocks(shape.continentalness(climateAt(ClimateParameter.CONTINENTALNESS, terrain, x, z), coastPosition),
+				shape.erosion(climateAt(ClimateParameter.EROSION, terrain, x, z), coastPosition), climateAt(ClimateParameter.WEIRDNESS, terrain, x, z));
+	}
+
+	private float climateAt(ClimateParameter parameter, TerrainSampler terrain, double x, double z) {
+		return climate(parameter, terrain.sample(parameter, x, z), locate(x, z));
 	}
 
 	/** Halves the cells until every required biome fits, but not below {@link #MIN_CELL_SIZE_BLOCKS}. */

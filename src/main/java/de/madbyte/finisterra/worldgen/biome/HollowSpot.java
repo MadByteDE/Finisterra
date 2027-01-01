@@ -30,26 +30,38 @@ public record HollowSpot(String biome, double x, double z, double floor) {
 	private static final double WALL_REACH = 96.0;
 	private static final int DIRECTIONS = 16;
 	private static final int MAX_OPEN_DIRECTIONS = 5;
+	/** About one of vanilla's temperature bands. */
+	private static final double TEMPERATURE_TOLERANCE = 0.35;
 	private static final double STEP = 4.0;
 	private static final double SPACING = 200.0;
 	private static final double BLOCKS_PER_ATTEMPT = 64.0;
 	private static final long SEED_SALT = 0x701CA40L;
 
-	/** One spot per biome while there are hollows; {@code height} gives the ground above the sea in blocks. */
-	static List<HollowSpot> place(List<String> biomes, double halfSize, DoubleBinaryOperator height, long seed) {
+	/** One spot per biome while there are hollows in its climate; {@code height} gives the ground above the sea in blocks. */
+	static List<HollowSpot> place(List<BiomeTarget> targets, double halfSize, DoubleBinaryOperator height, DoubleBinaryOperator temperature,
+			long seed) {
 		Random random = new Random(seed ^ SEED_SALT);
-		List<String> order = new ArrayList<>(biomes);
-		Collections.shuffle(order, random);
+		List<BiomeTarget> open = new ArrayList<>(targets);
+		Collections.shuffle(open, random);
 		List<HollowSpot> spots = new ArrayList<>();
 		double attempts = 4.0 * halfSize * halfSize / BLOCKS_PER_ATTEMPT;
-		for (int i = 0; i < attempts && spots.size() < order.size(); i++) {
+		for (int i = 0; i < attempts && !open.isEmpty(); i++) {
 			double[] middle = middleOfHollow(random.nextDouble(-halfSize, halfSize), random.nextDouble(-halfSize, halfSize), height);
 			if (middle != null && middleOfHollow(middle[0], middle[1], height) != null
 					&& spots.stream().noneMatch(spot -> spot.distance(middle[0], middle[1]) < SPACING)) {
-				spots.add(new HollowSpot(order.get(spots.size()), middle[0], middle[1], height.applyAsDouble(middle[0], middle[1])));
+				double warmth = temperature.applyAsDouble(middle[0], middle[1]);
+				open.stream().filter(target -> suits(target, warmth)).findFirst().ifPresent(target -> {
+					open.remove(target);
+					spots.add(new HollowSpot(target.biome(), middle[0], middle[1], height.applyAsDouble(middle[0], middle[1])));
+				});
 			}
 		}
 		return spots;
+	}
+
+	private static boolean suits(BiomeTarget target, double temperature) {
+		return target.boxes().stream().map(box -> box.climate().temperature())
+				.anyMatch(range -> temperature >= range.min() - TEMPERATURE_TOLERANCE && temperature <= range.max() + TEMPERATURE_TOLERANCE);
 	}
 
 	/** The middle of the walls around a point; null if it does not lie in a hollow. */

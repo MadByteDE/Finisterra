@@ -13,7 +13,7 @@
 
 - **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
 - **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
-- **Volcanoes** of biome mods, such as Biomes O' Plenty, now lie in hollows between mountains in new worlds instead of on slopes and peaks. Islands without a suitable hollow have none.
+- **Volcanoes** of biome mods, such as Biomes O' Plenty, now lie in hollows between mountains in new worlds instead of on slopes and peaks, and not in cold or snowy land. Islands without a suitable hollow have none.
 
 ### Compatibility
 
