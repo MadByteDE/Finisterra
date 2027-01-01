@@ -128,6 +128,8 @@
 	"finisterra.screen.profile.modified": "%s (modified)",
 	"finisterra.profile.standard": "Standard",
 	"finisterra.profile.standard.description": "All biomes, as set by default.",
+	"finisterra.profile.colourful": "Colourful island",
+	"finisterra.profile.colourful.description": "Rare land biomes are about as common as forests and plains, and the island has more different biomes.",
 	"finisterra.profile.no_snow": "No snow and ice",
 	"finisterra.profile.no_snow.description": "Every biome except snowy and icy ones.",
 	"finisterra.profile.temperate": "Temperate island",

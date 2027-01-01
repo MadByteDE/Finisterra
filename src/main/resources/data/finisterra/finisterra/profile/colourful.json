@@ -1,0 +1,14 @@
+{
+	"name": {
+		"translate": "finisterra.profile.colourful",
+		"fallback": "Colourful island"
+	},
+	"description": {
+		"translate": "finisterra.profile.colourful.description",
+		"fallback": "Rare land biomes are about as common as forests and plains, and the island has more different biomes."
+	},
+	"land_weight": 20,
+	"settings": {
+		"biome_variety": "more"
+	}
+}

@@ -14,11 +14,15 @@ import java.util.Map;
 
 class ProfileTest {
 	private static final List<String> BIOMES = List.of("minecraft:plains", "minecraft:snowy_plains", "minecraft:jungle", "minecraft:river",
-			"minecraft:deep_dark", "othermod:glade", "othermod:jungle", "othermod:unknown");
+			"minecraft:deep_dark", "minecraft:ice_caves", "minecraft:stony_peaks", "othermod:glade", "othermod:jungle", "othermod:unknown");
 	private static final Map<String, ModBiomeClimate> MOD_CLIMATES = Map.of("othermod:glade", new ModBiomeClimate(0.6F, 0.8F, false),
 			"othermod:jungle", new ModBiomeClimate(0.95F, 0.9F, false));
 	private static final InstalledBiomes INSTALLED = new InstalledBiomes(BIOMES, MOD_CLIMATES,
-			tag -> tag.equals("c:is_cold") ? List.of("minecraft:snowy_plains") : List.of());
+			tag -> switch (tag) {
+				case "c:is_cold" -> List.of("minecraft:snowy_plains");
+				case "c:is_cave" -> List.of("minecraft:deep_dark", "minecraft:ice_caves");
+				default -> List.of();
+			});
 	private static final FiniteWorldSettings START = FiniteWorldSettings.DEFAULT.withExplicitRules(BIOMES);
 
 	private static FiniteWorldSettings apply(String json) {
@@ -57,6 +61,19 @@ class ProfileTest {
 		assertEquals(FiniteWorldSettings.MAX_ISLAND_ROUNDNESS, applied.islandRoundness());
 		assertEquals(FiniteWorldSettings.CURRENT_WORLDGEN_VERSION, applied.worldgenVersion());
 		assertEquals(START.ruleFor("minecraft:plains").withWeight(3), applied.ruleFor("minecraft:plains"));
+	}
+
+	@Test
+	void landWeightLeavesCavesAndRandomBiomes() {
+		FiniteWorldSettings even = apply("""
+				{"land_weight": 20, "settings": {"biomes": {"minecraft:jungle": {"weight": 3}}}}""");
+
+		assertEquals(START.ruleFor("minecraft:plains").withWeight(20), even.ruleFor("minecraft:plains"));
+		assertEquals(20, even.ruleFor("othermod:glade").weight());
+		assertEquals(3, even.ruleFor("minecraft:jungle").weight());
+		for (String kept : List.of("minecraft:ice_caves", "minecraft:stony_peaks", "minecraft:river", "othermod:unknown")) {
+			assertEquals(START.ruleFor(kept), even.ruleFor(kept));
+		}
 	}
 
 	@Test

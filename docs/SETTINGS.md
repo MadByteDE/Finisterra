@@ -12,7 +12,7 @@ The ocean margin defaults to 12 chunks; with a larger render distance, land on t
 
 **Your own defaults:** **Save as default** writes the settings to `config/finisterra/settings.json`; an existing file is kept as `settings.json.bak`. Every new finite world then starts with them, in singleplayer as on a dedicated server, also without YACL. Only settings that differ from the Finisterra defaults are saved, so the others follow updates of the mod; to go back to the defaults, press **Reset** and save again. Every start of a finite world also writes `config/finisterra/defaults.json`, a reference with every setting at its default and one biome rule as an example; it is never read.
 
-**Profiles:** the switch at the top of the World tab sets all settings to a preset: *Standard*, *No snow and ice*, *Temperate island*, *Tropical island*, *Frost island*, *Wasteland* or *Castaway*. Each profile picks the biomes by climate, and some also shape the island, e.g. a jagged coast with many sea rocks for the tropical island or high mountains for the frost island. A profile starts from your own defaults, so switching between profiles leaves nothing behind. Settings you change yourself stay when you switch, unless the new profile sets them, and the switch shows the profile with *(modified)*. The biomes a profile leaves out can still be enabled by hand, e.g. dark forests on a tropical island for a woodland mansion.
+**Profiles:** the switch at the top of the World tab sets all settings to a preset: *Standard*, *No snow and ice*, *Temperate island*, *Tropical island*, *Frost island*, *Wasteland*, *Castaway* or *Colourful island*. Each profile picks the biomes by climate, and some also shape the island, e.g. a jagged coast with many sea rocks for the tropical island or high mountains for the frost island. A profile starts from your own defaults, so switching between profiles leaves nothing behind. Settings you change yourself stay when you switch, unless the new profile sets them, and the switch shows the profile with *(modified)*. The biomes a profile leaves out can still be enabled by hand, e.g. dark forests on a tropical island for a woodland mansion.
 
 **Your own profiles:** **Save as profile** stores your settings under a name in `config/finisterra/profiles/` and adds them to the list at once; an older profile of that name is kept as `.bak`. Only settings that differ from your defaults are saved. Profiles of data packs and mods appear in the list as well (see [Custom profiles](#custom-profiles)).
 
@@ -84,6 +84,7 @@ All fields are optional:
 | `name`, `description` | Text shown in the screen: a string or a text component. |
 | `climates` | Keeps only biomes of these climates: `snow`, `cold`, `temperate`, `warm`. `warm_humid` and `warm_dry` sort mod biomes only. Rivers, oceans, caves and other biomes without a climate always stay; for the sea, set `sea_climate`. An empty list keeps none, to pick biomes only with `enable_biomes`. |
 | `enable_biomes`, `disable_biomes` | Biome ids or tags (`#…`), also outside the climates; disabling wins. |
+| `land_weight` | One weight (1–100) for every land biome that is not random, biomes of mods included, so all are about equally common. Caves and oceans keep theirs. |
 | `settings` | Any setting from the table above; biome rules merge field by field. |
 
 Example:

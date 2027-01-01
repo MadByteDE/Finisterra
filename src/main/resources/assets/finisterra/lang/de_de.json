@@ -128,6 +128,8 @@
 	"finisterra.screen.profile.modified": "%s (geändert)",
 	"finisterra.profile.standard": "Standard",
 	"finisterra.profile.standard.description": "Alle Biome, wie voreingestellt.",
+	"finisterra.profile.colourful": "Bunte Insel",
+	"finisterra.profile.colourful.description": "Seltene Landbiome sind etwa so häufig wie Wälder und Ebenen, und die Insel hat mehr verschiedene Biome.",
 	"finisterra.profile.no_snow": "Ohne Schnee und Eis",
 	"finisterra.profile.no_snow.description": "Alle Biome außer verschneiten und vereisten.",
 	"finisterra.profile.temperate": "Gemäßigte Insel",

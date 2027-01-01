@@ -37,8 +37,9 @@ public final class Profiles {
 	/** Namespace of the profiles in the config folder. */
 	public static final String CUSTOM = "custom";
 	public static final String STANDARD = Finisterra.MOD_ID + ":standard";
-	/** Ours first in this order, then those of data packs by id, then the player's own. */
-	private static final List<String> OURS = List.of("standard", "no_snow", "temperate", "tropical", "frost", "wasteland", "castaway");
+	/** Ours first in this order (all climates, single climates, for fun), then those of data packs by id, then the player's own. */
+	private static final List<String> OURS = List.of("standard", "no_snow", "temperate", "tropical", "frost", "wasteland", "castaway",
+			"colourful");
 
 	private Profiles() {
 	}
