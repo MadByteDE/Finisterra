@@ -22,9 +22,14 @@
 - **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
 - **Volcanoes** of Biomes O' Plenty now lie in hollows between mountains in new worlds, surrounded by volcanic plains; islands without a suitable hollow have none. Profiles and `settings.json` can choose other biomes for hollows (`hollow_biomes`).
 
+### Fixed
+
+- **Rocks in the sea** keep away from ocean monuments, which could cut them off and leave the upper part floating.
+
 ### Compatibility
 
 - Existing worlds keep their sea and their biomes; new worlds get `worldgen_version` 5.
+- In chunks not generated yet, existing worlds have no rocks near ocean monuments.
 
 ## 1.3.2
 
