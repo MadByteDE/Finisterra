@@ -48,8 +48,8 @@ class WorldStabilityTest {
 	/** Per settings, for both {@link #SEEDS}; one set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
 	//? if >26.3 {
 	private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(-7215010408061506873L, -138348176076232596L)),
-			Map.entry("small", List.of(-3306597304836340471L, -7600159442277202818L)),
+			Map.entry("default", List.of(-8940879269382953157L, -6187258795582681726L)),
+			Map.entry("small", List.of(8138529596308676219L, 6398559600253040770L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(6170766382298939199L, -5039290700904054767L)),
 			Map.entry("1.1 default", List.of(-9209953678953708745L, -529794020852331099L)),
@@ -62,8 +62,8 @@ class WorldStabilityTest {
 			Map.entry("1.3.2 small", List.of(1053374167115360958L, 6319986963111084661L)));
 	//?} else if >=26.1 {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(-7215010408061506873L, 4884017893008042511L)),
-			Map.entry("small", List.of(-3306597304836340471L, -325075628226062416L)),
+			Map.entry("default", List.of(-8940879269382953157L, -3730475981171439219L)),
+			Map.entry("small", List.of(8138529596308676219L, 863061496968713998L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(-7782066991618931269L, -5039290700904054767L)),
 			Map.entry("1.1 default", List.of(-6420219434959204671L, -7659004517633729723L)),
@@ -76,8 +76,8 @@ class WorldStabilityTest {
 			Map.entry("1.3.2 small", List.of(1053374167115360958L, 1012804702997726651L)));
 	*///?} else {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(6292944222554978190L, -8612315367112786960L)),
-			Map.entry("small", List.of(6198673899167898720L, 8177128951040944066L)),
+			Map.entry("default", List.of(-5387409100475670902L, 4459776927281270631L)),
+			Map.entry("small", List.of(-2778985875381706469L, 6043239201744266548L)),
 			Map.entry("1.0 default", List.of(752538273126325533L, -6763194927909363335L)),
 			Map.entry("1.0 small", List.of(1070091366222748382L, 5488515049506172891L)),
 			Map.entry("1.1 default", List.of(-7755299486010713957L, 5515710435563204036L)),
@@ -98,7 +98,9 @@ class WorldStabilityTest {
 	 * then. Their values on 26.3 and 1.21.1 are those of 1.0.1 and never change; on 26.4 vanilla measures climate distances
 	 * differently.
 	 */
-	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
+	private static final BiomeRule PLAINS_BEFORE_1_4 = new BiomeRule(true, BiomeTier.REQUIRED, 80);
+	private static final Map<String, BiomeRule> RULES_1_0 = Map.of("minecraft:plains", PLAINS_BEFORE_1_4,
+			"minecraft:ice_spikes", new BiomeRule(true, BiomeTier.RANDOM, 5));
 	private static final FiniteWorldSettings DEFAULT_1_0 = new FiniteWorldSettings(96, 16, 75, 25, 100, FiniteWorldSettings.AUTOMATIC,
 			ClimateLayout.RANDOM, SeaClimate.AUTOMATIC, Mountains.NORMAL, InlandWater.NORMAL, BiomeVariety.NORMAL, true, true, RockFrequency.OFF, true,
 			List.of(), "", RULES_1_0, FiniteWorldSettings.FIRST_WORLDGEN_VERSION);
@@ -141,7 +143,7 @@ class WorldStabilityTest {
 	private static FiniteWorldSettings withWorldgenVersion(FiniteWorldSettings s, int version, int outlineDeformation) {
 		return new FiniteWorldSettings(s.islandChunks(), s.oceanMarginChunks(), s.islandRoundness(), outlineDeformation, s.headlandReach(),
 				s.biomeCellChunks(), s.climateLayout(), s.seaClimate(), s.mountains(), s.inlandWater(), s.biomeVariety(), s.wrapping(), s.coastalSpawn(),
-				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), s.biomeRules(), version);
+				s.rockFormations(), s.guaranteeStructures(), s.unguaranteedStructures(), s.singleBiome(), Map.of("minecraft:plains", PLAINS_BEFORE_1_4), version);
 	}
 
 	private static long fingerprint(FiniteWorldSettings settings, long seed) {
