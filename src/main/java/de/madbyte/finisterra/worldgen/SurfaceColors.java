@@ -35,6 +35,11 @@ public final class SurfaceColors {
 	/** After the forests: mods tag forests with mushrooms too (blackwood taiga of Regions Unexplored). */
 	private static final Kind MUSHROOM = new Kind(common("is_mushroom"), 0xFF9A72AE);
 	private static final int SNOW = 0xFFEDF1F4;
+	private static final int RIVER = 0xFF4A8CC4;
+	/** Close to the deep sea, as warm oceans without a deep variant reach far out and would glare. */
+	private static final int SHALLOW_OCEAN = 0xFF3D76AD;
+	/** Darkens the sea beyond the outline's sea floor, so the world's roundness shows. */
+	private static final float OPEN_OCEAN_LIGHT = 0.62F;
 	private static final int RIVER_ICE = 0xFF93B6F4;
 	/** Vanilla's bound: snow falls below it at sea level. */
 	private static final float SNOW_TEMPERATURE = 0.15F;
@@ -42,7 +47,7 @@ public final class SurfaceColors {
 			PUMPKIN_FIELDS);
 	/** The first kind whose tag a biome has gives its colour; mod biomes join through the same tags. */
 	private static final List<Kind> KINDS = List.of(
-			new Kind(BiomeTags.IS_RIVER, IslandPicture.SHALLOWS),
+			new Kind(BiomeTags.IS_RIVER, RIVER),
 			new Kind(null, biome("terrestria:volcanic_island"), 0xFF4A4A4E),
 			new Kind(BiomeTags.IS_BEACH, 0xFFE3D8A8),
 			new Kind(common("is_stony_shores"), 0xFF8E8E8A),
@@ -80,7 +85,9 @@ public final class SurfaceColors {
 	private static final int OTHER_LAND = 0xFF7DAE52;
 	/** Vanilla's water colour of plain oceans; other oceans tint the sea by how their water differs from it. */
 	private static final int PLAIN_WATER = 0x3F76E4;
-	private static final float WATER_TINT = 0.5F;
+	private static final float WATER_TINT = 0.35F;
+	/** Pixels to the next ocean biome for the water right at the shore. */
+	private static final int SHORE_WATER_PIXELS = 4;
 	private static final float LEAF_SHARE = 0.75F;
 	/** Few steps of brightness, so that a row keeps long runs of one colour to draw as one rectangle. */
 	private static final float[] SHADES = {0.76F, 0.88F, 1.0F, 1.12F};
@@ -122,20 +129,18 @@ public final class SurfaceColors {
 	private SurfaceColors() {
 	}
 
-	/** The sea keeps the outline's colours. */
+	/** The outline tells land, sea and open ocean apart; the sea's colours come from its biomes. */
 	static int[] of(PreviewWorld.Surface surface, int[] outline, int pixels, double blocks) {
 		int[] colors = new int[outline.length];
 		Map<Holder<Biome>, Integer> kindColors = new HashMap<>();
 		for (int pixel = 0; pixel < colors.length; pixel++) {
 			Holder<Biome> biome = surface.biomes().get(pixel);
-			// The ocean biomes begin some way off the shore; the band before them lies under water with the biomes of the land.
-			boolean land = outline[pixel] == IslandPicture.LAND;
 			if (biome.is(BiomeTags.IS_OCEAN)) {
-				colors[pixel] = tinted(land ? IslandPicture.SHALLOWS : outline[pixel], biome.value().getWaterColor());
+				colors[pixel] = outline[pixel] == IslandPicture.OPEN_OCEAN ? scaled(oceanColor(biome), OPEN_OCEAN_LIGHT) : oceanColor(biome);
 				continue;
 			}
-			if (!land) {
-				colors[pixel] = outline[pixel];
+			if (outline[pixel] != IslandPicture.LAND) {
+				colors[pixel] = outline[pixel] == IslandPicture.ISLET ? IslandPicture.ISLET : shoreWater(surface.biomes(), pixel, pixels);
 				continue;
 			}
 			int color = kindColors.computeIfAbsent(biome, SurfaceColors::kindColor);
@@ -144,9 +149,28 @@ public final class SurfaceColors {
 		return colors;
 	}
 
-	/** Before shading; oceans as the shallows tinted by their water. */
+	/** The ocean biomes begin some way off the shore; the water before them has the biomes of the land and looks like the ocean beside it. */
+	private static int shoreWater(List<Holder<Biome>> biomes, int pixel, int pixels) {
+		int column = pixel % pixels;
+		for (int distance = 1; distance <= SHORE_WATER_PIXELS; distance++) {
+			int[] neighbours = {column >= distance ? pixel - distance : -1, column + distance < pixels ? pixel + distance : -1,
+					pixel - distance * pixels, pixel + distance * pixels};
+			for (int neighbour : neighbours) {
+				if (neighbour >= 0 && neighbour < biomes.size() && biomes.get(neighbour).is(BiomeTags.IS_OCEAN)) {
+					return oceanColor(biomes.get(neighbour));
+				}
+			}
+		}
+		return SHALLOW_OCEAN;
+	}
+
+	/** Before shading. */
 	static int baseColor(Holder<Biome> biome) {
-		return biome.is(BiomeTags.IS_OCEAN) ? tinted(IslandPicture.SHALLOWS, biome.value().getWaterColor()) : kindColor(biome);
+		return biome.is(BiomeTags.IS_OCEAN) ? oceanColor(biome) : kindColor(biome);
+	}
+
+	private static int oceanColor(Holder<Biome> biome) {
+		return tinted(biome.is(BiomeTags.IS_DEEP_OCEAN) ? IslandPicture.SEA_FLOOR : SHALLOW_OCEAN, biome.value().getWaterColor());
 	}
 
 	/** Keeps the sea's depth and shifts part of the way towards the ocean's water colour. */
@@ -219,10 +243,13 @@ public final class SurfaceColors {
 		while (step < RISE_STEPS.length && rise > RISE_STEPS[step]) {
 			step++;
 		}
-		float shade = SHADES[step];
-		int red = Math.min(255, Math.round(((color >> 16) & 0xFF) * shade));
-		int green = Math.min(255, Math.round(((color >> 8) & 0xFF) * shade));
-		int blue = Math.min(255, Math.round((color & 0xFF) * shade));
+		return scaled(color, SHADES[step]);
+	}
+
+	private static int scaled(int color, float light) {
+		int red = Math.min(255, Math.round(((color >> 16) & 0xFF) * light));
+		int green = Math.min(255, Math.round(((color >> 8) & 0xFF) * light));
+		int blue = Math.min(255, Math.round((color & 0xFF) * light));
 		return 0xFF000000 | red << 16 | green << 8 | blue;
 	}
 

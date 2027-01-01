@@ -3,10 +3,9 @@ package de.madbyte.finisterra.worldgen.island;
 /** The island's outline for the settings screen: the whole world from seam to seam, north at the top. */
 public final class IslandPicture {
 	public static final int LAND = 0xFF5D9447;
-	public static final int SHALLOWS = 0xFF4A8CC4;
-	private static final int SEA_FLOOR = 0xFF2F5F96;
-	private static final int OPEN_OCEAN = 0xFF1D3A63;
-	private static final int ISLET = 0xFF9A72AE;
+	public static final int SEA_FLOOR = 0xFF2F5F96;
+	public static final int OPEN_OCEAN = 0xFF1D3A63;
+	public static final int ISLET = 0xFF9A72AE;
 
 	private IslandPicture() {
 	}
@@ -33,9 +32,6 @@ public final class IslandPicture {
 		if (shape.isletDepth((int) Math.floor(x), (int) Math.floor(z)) > 0.0) {
 			return ISLET;
 		}
-		if (coast == Double.NEGATIVE_INFINITY) {
-			return OPEN_OCEAN;
-		}
-		return coast < 0.0 ? SEA_FLOOR : SHALLOWS;
+		return coast == Double.NEGATIVE_INFINITY ? OPEN_OCEAN : SEA_FLOOR;
 	}
 }
