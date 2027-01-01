@@ -29,7 +29,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
@@ -39,16 +38,14 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
  * than the lists, so only what the layout or the settings screen asks for reads them.
  */
 public final class BiomeRegions {
+	private static final int VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION = 5;
+
 	private final FiniteWorldSettings settings;
 	private final Holder<MultiNoiseBiomeSourceParameterList> parameters;
 	/** Empty for a world about to be created. */
 	private final Optional<List<String>> storedRegions;
 	private final Optional<List<String>> storedWindswept;
 	private final HolderGetter<Biome> biomes;
-	/** For volcanoes without "volcano" in their id. */
-	private static final TagKey<Biome> VOLCANOES = TagKey.create(Registries.BIOME, Finisterra.id("volcanoes"));
-	private static final int VOLCANOES_IN_HOLLOWS_SINCE_WORLDGEN_VERSION = 5;
-
 	/** Where a region of a biome mod leaves the choice to vanilla. */
 	private final Set<String> placeholders = BiomeMods.placeholders();
 	private final Set<ResourceKey<Biome>> placeholderKeys = placeholders.stream().map(BiomeRegions::keyOf).collect(Collectors.toSet());
@@ -262,7 +259,7 @@ public final class BiomeRegions {
 			return Map.of();
 		}
 		return entries().map(Pair::getSecond).distinct()
-				.filter(biome -> idOf(biome).contains("volcano") || biome.is(VOLCANOES))
+				.filter(biome -> idOf(biome).contains("volcano"))
 				.filter(biome -> settings().ruleFor(idOf(biome)).tier() != BiomeTier.REQUIRED)
 				.collect(Collectors.toMap(BiomeRegions::idOf, Function.identity()));
 	}

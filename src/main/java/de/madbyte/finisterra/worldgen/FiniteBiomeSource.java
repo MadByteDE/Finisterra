@@ -262,9 +262,9 @@ public final class FiniteBiomeSource extends BiomeSource {
 		LookupClimate lookup = LookupClimate.at(layout, quartX, quartY, quartZ, point);
 		int blockX = QuartPos.toBlock(quartX);
 		int blockZ = QuartPos.toBlock(quartZ);
-		String hollowBiome = lookup.depth() < CaveSpots.CAVE_DEPTH ? layout.hollowBiomeAt(blockX, blockZ) : null;
-		if (hollowBiome != null && volcanoes.get().containsKey(hollowBiome)) {
-			return volcanoes.get().get(hollowBiome);
+		HollowSpot hollow = lookup.depth() < CaveSpots.CAVE_DEPTH ? layout.hollowNear(blockX, blockZ) : null;
+		if (hollow != null && volcanoes.get().containsKey(hollow.biome()) && hollow.contains(blockX, blockZ, groundHeight(layout, point))) {
+			return volcanoes.get().get(hollow.biome());
 		}
 		IslandParameters parameters = islandParameters.computeIfAbsent(layout.statistics().leftOut(), this::islandParameters);
 		Holder<Biome> biome = regions.find(parameters.all(), lookup.region(), lookup.climate(), lookup.depth());
@@ -272,6 +272,12 @@ public final class FiniteBiomeSource extends BiomeSource {
 			return regions.find(parameters.outsideWindswept(), lookup.region(), lookup.climate(), lookup.depth());
 		}
 		return modOceans.get().replace(biome, layout, parameters.all(), lookup, blockX, blockZ);
+	}
+
+	/** Estimated from the terrain's climate, above the sea in blocks. */
+	static float groundHeight(BiomeLayout layout, Climate.TargetPoint point) {
+		return layout.surface().blocks(Climate.unquantizeCoord(point.continentalness()), Climate.unquantizeCoord(point.erosion()),
+				Climate.unquantizeCoord(point.weirdness()));
 	}
 
 	//? if >26.3 {

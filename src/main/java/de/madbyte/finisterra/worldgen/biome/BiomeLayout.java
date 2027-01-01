@@ -578,11 +578,11 @@ public final class BiomeLayout {
 		return hollows;
 	}
 
-	/** Null outside the hollows. */
-	public @Nullable String hollowBiomeAt(double x, double z) {
+	/** The one that may reach a position, see {@link HollowSpot#contains}. */
+	public @Nullable HollowSpot hollowNear(double x, double z) {
 		for (HollowSpot hollow : hollows) {
-			if (hollow.contains(x, z)) {
-				return hollow.biome();
+			if (hollow.isNear(x, z)) {
+				return hollow;
 			}
 		}
 		return null;

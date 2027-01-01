@@ -76,8 +76,7 @@ public record PreviewWorld(FiniteBiomeSource source, NoiseGeneratorSettings vani
 		for (int pixel = 0; pixel < points.length; pixel++) {
 			Climate.TargetPoint point = points[pixel];
 			biomes.add(island.biomeAt(quart(pixel % pixels, pixels, size), quartY, quart(pixel / pixels, pixels, size), point));
-			heights[pixel] = layout.surface().blocks(Climate.unquantizeCoord(point.continentalness()), Climate.unquantizeCoord(point.erosion()),
-					Climate.unquantizeCoord(point.weirdness()));
+			heights[pixel] = FiniteBiomeSource.groundHeight(layout, point);
 		}
 		return new Surface(List.copyOf(biomes), heights);
 	}
