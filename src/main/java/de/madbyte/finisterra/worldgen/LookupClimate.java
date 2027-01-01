@@ -26,7 +26,7 @@ record LookupClimate(int region, float[] climate, float depth, boolean windswept
 			climate[parameter.ordinal()] += layout.biomeShiftCorrection(parameter, cell);
 		}
 		int continentalness = ClimateParameter.CONTINENTALNESS.ordinal();
-		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], cell.coastPosition());
+		climate[continentalness] = layout.shape().biomeContinentalness(climate[continentalness], cell.coastPosition(), cell.shallowSea());
 		if (climate[continentalness] <= BiomeParameters.SEA_MAX_CONTINENTALNESS) {
 			// Right at the coast the water still has the temperature of the land.
 			climate[ClimateParameter.TEMPERATURE.ordinal()] = layout.seaClimate().clamp(climate[ClimateParameter.TEMPERATURE.ordinal()]);

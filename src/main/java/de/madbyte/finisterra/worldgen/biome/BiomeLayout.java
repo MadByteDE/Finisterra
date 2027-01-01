@@ -65,10 +65,11 @@ public final class BiomeLayout {
 	 * @param continentalnessRaise see {@link InlandDepressions}
 	 * @param valleyStretch        see {@link ValleyNarrowing}
 	 * @param coastPosition        see {@link IslandShape#coastPosition(int, int)}
+	 * @param shallowSea           see {@link IslandShape#isShallowSea}
 	 * @param windswept            how far inside a cell with a windswept target, 0 outside
 	 */
 	public record CellLookup(int terrainCell, int climateCell, double terrainStrength, double oceanShare, double oceanU, double oceanV,
-			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition, double windswept) {
+			double seamFactor, float continentalnessRaise, float valleyStretch, double coastPosition, boolean shallowSea, double windswept) {
 	}
 
 	private static final int MIN_CELL_SIZE_BLOCKS = 64;
@@ -420,21 +421,22 @@ public final class BiomeLayout {
 		CellGrid.Nearest nearest = grid.nearest(at.u(), at.v(), cell -> targets[cell] != null);
 		int climateCell = climateCell(at, nearest);
 		// Land keeps the climate of its island cells, so coastal biomes form areas instead of following the ocean field.
-		double oceanShare = shape.shoreSeaShare(at.x(), at.z());
+		double coastPosition = shape.coastPosition(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
+		double oceanShare = shape.seaClimateShare(at.x(), at.z(), coastPosition);
 		double oceanWarp = OCEAN_WARP_SHARE * grid.cellSize();
 		boolean sea = oceanShare > 0.0 || !at.inside();
 		double oceanU = sea ? at.u() + oceanWarp * signed(warps.oceanX(), at.u(), at.v()) : 0.0;
 		double oceanV = sea ? at.v() + oceanWarp * signed(warps.oceanZ(), at.u(), at.v()) : 0.0;
-		double coastPosition = shape.coastPosition(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
+		boolean shallowSea = shape.isShallowSea(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
 		// Beyond the edge the wrapped cells would repeat the island's climate as patches in the open ocean.
 		if (!at.inside()) {
-			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition, 0.0);
+			return new CellLookup(nearest.first(), climateCell, 0.0, oceanShare, oceanU, oceanV, 1.0, 0.0F, 1.0F, coastPosition, shallowSea, 0.0);
 		}
 		double windswept = isWindswept(nearest.first())
 				? smoothstep((nearest.secondDistance() - nearest.firstDistance()) / (WINDSWEPT_BORDER_SHARE * grid.cellSize()))
 				: 0.0;
 		return new CellLookup(nearest.first(), climateCell, terrainStrength(nearest), oceanShare, oceanU, oceanV, seamFactor(at),
-				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()), coastPosition, windswept);
+				depressions.raise(at.x(), at.z()), valleys.stretch(at.x(), at.z()), coastPosition, shallowSea, windswept);
 	}
 
 	private Position wrap(double x, double z) {

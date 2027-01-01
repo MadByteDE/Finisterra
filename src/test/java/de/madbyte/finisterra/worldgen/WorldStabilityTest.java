@@ -48,8 +48,8 @@ class WorldStabilityTest {
 	/** Per settings, for both {@link #SEEDS}; one set per Minecraft version: 1.21.1 lacks newer biomes, 26.4 measures climate distances differently. */
 	//? if >26.3 {
 	private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(-1956734895781632827L, -3584072361613880794L)),
-			Map.entry("small", List.of(-1971422693864141178L, 6645694615366621527L)),
+			Map.entry("default", List.of(-1181154691426418267L, 5887572460726941641L)),
+			Map.entry("small", List.of(4676897482290461340L, -1233707824293810596L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(6170766382298939199L, -5039290700904054767L)),
 			Map.entry("1.1 default", List.of(-9209953678953708745L, -529794020852331099L)),
@@ -62,8 +62,8 @@ class WorldStabilityTest {
 			Map.entry("1.3.2 small", List.of(1053374167115360958L, 6319986963111084661L)));
 	//?} else if >=26.1 {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(7777642521110145625L, -2992809002897575826L)),
-			Map.entry("small", List.of(-1971422693864141178L, 5182578451969774029L)),
+			Map.entry("default", List.of(-2177818026645688778L, -8007386608228971844L)),
+			Map.entry("small", List.of(4676897482290461340L, -2696823987690658094L)),
 			Map.entry("1.0 default", List.of(105609233496216979L, -2045979313266959353L)),
 			Map.entry("1.0 small", List.of(-7782066991618931269L, -5039290700904054767L)),
 			Map.entry("1.1 default", List.of(-6420219434959204671L, -7659004517633729723L)),
@@ -76,8 +76,8 @@ class WorldStabilityTest {
 			Map.entry("1.3.2 small", List.of(1053374167115360958L, 1012804702997726651L)));
 	*///?} else {
 	/*private static final Map<String, List<Long>> FINGERPRINTS = Map.ofEntries(
-			Map.entry("default", List.of(5283233043202486062L, 4356270678278378599L)),
-			Map.entry("small", List.of(-8482467663922105346L, 1309727972006230140L)),
+			Map.entry("default", List.of(3185203960331996945L, 9080434184798179168L)),
+			Map.entry("small", List.of(4410038150051033979L, -4789388399356929065L)),
 			Map.entry("1.0 default", List.of(752538273126325533L, -6763194927909363335L)),
 			Map.entry("1.0 small", List.of(1070091366222748382L, 5488515049506172891L)),
 			Map.entry("1.1 default", List.of(-7755299486010713957L, 5515710435563204036L)),
