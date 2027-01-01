@@ -42,7 +42,7 @@ final class BiomeParameters {
 	private static final float COAST_CONTINENTALNESS = -0.11F;
 	/** Vanilla's oceans lie between these; below lie its mushroom fields. */
 	private static final float SEA_MIN_CONTINENTALNESS = -1.05F;
-	private static final float SEA_MAX_CONTINENTALNESS = -0.19F;
+	static final float SEA_MAX_CONTINENTALNESS = -0.19F;
 	/** From this version on, a disabled ocean hands its climate only to another ocean, not to mushroom fields or land. */
 	static final int SEA_SUBSTITUTES_SINCE_WORLDGEN_VERSION = 3;
 	/** From this version on, land and sea never take over from each other, and a region without enabled land uses that of the others. */

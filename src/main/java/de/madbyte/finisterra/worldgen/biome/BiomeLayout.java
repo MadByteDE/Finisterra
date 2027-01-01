@@ -526,12 +526,16 @@ public final class BiomeLayout {
 		return (float) lerp(cell.seamFactor(), value, SEAM_CLIMATE);
 	}
 
+	public SeaClimate seaClimate() {
+		return seaClimate;
+	}
+
 	/** Large patches, leaning towards the temperature of the coast. */
 	private double seaTemperature(CellLookup cell) {
 		double noise = SEA_PATCH_CONTRAST * signed(seaPatches, cell.oceanU(), cell.oceanV());
 		double patch = lerp(Math.clamp(0.5 + 0.5 * noise, 0.0, 1.0), seaClimate.coldest(), seaClimate.warmest());
 		float coast = ocean.rangeAt(ClimateParameter.TEMPERATURE, cell.oceanU(), cell.oceanV()).center();
-		return lerp(SEA_COAST_SHARE, patch, Math.clamp(coast, seaClimate.coldest(), seaClimate.warmest()));
+		return lerp(SEA_COAST_SHARE, patch, seaClimate.clamp(coast));
 	}
 
 	/**
