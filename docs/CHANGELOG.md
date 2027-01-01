@@ -17,6 +17,7 @@
 - **Flowers, wetlands and some rare biomes** are a little more common in new worlds, such as sunflower plains, lavender fields and bogs, so forests cover less of the island.
 - **Gentler coasts** in new worlds: the sea floor falls off evenly from the shore to the deep sea, without steps and plates under water, and fewer high edges stand right at the water. Bays and river mouths follow the island's shape, and straight cliffs no longer form where a bay was filled up with land.
 - **Swamps** lie lower in new worlds and have about as much water as in vanilla; mangrove swamps are a little wetter too.
+- **Cave entrances** are a little narrower near the surface in new worlds, so fewer wide holes open into large caves.
 - **Profiles** use the sea climate for more varied seas, e.g. a warm sea around the tropical island. Castaway no longer has snowy biomes.
 - **Disabled oceans** are replaced by oceans of the same depth in new worlds, so shallow water no longer turns into a deep ocean biome.
 - **Volcanoes** of Biomes O' Plenty now lie in hollows between mountains in new worlds, surrounded by volcanic plains; islands without a suitable hollow have none. Profiles and `settings.json` can choose other biomes for hollows (`hollow_biomes`).

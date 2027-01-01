@@ -8,18 +8,21 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
 /**
- * Keeps cheese caves below a roof of solid ground, which vanilla's density does not do under the island's flat land, narrows big
+ * Keeps cheese caves below a roof of solid ground, which vanilla's density does not do under the island's flat land, narrows
  * entrances near the surface and closes those high above it. Details: docs/agents/island-shape.md.
  */
 public final class CaveRoof {
+	public static final int NARROW_SPAGHETTI_SINCE_WORLDGEN_VERSION = 5;
 	static final float MIN_ROOF_BLOCKS = 12.0F;
 	static final float TAPER_BLOCKS = 24.0F;
 	/** {@code NoiseRouterData.SURFACE_DENSITY_THRESHOLD}. */
 	private static final float THRESHOLD = 1.5625F;
 	/** Where vanilla's top slide ({@code clamp(1.5 - 0.64 × sloped_cheese, 0, 0.5)}) has faded out. */
 	private static final float TOP_SLIDE_END = 1.5F / 0.64F;
-	/** Lift of the big entrances: full down to {@link #ENTRANCE_LIFT_FULL_BLOCKS} below the base surface, gone at the end. */
-	private static final float ENTRANCE_LIFT = 0.25F;
+	/** Lift of the entrances near the surface: full down to {@link #ENTRANCE_LIFT_FULL_BLOCKS} below the base surface, gone at the end. */
+	private static final float BIG_ENTRANCE_LIFT = 0.25F;
+	/** Small: +0.04 would already close most spaghetti entrances. */
+	private static final float SPAGHETTI_ENTRANCE_LIFT = 0.02F;
 	private static final float ENTRANCE_LIFT_FULL_BLOCKS = 6.0F;
 	private static final float ENTRANCE_LIFT_END_BLOCKS = 18.0F;
 	/** Blocks above the base surface over which entrances close. */
@@ -36,15 +39,16 @@ public final class CaveRoof {
 	/**
 	 * Runs on vanilla's references, before the climate functions are replaced. Unchanged, with a warning, without a vanilla cave choice.
 	 *
-	 * @param finalDensity the router's final density
-	 * @param depth        0 at the base surface, growing by 1/128 per block downwards
+	 * @param finalDensity    the router's final density
+	 * @param depth           0 at the base surface, growing by 1/128 per block downwards
+	 * @param narrowSpaghetti whether spaghetti entrances are narrowed near the surface as well
 	 */
-	public static DensityFunction apply(DensityFunction finalDensity, DensityFunction depth) {
+	public static DensityFunction apply(DensityFunction finalDensity, DensityFunction depth, boolean narrowSpaghetti) {
 		DensityFunction target = finalDensity;
 		while (target instanceof DensityFunctions.HolderHolder reference) {
 			target = reference.function().value();
 		}
-		Entrances entrances = new Entrances(depth);
+		Entrances entrances = new Entrances(depth, narrowSpaghetti);
 		DensityFunction roof = roof(depth);
 		boolean[] found = new boolean[1];
 		DensityFunction rewritten = DensityCompat.rewriteRangeChoices(target, choice -> {
@@ -81,10 +85,12 @@ public final class CaveRoof {
 	/** Vanilla's entrances, {@code min(big, spaghetti)}, changed by height. One instance replaces every use, so they share one cache. */
 	private static final class Entrances {
 		private final DensityFunction depth;
+		private final boolean narrowSpaghetti;
 		private DensityFunction narrowed;
 
-		Entrances(DensityFunction depth) {
+		Entrances(DensityFunction depth, boolean narrowSpaghetti) {
 			this.depth = depth;
+			this.narrowSpaghetti = narrowSpaghetti;
 		}
 
 		DensityFunction narrowIn(DensityFunction branch) {
@@ -103,13 +109,15 @@ public final class CaveRoof {
 			return narrowed;
 		}
 
-		/** {@code min(big + lift, spaghetti + high lift) + close} */
+		/** {@code min(big + lift, spaghetti + lift) + close} */
 		private DensityFunction narrowed(DensityFunction big, DensityFunction spaghetti) {
 			DensityFunction highLift = DensityFunctions.yClampedGradient(HIGH_ENTRANCE_START_Y, HIGH_ENTRANCE_FULL_Y, 0.0F, HIGH_ENTRANCE_LIFT);
-			DensityFunction lift = DensityFunctions.mul(DensityFunctions.constant(ENTRANCE_LIFT),
-					blocksBelowSurfaceShare(ENTRANCE_LIFT_END_BLOCKS, ENTRANCE_LIFT_FULL_BLOCKS));
+			DensityFunction nearSurface = blocksBelowSurfaceShare(ENTRANCE_LIFT_END_BLOCKS, ENTRANCE_LIFT_FULL_BLOCKS);
+			DensityFunction bigLift = DensityFunctions.mul(DensityFunctions.constant(BIG_ENTRANCE_LIFT), nearSurface);
+			DensityFunction spaghettiLift = narrowSpaghetti
+					? DensityFunctions.add(highLift, DensityFunctions.mul(DensityFunctions.constant(SPAGHETTI_ENTRANCE_LIFT), nearSurface)) : highLift;
 			DensityFunction close = blocksBelowSurfaceShare(-ENTRANCE_CLOSE_START_BLOCKS, -ENTRANCE_CLOSE_FULL_BLOCKS);
-			return DensityFunctions.add(DensityFunctions.min(DensityFunctions.add(big, lift), DensityFunctions.add(spaghetti, highLift)), close);
+			return DensityFunctions.add(DensityFunctions.min(DensityFunctions.add(big, bigLift), DensityFunctions.add(spaghetti, spaghettiLift)), close);
 		}
 
 		/** Linear and clamped; negative blocks lie above the base surface. */

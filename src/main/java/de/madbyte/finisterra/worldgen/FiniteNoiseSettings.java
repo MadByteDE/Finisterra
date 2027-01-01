@@ -68,6 +68,7 @@ public final class FiniteNoiseSettings {
 		boolean gentleShore = worldgenVersion >= IslandGeometry.GENTLE_SHORE_SINCE_WORLDGEN_VERSION;
 		boolean swampHeight = worldgenVersion >= SwampHeight.SINCE_WORLDGEN_VERSION;
 		boolean seaFloor = worldgenVersion >= FactorFloors.SEA_SINCE_WORLDGEN_VERSION;
+		boolean narrowSpaghetti = worldgenVersion >= CaveRoof.NARROW_SPAGHETTI_SINCE_WORLDGEN_VERSION;
 		DensityFunction windswept = worldgenVersion >= WindsweptBiomes.SINCE_WORLDGEN_VERSION ? climates.ofColumn(Role.WINDSWEPT) : null;
 		rule.replace(DensityKeys.OFFSET, original -> {
 			DensityFunction offset = swampHeight ? SwampHeight.apply(body(original), router.erosion()) : body(original);
@@ -87,7 +88,7 @@ public final class FiniteNoiseSettings {
 		return DensityCompat.withRewrittenFunctions(vanilla, rule::rewrite,
 				temperature -> new ClimateFunction(temperature, ClimateParameter.TEMPERATURE, layouts, terrain),
 				vegetation -> new ClimateFunction(vegetation, ClimateParameter.HUMIDITY, layouts, terrain),
-				finalDensity -> CaveRoof.apply(finalDensity, router.depth()),
+				finalDensity -> CaveRoof.apply(finalDensity, router.depth(), narrowSpaghetti),
 				exclusion -> DensityCompat.withDryCaveSpots(exclusion, layouts, terrain));
 	}
 
