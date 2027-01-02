@@ -2,6 +2,7 @@ package de.madbyte.finisterra.compat;
 
 import com.mojang.datafixers.util.Pair;
 
+import de.madbyte.finisterra.Finisterra;
 import de.madbyte.finisterra.platform.Platform;
 import de.madbyte.finisterra.worldgen.BiomeRegion;
 
@@ -69,10 +70,7 @@ public final class BiomeMods {
 	 * @param worldgenVersion the world's {@code worldgen_version}
 	 */
 	public static List<BiomeRegion> regions(HolderGetter<Biome> biomes, Climate.ParameterList<Holder<Biome>> vanilla, int worldgenVersion) {
-		List<BiomeRegion> regions = new ArrayList<>();
-		if (TERRABLENDER) {
-			regions.addAll(TerraBlenderAdapter.regions(biomes));
-		}
+		List<BiomeRegion> regions = new ArrayList<>(fromTerraBlender(() -> TerraBlenderAdapter.regions(biomes), List.of()));
 		if (BIOLITH) {
 			regions.addAll(BiolithAdapter.regions(biomes, vanilla));
 		}
@@ -148,12 +146,25 @@ public final class BiomeMods {
 	 * worlds; on 26.x it adds them to every overworld.
 	 ^/
 	public static SurfaceRules.RuleSource surfaceRule(SurfaceRules.RuleSource vanilla) {
-		return TERRABLENDER ? TerraBlenderAdapter.surfaceRule(vanilla) : vanilla;
+		return fromTerraBlender(() -> TerraBlenderAdapter.surfaceRule(vanilla), vanilla);
 	}
 	*///?}
 
 	/** Stand for a region's choice of vanilla. */
 	public static Set<String> placeholders() {
-		return TERRABLENDER ? Set.of(TerraBlenderAdapter.placeholder()) : Set.of();
+		return fromTerraBlender(() -> Set.of(TerraBlenderAdapter.placeholder()), Set.of());
+	}
+
+	/** The fallback without TerraBlender, or if an update changed its API: a missing method is an error, which would stop the world from loading. */
+	private static <T> T fromTerraBlender(Supplier<T> call, T fallback) {
+		if (!TERRABLENDER) {
+			return fallback;
+		}
+		try {
+			return call.get();
+		} catch (LinkageError e) {
+			Finisterra.LOGGER.warn("Leaving out the biomes of TerraBlender mods: this version of TerraBlender is not supported", e);
+			return fallback;
+		}
 	}
 }

@@ -49,7 +49,7 @@ final class TerraBlenderAdapter {
 			try {
 				region.addBiomes(registry, entry -> BiomeMods.holder(biomes, entry.getSecond())
 						.ifPresent(biome -> entries.add(Pair.of(entry.getFirst(), biome))));
-			} catch (RuntimeException e) {
+			} catch (RuntimeException | LinkageError e) {
 				Finisterra.LOGGER.warn("Leaving out the TerraBlender region {}: it could not list its biomes", region.getName(), e);
 				continue;
 			}
