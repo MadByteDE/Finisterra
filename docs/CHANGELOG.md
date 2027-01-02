@@ -26,6 +26,7 @@
 ### Fixed
 
 - **Rocks in the sea** keep away from ocean monuments, which could cut them off and leave the upper part floating.
+- **NeoForge on 26.x:** biomes of Lithostitched mods and data packs, and default biome rules set by tags, now work in new worlds; they were left out before.
 
 ### Compatibility
 

@@ -22,7 +22,11 @@ import net.minecraft.server.packs.resources.ResourceManager;
 @Mixin(RegistryDataLoader.class)
 abstract class RegistryDataLoaderMixin {
 	//? if >=26.1 {
-	@ModifyReturnValue(method = "load(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/List;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;", at = @At("RETURN"))
+	/** NeoForge adds the variant with a fifth parameter and loads worlds with it. */
+	@ModifyReturnValue(method = {
+			"load(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/List;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;",
+			"load(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;"
+	}, at = @At("RETURN"))
 	private static CompletableFuture<RegistryAccess.Frozen> finisterra$useRegistries(CompletableFuture<RegistryAccess.Frozen> loaded) {
 		return loaded.thenApply(BiomeMods::useRegistries);
 	}
